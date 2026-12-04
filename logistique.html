@@ -805,6 +805,44 @@ html.q-sombre .bdfs-reseau.ko { background: #450A0A; color: #FECACA; }
   #impression.bdfs-imp th, #impression.bdfs-imp td { border: 1px solid #999; padding: 3px 6px; text-align: left; vertical-align: top; }
   #impression.bdfs-imp th { width: 38%; background: #F1F5F9; }
 }
+/* =========================================================================
+   REFONTE « BELINGA TERRAIN » (version 1.32) — présentation uniquement.
+   Cahier des charges : docs/DESIGN-v1.32-belinga-terrain.md
+   ========================================================================= */
+/* Fiches « Chauffeurs » : statut visible d'un coup d'œil */
+.tb-chauffeur { border-left: 4px solid var(--sc, var(--bord)); }
+.tb-corps h3 { margin-bottom: 4px; }
+.tb-statut { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; font-size: .8125rem; }
+.tb-pastille { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-weight: 700; line-height: 1.5;
+  color: color-mix(in srgb, var(--sc) 82%, #000); background: color-mix(in srgb, var(--sc) 13%, var(--carte)); border: 1px solid color-mix(in srgb, var(--sc) 35%, transparent); }
+.tb-pastille::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sc); flex: none; }
+.tb-pastille.vide { color: var(--doux); }
+html.q-sombre .tb-pastille { color: color-mix(in srgb, var(--sc) 45%, #fff); }
+.tb-infos { grid-template-columns: auto minmax(0, 1fr); }
+.tb-infos dd { overflow-wrap: break-word; word-break: normal; }
+#tb-ch-liste.tb-grille { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+.tb-chauffeur .tb-photo { width: 64px; height: 84px; }
+@media (max-width: 400px) { #tb-ch-liste.tb-grille { grid-template-columns: minmax(0, 1fr); } }
+/* Sites : fond neutre, bandeau et chiffre de la couleur du site (les carrés restent carrés) */
+.tb-site { background: var(--carte); color: var(--texte); border: 1px solid var(--bord); border-top: 8px solid var(--site-c); box-shadow: none; }
+.tb-site-nom { color: var(--texte); }
+.tb-site-nb { color: var(--site-c); font-size: 4.5rem; }
+html.q-sombre .tb-site-nb { color: color-mix(in srgb, var(--site-c) 72%, #fff); }
+.tb-site-lib { color: var(--doux); opacity: 1; }
+.tb-site ul { font-size: .875rem; }
+.tb-site li { padding: 5px 0; border-top: 1px solid var(--bord); }
+.tb-site:not(:has(ul)) .tb-site-nb { color: var(--doux); opacity: .55; }
+@media (max-width: 600px) { .tb-site-nb { font-size: 3rem; } .tb-site { gap: 4px; } .tb-site li { padding: 3px 0; } }
+.tb-site { overflow: hidden; min-height: 0; }
+/* Positions : barre « Disponible » pleine, sans rayures animées */
+.tb-barre-dispo > span { background: #15803D; animation: none; }
+/* Barre du haut : Mot de passe / Déconnexion en icônes sur petit écran */
+.barre .bt-ico { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 1599px) {
+  .barre .bt-ico .lib { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .barre .bt-ico { padding: 4px 10px; }
+  .barre .bt-ico .ico-nav { width: 20px; height: 20px; }
+}
 </style>
 </head>
 <body>
@@ -820,6 +858,8 @@ html.q-sombre .bdfs-reseau.ko { background: #450A0A; color: #FECACA; }
   <symbol id="ni-journal" viewBox="0 0 24 24"><path d="M6 3h10l3 3v15H6z"/><path d="M9 9h7M9 13h7M9 17h4"/></symbol>
   <symbol id="ni-hse" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6l-8-3Z"/></symbol>
   <symbol id="ni-reglages" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="ni-cle" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></symbol>
+  <symbol id="ni-sortie" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></symbol>
   <symbol id="ni-plus" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 </svg>
 
@@ -884,8 +924,8 @@ html.q-sombre .bdfs-reseau.ko { background: #450A0A; color: #FECACA; }
       <span id="maj">—</span>
       <button class="btn sec" id="btn-actualiser" type="button">⟳ Actualiser</button>
       <span id="utilisateur"></span>
-      <button class="btn sec" id="btn-mdp" type="button" title="Changer mon mot de passe">Mot de passe</button>
-      <button class="btn sec" id="btn-deconnexion" type="button">Déconnexion</button>
+      <button class="btn sec bt-ico" id="btn-mdp" type="button" title="Changer mon mot de passe" aria-label="Mot de passe"><svg class="ico-nav" aria-hidden="true"><use href="#ni-cle"/></svg><span class="lib">Mot de passe</span></button>
+      <button class="btn sec bt-ico" id="btn-deconnexion" type="button" title="Se déconnecter" aria-label="Déconnexion"><svg class="ico-nav" aria-hidden="true"><use href="#ni-sortie"/></svg><span class="lib">Déconnexion</span></button>
     </div>
   </header>
 
@@ -3423,9 +3463,11 @@ function rendreTbChauffeurs() {
     .filter(c => !q || normaliser([c._nom, c.matricule, c.telephone, c.binome ? nomComplet(c.binome) : '', c.binome ? c.binome.telephone : ''].join(' ')).includes(q))
     .sort((a, b) => a._nom.localeCompare(b._nom, 'fr'));
   $('#tb-ch-nb').textContent = q ? `${liste.length} sur ${actifs.length} chauffeur(s)` : `${actifs.length} chauffeur(s) actif(s)`;
-  $('#tb-ch-liste').innerHTML = liste.map((c, i) => `<article class="tb-carte tb-chauffeur" data-chauffeur="${esc(c.id)}" style="animation-delay:${Math.min(i, 20) * 25}ms">`
+  $('#tb-ch-liste').innerHTML = liste.map((c, i) => `<article class="tb-carte tb-chauffeur" data-chauffeur="${esc(c.id)}" style="--sc:${couleurChauffeur(c)};animation-delay:${Math.min(i, 20) * 25}ms">`
     + photoChauffeur(c)
-    + `<div class="tb-corps"><h3>${esc(c._nom)}</h3><dl class="tb-infos">`
+    + `<div class="tb-corps"><h3>${esc(c._nom)}</h3>`
+    + `<p class="tb-statut">${c.dernier ? `<span class="tb-pastille">${esc(libelleStatut(c.dernier))}</span> <span class="doux">${esc(ilYa(c.dernier.horodatage))}</span>` : '<span class="tb-pastille vide">Aucun pointage</span>'}</p>`   // version 1.32
+    + `<dl class="tb-infos">`
     + `<dt>Matricule</dt><dd>${esc(c.matricule)}</dd>`
     + `<dt>Téléphone</dt><dd>${lienTel(c.telephone)}</dd>`
     + `<dt class="tb-sep"></dt>`
