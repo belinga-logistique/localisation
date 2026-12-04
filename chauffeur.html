@@ -785,6 +785,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--focus); box-shad
       <select id="vehicule">
         <option value="">— Aucun véhicule —</option>
       </select>
+      <div id="bloc-km" hidden>
+        <label for="km-compteur" class="aide" style="font-weight:600">Kilométrage au compteur (facultatif)</label>
+        <input id="km-compteur" type="number" inputmode="numeric" min="0" max="2000000" step="1" placeholder="Ex. 125430" autocomplete="off">
+        <p class="aide" id="km-aide">Lisez le compteur du tableau de bord et tapez le nombre de km.</p>
+      </div>
     </div>
 
     <button id="btn-pointer" class="btn btn-pointer" type="button">📍 POINTER MA POSITION</button>
@@ -1954,6 +1959,7 @@ function construireVehicules() {
     + vehiculesConnus().map(v => `<option value="${v.id}">${esc(texteVehicule(v))}</option>`).join('');
   sel.value = vehiculeParId(memo) ? String(memo) : '';
   majCarteVehicule();
+  majKm();
 }
 /** La carte « Mon véhicule » n'apparaît que s'il y a des véhicules et un statut avec position. */
 function majCarteVehicule() {
@@ -1965,7 +1971,29 @@ function vehiculeChoisi() {
   const v = vehiculeParId($('#vehicule').value);
   return v ? v.id : null;
 }
-$('#vehicule').addEventListener('change', () => lsSet('loc.vehicule', vehiculeChoisi()));
+$('#vehicule').addEventListener('change', () => { lsSet('loc.vehicule', vehiculeChoisi()); $('#km-compteur').value = ''; majKm(); });
+
+/* Version 1.30 : kilométrage au compteur, saisi au pointage (facultatif, jamais bloquant).
+   Il met à jour le kilométrage du véhicule vu par la logistique (rubrique Véhicules). */
+const formatKm = (n) => Number(n).toLocaleString('fr-FR') + ' km';
+function majKm() {
+  const v = vehiculeParId($('#vehicule').value);
+  $('#bloc-km').hidden = !v;
+  if (!v) return;
+  const saisi = kmSaisi(), dernier = Number.isFinite(v.km_actuel) ? v.km_actuel : null;
+  let aide = dernier != null ? `Dernier relevé connu : <b>${formatKm(dernier)}</b>.` : 'Lisez le compteur du tableau de bord et tapez le nombre de km.';
+  if (saisi != null && dernier != null && saisi < dernier) aide = `⚠️ Plus petit que le dernier relevé (${formatKm(dernier)}). Vérifiez le compteur.`;
+  else if (saisi != null && dernier != null && saisi > dernier + 3000) aide = `⚠️ ${formatKm(saisi - dernier)} de plus que le dernier relevé (${formatKm(dernier)}). Vérifiez le compteur.`;
+  $('#km-aide').innerHTML = aide;
+}
+/** Kilométrage saisi (entier de 0 à 2 000 000) ou null. */
+function kmSaisi() {
+  const t = String($('#km-compteur').value || '').replace(/\s/g, '');
+  if (!/^[0-9]{1,7}$/.test(t)) return null;
+  const n = Number(t);
+  return n <= 2000000 ? n : null;
+}
+$('#km-compteur').addEventListener('input', majKm);
 
 /** Province (et ville) en texte lisible : « Ngounié (Mouila) ». */
 function texteProvince(province, ville) {
@@ -2547,6 +2575,7 @@ async function pointer() {
     const p = { statut, destination, province, ville, lieu_dispo: lieuDispo, site, passagers, lieu_statut: lieuStatut,
                 jours_maladie: joursMaladie, vehicule_id: def.position ? vehiculeChoisi() : null,
                 arrivee_prevue: arriveePrevue, jours_declares: joursDeclares };
+    p.km = p.vehicule_id ? kmSaisi() : null;   // version 1.30 : kilométrage au compteur
     let lieuNom = null;
     // Version 1.26 : « En repos » seulement si le GPS situe le chauffeur à Libreville, Makokou ou Port-Gentil
     if (statut === 'repos') {
@@ -2602,6 +2631,7 @@ async function pointer() {
       }
     }
     await enregistrerPointage(p, lieuNom);
+    if (p.km != null) { $('#km-compteur').value = ''; majKm(); }   // version 1.30 : à relire au prochain pointage
     if (statut === 'en_course') $('#passagers').value = '';   // à ressaisir pour la course suivante
     if (statut === 'en_mission') choisirDuree(null);              // durée à redonner au prochain trajet
   } finally {
@@ -2882,6 +2912,7 @@ function versServeur(i) {
     vehicule_id: i.vehicule_id ?? null, contestation: i.contestation || null, site: i.site || null,
     passagers: i.passagers ?? null, jours_maladie: i.jours_maladie ?? null,
     jours_declares: i.jours_declares ?? null, ville_gps: i.ville_gps || null,   // version 1.26
+    km: i.km ?? null,                                                            // version 1.30
     arrivee_prevue: i.arrivee_prevue || null, lieu_statut: i.lieu_statut || null,
     hors_ligne: Date.now() - (i.cree_ms || Date.now()) > 2 * 60 * 1000, // envoyé en différé
   };

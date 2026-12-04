@@ -647,6 +647,165 @@ td.num, th.num, .compteur b, .anim-chiffre { font-variant-numeric: tabular-nums;
 /* --- Pegasus (option) : mêmes rayons que le reste --- */
 .pegasus { border-radius: var(--rayon-m); box-shadow: none; }
 </style>
+<style>
+/* =========================================================================
+   VERSION 1.30 : LES 4 GRANDES RUBRIQUES (instruction n° 004)
+   ========================================================================= */
+.onglets [data-vue=tb-chauffeurs] { --c: #15803D; } .onglets [data-vue=tb-vehicules] { --c: #6D28D9; }
+.onglets [data-vue=tb-positions] { --c: #1D4ED8; } .onglets [data-vue=tb-sites] { --c: #B45309; }
+/* « Plus » : sur tous les écrans, seules les 4 rubriques sont visibles ; les autres s'ouvrent avec « Plus » */
+.plus-nav { display: flex !important; }
+#app > .onglets button:not(.nav-principal):not(.plus-nav) { display: none; }
+html.nav-plus #app > .onglets button:not(.nav-principal):not(.plus-nav):not([hidden]) { display: flex; }
+#app > .onglets:has(button:not(.nav-principal):not(.plus-nav)[aria-selected=true]) .plus-nav { color: var(--primaire-fonce); font-weight: 600; }
+#badge-plus { margin-left: auto; }
+@media screen and (min-width: 900px) { #app > .onglets .plus-nav { border-top: 1px solid var(--bord); border-radius: 0; margin-top: 4px; } }
+@media screen and (min-width: 1100px) { html.nav-plus #app > .onglets button:not(.nav-principal):not(.plus-nav) { padding-left: 22px; font-size: .8125rem; } }
+@media screen and (max-width: 899px) { #badge-plus { position: absolute; top: 3px; left: 54%; } #app > .onglets .plus-nav { position: relative; } }
+
+.tb-entete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 2px 0 14px; }
+.tb-entete h2 { margin: 0; font-size: 1.25rem; }
+.tb-filtre { margin-left: auto; min-width: 220px; flex: 0 1 360px; }
+.tb-aide { margin: -6px 0 12px; font-size: .8125rem; }
+.tb-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.tb-carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 14px; animation: tb-entree .35s ease-out both; }
+@keyframes tb-entree { from { opacity: 0; transform: translateY(6px); } }
+
+/* 1. Chauffeurs */
+.tb-chauffeur { display: flex; gap: 14px; align-items: flex-start; }
+.tb-photo { width: 76px; height: 100px; border-radius: 10px; object-fit: cover; flex: none; background: var(--fond-2); border: 1px solid var(--bord); }
+.tb-initiales { display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.5rem; color: var(--doux); }
+.tb-corps { min-width: 0; flex: 1; }
+.tb-corps h3 { margin: 0 0 6px; font-size: 1rem; overflow-wrap: anywhere; }
+.tb-infos { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; font-size: .875rem; }
+.tb-infos dt { color: var(--doux); }
+.tb-infos dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.tb-infos .tb-sep { grid-column: 1 / -1; border-top: 1px dashed var(--bord); margin: 4px 0 2px; }
+
+/* Barres de progression (séjour, repos, vidange) */
+.tb-progression { margin-top: 8px; }
+.tb-barre { height: 12px; background: var(--fond-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--bord); }
+.tb-barre > span { display: block; height: 100%; border-radius: 999px; animation: tb-remplir 1s ease-out both; }
+@keyframes tb-remplir { from { width: 0; } }
+.tb-barre-legende { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: .8125rem; margin-top: 4px; }
+.tb-barre-legende span { color: var(--doux); }
+.tb-barre-dispo > span { width: 100%; background: repeating-linear-gradient(-45deg, #15803D 0 12px, #22C55E 12px 24px); background-size: 34px 34px; animation: tb-defiler 1.1s linear infinite; }
+@keyframes tb-defiler { to { background-position: 34px 0; } }
+@media (prefers-reduced-motion: reduce) { .tb-barre > span, .tb-carte, .tb-site { animation: none !important; } }
+
+/* 2. Véhicules */
+.tb-veh-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.tb-veh-tete h3 { margin: 0; font-size: 1.0625rem; }
+.tb-km { font-size: 1.625rem; font-weight: 800; line-height: 1.1; margin: 8px 0 0; }
+.tb-km small { display: block; font-size: .8125rem; font-weight: 600; color: var(--doux); margin-top: 2px; }
+.tb-vidange { display: flex; justify-content: space-between; gap: 8px; font-size: .875rem; margin-top: 8px; }
+.tb-intervalle { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: .875rem; }
+.tb-intervalle input { width: 96px; }
+
+/* 3. Positions */
+.tb-groupe { margin-bottom: 12px; background: var(--carte); border: 1px solid var(--bord); border-left: 5px solid var(--g, var(--bord)); border-radius: 12px; overflow: hidden; }
+.tb-groupe > summary { padding: 10px 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; }
+.tb-groupe > summary::-webkit-details-marker { display: none; }
+.tb-groupe > summary::after { content: "▾"; color: var(--doux); }
+.tb-groupe:not([open]) > summary::after { content: "▸"; }
+.tb-groupe > summary .tb-nb { margin-left: auto; background: var(--fond-2); border-radius: 999px; padding: 1px 10px; }
+.tb-ligne { display: flex; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--bord); align-items: flex-start; }
+.tb-ligne .tb-photo { width: 46px; height: 60px; border-radius: 8px; font-size: 1rem; }
+.tb-ligne-corps { flex: 1; min-width: 0; }
+.tb-ligne-corps b { overflow-wrap: anywhere; }
+.tb-ligne-corps .doux { font-size: .8125rem; }
+
+/* 4. Sites */
+.tb-sites { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.tb-site { aspect-ratio: 1 / 1; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 18px; color: #fff; background: var(--site-c);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--site-c) 35%, transparent); animation: tb-entree .4s ease-out both; min-width: 0; }
+.tb-site-nom { font-size: 1.0625rem; font-weight: 700; }
+.tb-site-nb { font-size: 4rem; font-weight: 800; line-height: 1; }
+.tb-site-lib { font-size: .8125rem; opacity: .92; }
+.tb-site ul { list-style: none; margin: auto 0 0; padding: 0; font-size: .8125rem; overflow: auto; max-height: 42%; }
+.tb-site li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1099px) { .tb-sites { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .tb-site-nb { font-size: 2.75rem; } .tb-site { padding: 12px; } .tb-filtre { margin-left: 0; flex-basis: 100%; } .tb-intervalle { margin-left: 0; } }
+</style>
+<style>
+/* ===================== Version 1.31 : BDFS — Trouver un chauffeur ===================== */
+.barre .bdfs-bouton { flex: none; font-weight: 800; letter-spacing: .03em; background: #0F766E; border-color: #0F766E; color: #fff;
+  box-shadow: 0 0 0 0 rgba(20, 184, 166, .55); animation: bdfs-lueur 2.6s ease-in-out infinite; }
+.barre .bdfs-bouton:hover:not(:disabled) { background: #115E59; border-color: #115E59; color: #fff; }
+@keyframes bdfs-lueur { 0%, 100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, .45); } 50% { box-shadow: 0 0 0 6px rgba(20, 184, 166, 0), 0 0 14px rgba(20, 184, 166, .45); } }
+@media (prefers-reduced-motion: reduce) { .barre .bdfs-bouton { animation: none; } }
+html.q-eco .barre .bdfs-bouton { animation: none; }
+@media (max-width: 900px) { .barre .bdfs-bouton { order: 2; flex-basis: 100%; min-height: 42px; font-size: .9375rem; } }
+
+.bdfs-voile { position: fixed; inset: 0; z-index: 1900; background: rgba(15, 18, 17, .55); display: flex; align-items: flex-start; justify-content: center;
+  padding: 4vh 12px 12px; overflow: auto; animation: fondu 160ms ease-out; }
+.bdfs-voile[hidden] { display: none; }
+.bdfs-fenetre { width: 100%; max-width: 860px; background: var(--carte); color: var(--texte); border: 1px solid var(--bord); border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .28); padding: 16px 18px 12px; animation: monte 200ms ease-out; }
+.bdfs-tete { display: flex; align-items: center; gap: 8px; }
+.bdfs-tete h2 { margin: 0; font-size: 1.15rem; flex: 1; color: var(--texte); }
+.bdfs-sigle { font-size: .6875rem; font-weight: 800; letter-spacing: .12em; padding: 2px 8px; border-radius: 999px; background: #CCFBF1; color: #115E59; }
+.bdfs-reseau { margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: .8125rem; font-weight: 600; background: #FEF3C7; color: #78350F; border: 1px solid #F59E0B; }
+.bdfs-reseau.ko { background: #FEE2E2; color: #7F1D1D; border-color: #DC2626; }
+.bdfs-champ { margin-top: 12px; }
+.bdfs-champ input { width: 100%; font-size: 1.05rem; padding: 12px 14px; min-height: 48px; border-radius: 12px; border: 2px solid #14B8A6; background: var(--carte); color: var(--texte); }
+.bdfs-champ input:focus { outline: 3px solid rgba(20, 184, 166, .35); outline-offset: 1px; }
+.bdfs-message { min-height: 1.2em; margin: 8px 2px; font-size: .875rem; color: var(--doux); }
+.bdfs-message.att { color: #B45309; font-weight: 600; } .bdfs-message.ko { color: #B91C1C; font-weight: 600; }
+.bdfs-resultats { display: flex; flex-direction: column; gap: 6px; max-height: 58vh; overflow: auto; }
+.bdfs-res { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--bord);
+  background: var(--carte); color: var(--texte); cursor: pointer; font: inherit; }
+.bdfs-res:hover, .bdfs-res:focus-visible { border-color: #14B8A6; background: color-mix(in srgb, #14B8A6 8%, var(--carte)); }
+.bdfs-res .q { flex: 1; min-width: 0; }
+.bdfs-res .q b { display: block; }
+.bdfs-res .doux { font-size: .8125rem; }
+.bdfs-pastille { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .8125rem; font-weight: 700; color: #fff; background: var(--s); white-space: nowrap; }
+.bdfs-pastille::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #fff; }
+.bdfs-pied { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--bord); font-size: .75rem; color: var(--doux); }
+
+.bdfs-fiche { margin-top: 4px; }
+.bdfs-id { display: flex; gap: 14px; align-items: flex-start; padding: 14px; border-radius: 16px; border: 1px solid var(--bord); border-left: 6px solid var(--s); background: color-mix(in srgb, var(--s) 6%, var(--carte)); }
+.bdfs-id .vignette.grande, .bdfs-id .bdfs-ph { width: 84px; height: 108px; border-radius: 12px; object-fit: cover; flex: none; font-size: 1.6rem; display: flex; align-items: center; justify-content: center; }
+.bdfs-id h3 { margin: 0 0 4px; font-size: 1.25rem; color: var(--texte); text-transform: none; letter-spacing: 0; }
+.bdfs-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.bdfs-bloc { border: 1px solid var(--bord); border-radius: 14px; padding: 12px 14px; background: var(--carte); min-width: 0; }
+.bdfs-bloc h4 { margin: 0 0 8px; font-size: .8125rem; text-transform: uppercase; letter-spacing: .06em; color: var(--doux); }
+.bdfs-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: .875rem; }
+.bdfs-dl dt { color: var(--doux); } .bdfs-dl dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.bdfs-niv { display: inline-block; padding: 1px 8px; border-radius: 8px; font-size: .75rem; font-weight: 700; color: #fff; background: var(--n); margin-left: 4px; }
+.bdfs-prog { margin-top: 12px; }
+.bdfs-barre { height: 14px; border-radius: 8px; background: var(--fond-2); overflow: hidden; border: 1px solid var(--bord); }
+.bdfs-barre > span { display: block; height: 100%; border-radius: 8px; background: var(--n); transition: width .6s ease-out; }
+.bdfs-prog-leg { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .8125rem; margin-top: 4px; color: var(--doux); }
+.bdfs-prog-leg b { color: var(--texte); }
+.bdfs-alertes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bdfs-alertes li { padding: 6px 10px; border-radius: 10px; font-size: .8125rem; border-left: 4px solid; }
+.bdfs-alertes li.ko { background: #FEE2E2; color: #7F1D1D; border-color: #DC2626; }
+.bdfs-alertes li.att { background: #FEF3C7; color: #78350F; border-color: #F59E0B; }
+.bdfs-alertes li.info { background: #E0F2FE; color: #0C4A6E; border-color: #0284C7; }
+.bdfs-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.bdfs-actions .btn { flex: 1 1 auto; }
+.bdfs-fraicheur { font-size: .75rem; font-weight: 700; padding: 1px 8px; border-radius: 8px; color: #fff; background: var(--n); }
+html.q-sombre .bdfs-sigle { background: #134E4A; color: #99F6E4; }
+html.q-sombre .bdfs-alertes li.ko { background: #450A0A; color: #FECACA; }
+html.q-sombre .bdfs-alertes li.att { background: #451A03; color: #FDE68A; }
+html.q-sombre .bdfs-alertes li.info { background: #082F49; color: #BAE6FD; }
+html.q-sombre .bdfs-reseau { background: #451A03; color: #FDE68A; }
+html.q-sombre .bdfs-reseau.ko { background: #450A0A; color: #FECACA; }
+@media (max-width: 700px) {
+  .bdfs-voile { padding: 0; }
+  .bdfs-fenetre { border-radius: 0; min-height: 100%; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .bdfs-grille { grid-template-columns: minmax(0, 1fr); }
+  .bdfs-id { flex-direction: column; align-items: center; text-align: center; }
+  .bdfs-actions .btn { flex: 1 1 45%; }
+}
+@media print {
+  #impression.bdfs-imp { font-size: 11px; color: #000; }
+  #impression.bdfs-imp table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  #impression.bdfs-imp th, #impression.bdfs-imp td { border: 1px solid #999; padding: 3px 6px; text-align: left; vertical-align: top; }
+  #impression.bdfs-imp th { width: 38%; background: #F1F5F9; }
+}
+</style>
 </head>
 <body>
 <!-- Version 1.29 : icônes de navigation (trait 1,7 px), intégrées pour fonctionner hors ligne -->
@@ -719,6 +878,8 @@ td.num, th.num, .compteur b, .anim-chiffre { font-variant-numeric: tabular-nums;
       <input id="recherche" type="search" placeholder="Rechercher : nom, matricule ou téléphone…" autocomplete="off" aria-label="Rechercher un chauffeur">
       <div id="resultats" class="resultats" hidden></div>
     </div>
+    <!-- Version 1.31 : module « Trouver un chauffeur » (BDFS — Belinga Driver Finder System), réservé à la logistique -->
+    <button class="btn bdfs-bouton" id="btn-bdfs" type="button" aria-haspopup="dialog" aria-controls="bdfs"><span aria-hidden="true">🔍</span> <span id="btn-bdfs-lib">TROUVER UN CHAUFFEUR</span></button>
     <div class="infos">
       <span id="maj">—</span>
       <button class="btn sec" id="btn-actualiser" type="button">⟳ Actualiser</button>
@@ -735,21 +896,70 @@ td.num, th.num, .compteur b, .anim-chiffre { font-variant-numeric: tabular-nums;
   </div>
 
   <nav class="onglets" role="tablist" aria-label="Sections">
-    <button role="tab" data-vue="carte" class="nav-principal" aria-selected="true"><svg class="ico-nav" aria-hidden="true"><use href="#ni-carte"/></svg><span class="lib">Carte</span></button>
+    <!-- Version 1.30 : les 4 grandes rubriques (instruction n° 004) ; les autres fonctions sont dans « Plus » -->
+    <button role="tab" data-vue="tb-chauffeurs" class="nav-principal" aria-selected="true"><svg class="ico-nav" aria-hidden="true"><use href="#ni-gens"/></svg><span class="lib">Chauffeurs</span></button>
+    <button role="tab" data-vue="tb-vehicules" class="nav-principal"><svg class="ico-nav" aria-hidden="true"><use href="#ni-vehicule"/></svg><span class="lib">Véhicules</span></button>
+    <button role="tab" data-vue="tb-positions" class="nav-principal"><svg class="ico-nav" aria-hidden="true"><use href="#ni-carte"/></svg><span class="lib">Positions</span></button>
+    <button role="tab" data-vue="tb-sites" class="nav-principal"><svg class="ico-nav" aria-hidden="true"><use href="#ni-lieu"/></svg><span class="lib">Sites</span></button>
+    <button type="button" class="plus-nav" id="btn-plus-nav" aria-expanded="false" aria-controls="app"><svg class="ico-nav" aria-hidden="true"><use href="#ni-plus"/></svg><span class="lib">Plus</span> <span id="badge-plus" class="badge zero">0</span></button>
+    <button role="tab" data-vue="carte"><svg class="ico-nav" aria-hidden="true"><use href="#ni-carte"/></svg><span class="lib">Carte</span></button>
+    <button role="tab" data-vue="alertes"><svg class="ico-nav" aria-hidden="true"><use href="#ni-alerte"/></svg><span class="lib">Alertes</span> <span id="badge-alertes" class="badge zero">0</span></button>
     <button role="tab" data-vue="libreville"><svg class="ico-nav" aria-hidden="true"><use href="#ni-ville"/></svg><span class="lib">Libreville</span></button>
-    <button role="tab" data-vue="chauffeurs" class="nav-principal"><svg class="ico-nav" aria-hidden="true"><use href="#ni-gens"/></svg><span class="lib">Chauffeurs</span></button>
-    <button role="tab" data-vue="alertes" class="nav-principal"><svg class="ico-nav" aria-hidden="true"><use href="#ni-alerte"/></svg><span class="lib">Alertes</span> <span id="badge-alertes" class="badge zero">0</span></button>
-    <button role="tab" data-vue="vehicules"><svg class="ico-nav" aria-hidden="true"><use href="#ni-vehicule"/></svg><span class="lib">Véhicules</span></button>
-    <button role="tab" data-vue="synthese" class="nav-principal"><svg class="ico-nav" aria-hidden="true"><use href="#ni-synthese"/></svg><span class="lib">Synthèse</span></button>
+    <button role="tab" data-vue="chauffeurs"><svg class="ico-nav" aria-hidden="true"><use href="#ni-gens"/></svg><span class="lib">Gestion des chauffeurs</span></button>
+    <button role="tab" data-vue="vehicules"><svg class="ico-nav" aria-hidden="true"><use href="#ni-vehicule"/></svg><span class="lib">Gestion des véhicules</span></button>
+    <button role="tab" data-vue="synthese"><svg class="ico-nav" aria-hidden="true"><use href="#ni-synthese"/></svg><span class="lib">Synthèse</span></button>
     <button role="tab" data-vue="lieux"><svg class="ico-nav" aria-hidden="true"><use href="#ni-lieu"/></svg><span class="lib">Lieux et zones</span></button>
     <button role="tab" data-vue="journal"><svg class="ico-nav" aria-hidden="true"><use href="#ni-journal"/></svg><span class="lib">Journal</span></button>
     <button role="tab" data-vue="hse" id="onglet-hse" hidden><svg class="ico-nav" aria-hidden="true"><use href="#ni-hse"/></svg><span class="lib">HSE</span> <span id="badge-hse" class="badge zero">0</span></button>
     <button role="tab" data-vue="parametres"><svg class="ico-nav" aria-hidden="true"><use href="#ni-reglages"/></svg><span class="lib">Paramètres</span></button>
-    <button type="button" class="plus-nav" id="btn-plus-nav" aria-expanded="false" aria-controls="app"><svg class="ico-nav" aria-hidden="true"><use href="#ni-plus"/></svg><span class="lib">Plus</span></button>
   </nav>
 
+  <!-- =====================================================================
+       VERSION 1.30 : LES 4 GRANDES RUBRIQUES (instruction n° 004)
+       ===================================================================== -->
+  <section class="vue" id="v-tb-chauffeurs">
+    <div class="tb-entete">
+      <h2>👥 Liste des chauffeurs</h2>
+      <span class="doux" id="tb-ch-nb"></span>
+      <input id="tb-ch-rech" class="tb-filtre" type="search" placeholder="Filtrer : nom, matricule, téléphone, binôme…" autocomplete="off" aria-label="Filtrer les chauffeurs">
+    </div>
+    <div class="tb-grille" id="tb-ch-liste"></div>
+  </section>
+
+  <section class="vue" id="v-tb-vehicules" hidden>
+    <div class="tb-entete">
+      <h2>🚙 Véhicules : kilométrage et vidange</h2>
+      <span class="doux" id="tb-veh-nb"></span>
+      <form class="tb-intervalle" id="f-tb-intervalle">
+        <label for="tb-intervalle">Vidange tous les</label>
+        <input id="tb-intervalle" type="number" inputmode="numeric" min="1000" max="50000" step="500" required>
+        <span>km</span>
+        <button class="btn sec petit" type="submit">Enregistrer</button>
+      </form>
+    </div>
+    <p class="doux tb-aide">Le kilométrage est mis à jour par les chauffeurs quand ils pointent avec un véhicule. Utilisez « Modifier » pour corriger le kilométrage ou saisir une vidange.</p>
+    <div class="tb-grille" id="tb-veh-liste"></div>
+  </section>
+
+  <section class="vue" id="v-tb-positions" hidden>
+    <div class="tb-entete">
+      <h2>📍 Position des chauffeurs selon leur statut</h2>
+      <span class="doux" id="tb-pos-nb"></span>
+    </div>
+    <div id="tb-pos-groupes"></div>
+  </section>
+
+  <section class="vue" id="v-tb-sites" hidden>
+    <div class="tb-entete">
+      <h2>⛏️ Chauffeurs présents par site de travail</h2>
+      <span class="doux" id="tb-sites-maj"></span>
+    </div>
+    <div class="tb-sites" id="tb-sites"></div>
+    <p class="doux tb-aide" style="margin-top:12px">Compte les chauffeurs actifs dont le dernier pointage est « Sur site » sur ce site.</p>
+  </section>
+
   <!-- ===================== VUE CARTE ===================== -->
-  <section class="vue" id="v-carte">
+  <section class="vue" id="v-carte" hidden>
     <!-- Version 1.28 : noyau holographique Pegasus (présentation seulement : il reflète l'état réel de l'écran) -->
     <div class="pegasus" id="pegasus-bande">
       <canvas aria-hidden="true"></canvas>
@@ -1041,6 +1251,26 @@ td.num, th.num, .compteur b, .anim-chiffre { font-variant-numeric: tabular-nums;
   </section>
 </div>
 
+<!-- Version 1.31 : BDFS — Belinga Driver Finder System (recherche d'un chauffeur et carte d'identité opérationnelle) -->
+<div id="bdfs" class="bdfs-voile" hidden role="dialog" aria-modal="true" aria-labelledby="bdfs-titre">
+  <div class="bdfs-fenetre">
+    <div class="bdfs-tete">
+      <h2 id="bdfs-titre"><span aria-hidden="true">🔍</span> <span data-t="titre">Trouver un chauffeur</span></h2>
+      <span class="bdfs-sigle">BDFS</span>
+      <button type="button" class="btn sec petit" id="bdfs-langue" title="Français / English">EN</button>
+      <button type="button" class="btn sec petit" id="bdfs-fermer" aria-label="Fermer">✕</button>
+    </div>
+    <div id="bdfs-reseau" class="bdfs-reseau" role="status" hidden></div>
+    <div class="bdfs-champ">
+      <input id="bdfs-q" type="search" autocomplete="off" spellcheck="false" maxlength="60" aria-controls="bdfs-resultats" aria-describedby="bdfs-message">
+    </div>
+    <div id="bdfs-message" class="bdfs-message" role="status" aria-live="polite"></div>
+    <div id="bdfs-resultats" class="bdfs-resultats" role="listbox" aria-label="Chauffeurs trouvés"></div>
+    <div id="bdfs-fiche" class="bdfs-fiche" hidden></div>
+    <div class="bdfs-pied" id="bdfs-pied"></div>
+  </div>
+</div>
+
 <!-- Fenêtre modale générique -->
 <div id="modale" class="voile" hidden role="dialog" aria-modal="true" aria-labelledby="modale-titre">
   <div class="fenetre">
@@ -1203,7 +1433,7 @@ const ACTIONS_JOURNAL = {
 /* État en mémoire */
 const etat = {
   user: null, chauffeurs: [], lieux: [], zones: [], params: {}, maj: null,
-  vue: 'carte', cartes: {}, couches: {}, filtreStatuts: new Set(), chargement: false,
+  vue: 'tb-chauffeurs', cartes: {}, couches: {}, filtreStatuts: new Set(), chargement: false,   // version 1.30 : 1re rubrique
   modeCarte: null,  // 'pc' (prise en charge), 'lieu', 'zone'
   vehicules: [],    // version 1.3 : liste des véhicules
   urgences: [],     // version 1.3 : alertes Panne / Urgence (en cours + traitées récentes)
@@ -1454,7 +1684,7 @@ async function ouvrirApplication(user) {
   initialiserFiltres();
   etat.hse = await rpc('loc_est_hse').then(v => v === true, () => false);   // version 1.20
   $('#onglet-hse').hidden = !etat.hse;
-  if (!etat.hse && etat.vue === 'hse') etat.vue = 'carte';
+  if (!etat.hse && etat.vue === 'hse') etat.vue = 'tb-chauffeurs';
   afficherVue(etat.vue);
   await chargerTout();
   if (etat.hse) chargerHse();
@@ -1483,7 +1713,7 @@ async function chargerTout() {
       api(sb.from('loc_lieux').select('id,nom,type,ville,latitude,longitude,rayon_m,approximatif,actif,code').order('nom')),
       api(sb.from('loc_zones').select('id,nom,type,latitude,longitude,rayon_m,ordre,couleur,approximatif,actif,code').order('ordre')),
       api(sb.from('loc_parametres').select('cle,valeur')),
-      api(sb.from('loc_vehicules').select('id,immatriculation,modele,actif').order('immatriculation')),
+      api(sb.from('loc_vehicules').select(CHAMPS_VEHICULE).order('immatriculation')),
       api(sb.from('loc_chauffeurs').select('id,' + CHAMPS_HABIL.join(','))).catch(() => []),   // version 1.20
       rpc('loc_sejours_liste').catch(() => null),   // version 1.24 : séjours déclarés (null : base antérieure)
     ]);
@@ -1774,13 +2004,17 @@ function rendreTout() {
   rendreFiltresOptions();
   const nbAlertes = etat.chauffeurs.reduce((n, c) => n + c._alertes.filter(a => a.niveau === 'ko').length, 0) + urgencesOuvertes().length;
   const b = $('#badge-alertes'); b.textContent = nbAlertes; b.className = 'badge' + (nbAlertes ? '' : ' zero');
+  majBadgePlus();   // version 1.30 : alertes visibles sur « Plus »
   rendreVue(etat.vue);
+  if (window.BDFS) window.BDFS.rafraichir();   // version 1.31 : la fiche ouverte suit les nouvelles données
 }
 function rendreVue(vue) {
   if (!etat.maj) return;
   ({ carte: rendreCarte, libreville: rendreLibreville, chauffeurs: rendreChauffeurs,
      alertes: () => { rendreDangers(); rendreUrgences(); rendreAlertes(); }, vehicules: rendreVehicules,
-     synthese: rendreSynthese, lieux: rendreLieux, parametres: rendreParametres, hse: rendreHse }[vue] || (() => {}))();
+     synthese: rendreSynthese, lieux: rendreLieux, parametres: rendreParametres, hse: rendreHse,
+     'tb-chauffeurs': rendreTbChauffeurs, 'tb-vehicules': rendreTbVehicules,                 // version 1.30
+     'tb-positions': rendreTbPositions, 'tb-sites': rendreTbSites }[vue] || (() => {}))();
 }
 
 /* --- Cartes Leaflet (créées à la première ouverture de l'onglet) --- */
@@ -2354,6 +2588,7 @@ async function chargerHse() {
     const nouveaux = r.messages.filter(x => x.statut === 'nouveau');
     if (avant && nouveaux.some(x => !avant.has(x.id))) toast('🔒 Nouveau message confidentiel pour le HSE', 'ko', 8000);
     const b = $('#badge-hse'); b.textContent = nouveaux.length; b.className = 'badge' + (nouveaux.length ? '' : ' zero');
+    majBadgePlus();   // version 1.30 : messages HSE nouveaux visibles sur « Plus »
     if (etat.vue === 'hse') rendreHse();
   } catch (e) { toast('Messages HSE : ' + e.message, 'ko', 6000); }
 }
@@ -3140,10 +3375,236 @@ function rendreVehicules() {
   }).join('') || '<tr><td colspan="6" class="vide">Aucun véhicule. Ajoutez-les un par un ou collez une liste.</td></tr>';
 }
 
+/* ===========================================================================
+   VERSION 1.30 : LES 4 GRANDES RUBRIQUES (instruction n° 004)
+   1. Chauffeurs (matricule, téléphone, photo, binôme)   2. Véhicules (kilométrage, prochaine vidange)
+   3. Positions selon le statut (barres : séjour, repos, congé, maladie ; « Disponible à Libreville »)
+   4. Sites : nombre de chauffeurs présents à Ikei Boka Boka, Batouala, Makokou et Belinga
+   =========================================================================== */
+const CHAMPS_VEHICULE = 'id,immatriculation,modele,actif,km_actuel,km_maj_le,vidange_derniere_km,vidange_prochaine_km';
+const formatKm = (n) => Number(n).toLocaleString('fr-FR') + ' km';
+const isoDepuisJour = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
+const initialesChauffeur = (c) => (((c.prenom || '').trim()[0] || '') + ((c.nom || '').trim()[0] || '')).toUpperCase() || '?';
+function photoChauffeur(c) {
+  const ph = etat.photos.get(c.id);
+  return ph && ph.image && ph.statut !== 'refusee'
+    ? `<img class="tb-photo" src="${esc(ph.image)}" alt="Photo de ${esc(c._nom)}" loading="lazy">`
+    : `<span class="tb-photo tb-initiales" title="Pas encore de photo">${esc(initialesChauffeur(c))}</span>`;
+}
+// Photo illisible : on affiche les initiales à la place d'une image cassée
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.classList.contains('tb-photo')) return;
+  const span = document.createElement('span');
+  span.className = 'tb-photo tb-initiales';
+  span.textContent = (img.alt || '').replace(/^Photo de /, '').split(/\s+/).filter(Boolean).slice(0, 2).map(m => m[0]).join('').toUpperCase() || '?';
+  img.replaceWith(span);
+}, true);
+/** Badge du bouton « Plus » : alertes + nouveaux messages HSE (onglets rangés dans « Plus »). */
+function majBadgePlus() {
+  const n = (Number($('#badge-alertes').textContent) || 0) + (etat.hse ? Number($('#badge-hse').textContent) || 0 : 0);
+  const b = $('#badge-plus'); b.textContent = n; b.className = 'badge' + (n ? '' : ' zero');
+}
+const lienTel = (t) => t ? `<a href="tel:${esc(t)}">${esc(t)}</a>` : '<span class="doux">—</span>';
+/** Barre de progression : pct = partie écoulée (0 à 100). */
+function barreTb(pct, couleur, texte, detail) {
+  const p = Math.max(0, Math.min(100, Math.round(pct)));
+  return `<div class="tb-progression"><div class="tb-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-label="${esc(texte)}">`
+    + `<span style="width:${p}%;background:${couleur}"></span></div>`
+    + `<div class="tb-barre-legende"><b>${esc(texte)}</b>${detail ? `<span>${esc(detail)}</span>` : ''}</div></div>`;
+}
+const couleurReste = (pctReste) => pctReste > 30 ? '#15803D' : pctReste > 10 ? '#B45309' : '#B91C1C';
+
+/* ---------- 1. Chauffeurs ---------- */
+function rendreTbChauffeurs() {
+  const q = normaliser($('#tb-ch-rech').value);
+  const actifs = etat.chauffeurs.filter(c => c.actif);
+  const liste = actifs
+    .filter(c => !q || normaliser([c._nom, c.matricule, c.telephone, c.binome ? nomComplet(c.binome) : '', c.binome ? c.binome.telephone : ''].join(' ')).includes(q))
+    .sort((a, b) => a._nom.localeCompare(b._nom, 'fr'));
+  $('#tb-ch-nb').textContent = q ? `${liste.length} sur ${actifs.length} chauffeur(s)` : `${actifs.length} chauffeur(s) actif(s)`;
+  $('#tb-ch-liste').innerHTML = liste.map((c, i) => `<article class="tb-carte tb-chauffeur" data-chauffeur="${esc(c.id)}" style="animation-delay:${Math.min(i, 20) * 25}ms">`
+    + photoChauffeur(c)
+    + `<div class="tb-corps"><h3>${esc(c._nom)}</h3><dl class="tb-infos">`
+    + `<dt>Matricule</dt><dd>${esc(c.matricule)}</dd>`
+    + `<dt>Téléphone</dt><dd>${lienTel(c.telephone)}</dd>`
+    + `<dt class="tb-sep"></dt>`
+    + `<dt>Binôme</dt><dd>${c.binome ? esc(nomComplet(c.binome)) : '<span class="doux">Aucun binôme</span>'}</dd>`
+    + `<dt>Tél. binôme</dt><dd>${c.binome ? lienTel(c.binome.telephone) : '<span class="doux">—</span>'}</dd>`
+    + '</dl></div></article>').join('')
+    || `<p class="vide">${q ? 'Aucun chauffeur ne correspond à ce filtre.' : 'Aucun chauffeur actif.'}</p>`;
+}
+$('#tb-ch-rech').addEventListener('input', rendreTbChauffeurs);
+
+/* ---------- 2. Véhicules ---------- */
+const intervalleVidange = () => { const n = Number(etat.params.intervalle_vidange_km); return Number.isFinite(n) && n > 0 ? n : 5000; };
+/** État de la vidange : reste (km), pct écoulé depuis la dernière vidange, niveau ok / att / ko. */
+function etatVidange(v) {
+  const km = v.km_actuel, pro = v.vidange_prochaine_km;
+  if (km == null || pro == null) return null;
+  const der = v.vidange_derniere_km != null ? v.vidange_derniere_km : pro - intervalleVidange();
+  const reste = pro - km;
+  const pct = (km - der) * 100 / Math.max(1, pro - der);
+  return { reste, pct, niveau: reste <= 0 ? 'ko' : reste <= 1000 ? 'att' : 'ok' };
+}
+function rendreTbVehicules() {
+  if (document.activeElement !== $('#tb-intervalle')) $('#tb-intervalle').value = intervalleVidange();
+  const liste = etat.vehicules.filter(v => v.actif).map(v => ({ v, e: etatVidange(v) }))
+    .sort((a, b) => (a.e ? a.e.reste : Infinity) - (b.e ? b.e.reste : Infinity) || a.v.immatriculation.localeCompare(b.v.immatriculation, 'fr'));
+  const urgents = liste.filter(x => x.e && x.e.niveau !== 'ok').length;
+  $('#tb-veh-nb').textContent = `${liste.length} véhicule(s)` + (urgents ? ` · ${urgents} vidange(s) proche(s) ou dépassée(s)` : '');
+  $('#tb-veh-liste').innerHTML = liste.map(({ v, e }, i) => {
+    const couleur = !e ? '#64748B' : e.niveau === 'ko' ? '#B91C1C' : e.niveau === 'att' ? '#B45309' : '#15803D';
+    const etiquette = !e ? '' : e.niveau === 'ko' ? '<span class="etiq ko">Vidange dépassée</span>' : e.niveau === 'att' ? '<span class="etiq att">Vidange proche</span>' : '<span class="etiq ok">OK</span>';
+    const barreV = e ? barreTb(e.pct, couleur, e.reste > 0 ? `Reste ${formatKm(e.reste)} avant la vidange` : `Vidange dépassée de ${formatKm(-e.reste)}`,
+      v.vidange_derniere_km != null ? `dernière à ${formatKm(v.vidange_derniere_km)}` : '')
+      : `<p class="doux" style="margin:8px 0 0">${v.km_actuel == null ? 'Kilométrage pas encore relevé.' : 'Prochaine vidange non renseignée.'}</p>`;
+    return `<article class="tb-carte" data-vehicule="${v.id}" style="animation-delay:${Math.min(i, 20) * 25}ms">`
+      + `<div class="tb-veh-tete"><div><h3>${esc(v.immatriculation)}</h3><span class="doux">${esc(v.modele || 'Modèle non précisé')}</span></div>${etiquette}</div>`
+      + `<p class="tb-km">${v.km_actuel != null ? esc(formatKm(v.km_actuel)) : '<span class="doux">— km</span>'}`
+      + (v.km_maj_le ? ` <small>relevé ${esc(ilYa(v.km_maj_le))}</small>` : '') + '</p>'
+      + `<div class="tb-vidange"><span>Prochaine vidange</span><b>${v.vidange_prochaine_km != null ? esc(formatKm(v.vidange_prochaine_km)) : '—'}</b></div>`
+      + barreV
+      + `<div class="ligne" style="margin-top:10px"><button class="btn sec petit" type="button" data-tb-veh="${v.id}">✏️ Modifier km / vidange</button></div></article>`;
+  }).join('') || '<p class="vide">Aucun véhicule actif. Ajoutez-les dans « Plus › Gestion des véhicules ».</p>';
+}
+$('#tb-veh-liste').addEventListener('click', (e) => { const b = e.target.closest('[data-tb-veh]'); if (b) modifierKmVehicule(Number(b.dataset.tbVeh)); });
+async function modifierKmVehicule(id) {
+  const v = etat.vehicules.find(x => x.id === id);
+  if (!v) return;
+  const val = (n) => n == null ? '' : String(n);
+  const choix = await modale(`Kilométrage et vidange · ${v.immatriculation}`, `<div class="grille2" style="grid-template-columns:1fr">
+      <div><label class="champ" for="kv-km">Kilométrage actuel (compteur)</label><input id="kv-km" class="champ-l" type="number" inputmode="numeric" min="0" max="2000000" value="${val(v.km_actuel)}"></div>
+      <div><label class="champ" for="kv-der">Kilométrage de la dernière vidange</label><input id="kv-der" class="champ-l" type="number" inputmode="numeric" min="0" max="2000000" value="${val(v.vidange_derniere_km)}"></div>
+      <div><label class="champ" for="kv-pro">Prochaine vidange à (km)</label><input id="kv-pro" class="champ-l" type="number" inputmode="numeric" min="0" max="2000000" value="${val(v.vidange_prochaine_km)}">
+        <p class="doux" id="kv-aide" style="margin:4px 0 0">Proposition : dernière vidange + ${esc(formatKm(intervalleVidange()))}.</p></div></div>`,
+    [{ libelle: 'Enregistrer', valeur: 'ok' }, { libelle: 'Annuler', valeur: 'annuler', classe: 'sec' }],
+    async () => {
+      const lire = (sel, nom) => {
+        const t = String($(sel).value || '').trim();
+        if (t === '') return null;
+        if (!/^[0-9]{1,7}$/.test(t) || Number(t) > 2000000) throw new Error(`${nom} : nombre entier de 0 à 2 000 000.`);
+        return Number(t);
+      };
+      const km = lire('#kv-km', 'Kilométrage actuel'), der = lire('#kv-der', 'Dernière vidange'), pro = lire('#kv-pro', 'Prochaine vidange');
+      if (der != null && pro != null && pro <= der) throw new Error('La prochaine vidange doit être supérieure à la dernière.');
+      if (der != null && km != null && der > km) throw new Error('La dernière vidange ne peut pas dépasser le kilométrage actuel.');
+      const o = { km_actuel: km, vidange_derniere_km: der, vidange_prochaine_km: pro };
+      if (km !== v.km_actuel) o.km_maj_le = new Date().toISOString();
+      await api(sb.from('loc_vehicules').update(o).eq('id', id));
+      return true;
+    });
+  if (choix === 'ok') { toast('Kilométrage et vidange enregistrés ✓', 'ok'); rechargerVehicules(); }
+}
+// Proposition automatique : dernière vidange + intervalle (si la prochaine est vide ou était déjà proposée)
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'kv-der') return;
+  const der = Number(e.target.value), pro = $('#kv-pro');
+  if (!e.target.value || !Number.isFinite(der)) return;
+  if (!pro.value || pro.dataset.propose === '1') { pro.value = der + intervalleVidange(); pro.dataset.propose = '1'; }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'kv-pro') e.target.dataset.propose = ''; });
+$('#f-tb-intervalle').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const n = Number($('#tb-intervalle').value);
+  if (!Number.isInteger(n) || n < 1000 || n > 50000) return toast('Intervalle de vidange : de 1 000 à 50 000 km.', 'ko');
+  try {
+    await api(sb.from('loc_parametres').update({ valeur: n }).eq('cle', 'intervalle_vidange_km'));
+    etat.params.intervalle_vidange_km = n;
+    toast(`Intervalle de vidange : ${formatKm(n)} ✓`, 'ok');
+    rendreTbVehicules();
+  } catch (err) { toast(err.message, 'ko', 6000); }
+});
+
+/* ---------- 3. Positions selon le statut ---------- */
+const GROUPES_TB = [
+  ['sur_site', '⛏️ Sur site (Belinga et autres sites)'], ['en_mission', '🚙 En mission (trajet)'], ['en_course', '🚕 En course'],
+  ['autre_province', '🗺️ Autre province'], ['dispo_libreville', '✅ Disponibles à Libreville'],
+  ['repos', '🏠 En repos'], ['conge', '🌴 En congé'], ['malade', '🤒 Malades'], ['aucun', '❔ Pas encore de pointage'],
+];
+const LIBELLE_RESTE = { repos: 'de repos', conge: 'de congé', maladie: 'de repos maladie' };
+/** Barre du chauffeur selon son statut (séjour sur site, repos / congé / maladie, disponible à Libreville). */
+function barreStatutTb(c) {
+  const d = c.dernier;
+  if (!d) return '';
+  if (d.statut === 'dispo_libreville') {
+    return `<div class="tb-progression"><div class="tb-barre tb-barre-dispo" role="img" aria-label="Disponible à Libreville actuellement"><span></span></div>`
+      + `<div class="tb-barre-legende"><b style="color:#15803D">Disponible à Libreville actuellement</b>${c._quartier ? `<span>${esc(c._quartier)}</span>` : ''}</div></div>`;
+  }
+  if (d.statut === 'sur_site') {
+    const s = etat.sejours.get(c.id);
+    if (s) {
+      const k = calculSejour(s), dates = `Entrée ${dateCourteIso(s.date_entree)} → sortie prévue ${dateCourteIso(s.date_sortie)}`;
+      if (k.etat === 'avenir') return barreTb(0, '#1D4ED8', `Entrée prévue dans ${k.dans} jour(s)`, dates);
+      if (k.etat === 'fini') return barreTb(100, '#475569', 'Date de sortie prévue dépassée', dates);
+      return barreTb(k.pct, k.couleur, `${k.restants} jour(s) restant(s) sur ${k.total}`, dates);
+    }
+    const k = c._decompte;
+    if (k && k.type === 'site' && k.duree) {
+      const e = jourNum(jourGabon(c.periode.debut));
+      const dates = `Entrée ${dateCourteIso(isoDepuisJour(e))} → sortie prévue ${dateCourteIso(isoDepuisJour(e + k.duree))}`;
+      return barreTb(k.ecoules * 100 / k.duree, couleurReste(k.reste * 100 / k.duree), k.fini ? 'Séjour terminé' : `Jour ${k.jour}/${k.duree} · ${k.reste} jour(s) restant(s)`, dates);
+    }
+    return '<p class="doux" style="margin:6px 0 0">Dates de séjour non déclarées par le chauffeur.</p>';
+  }
+  if (['repos', 'conge', 'malade'].includes(d.statut)) {
+    const k = c._decompte;
+    if (!k || !k.duree) return k ? `<p class="doux" style="margin:6px 0 0">Jour ${k.jour} · durée non précisée</p>` : '';
+    const e = jourNum(jourGabon(c.periode.debut));
+    const dates = `Début ${dateCourteIso(isoDepuisJour(e))} → fin prévue ${dateCourteIso(isoDepuisJour(e + k.duree))}`;
+    if (k.fini) return barreTb(100, '#15803D', `${PERIODES[k.type].fin} — de nouveau disponible`, dates);
+    return barreTb(k.ecoules * 100 / k.duree, STATUTS[d.statut].couleur, `${k.reste} jour(s) ${LIBELLE_RESTE[k.type]} restant(s) sur ${k.duree}`, dates);
+  }
+  return '';
+}
+function rendreTbPositions() {
+  const actifs = etat.chauffeurs.filter(c => c.actif);
+  const parGroupe = new Map(GROUPES_TB.map(([g]) => [g, []]));
+  actifs.forEach(c => { const g = c.dernier && parGroupe.has(c.dernier.statut) ? c.dernier.statut : 'aucun'; parGroupe.get(g).push(c); });
+  $('#tb-pos-nb').textContent = `${actifs.length} chauffeur(s) actif(s)`;
+  const ouverts = new Set([...document.querySelectorAll('#tb-pos-groupes details')].filter(x => !x.open).map(x => x.dataset.groupe));
+  $('#tb-pos-groupes').innerHTML = GROUPES_TB.map(([g, titre]) => {
+    const l = parGroupe.get(g).sort((a, b) => a._nom.localeCompare(b._nom, 'fr'));
+    if (!l.length) return '';
+    const couleur = STATUTS[g] ? STATUTS[g].couleur : '#64748B';
+    return `<details class="tb-groupe" data-groupe="${g}" style="--g:${couleur}"${ouverts.has(g) ? '' : ' open'}><summary>${esc(titre)} <span class="tb-nb chiffre">${l.length}</span></summary>`
+      + l.map(c => {
+        const d = c.dernier;
+        const ou = !d ? 'Aucun pointage reçu' : d.statut === 'sur_site'
+          ? ['Sur site', SITES[d.site] || 'Site Belinga', d.lieu_statut || ''].filter(Boolean).join(' · ')
+          : [libelleStatut(d), c._zoneNom && !c._prive ? c._zoneNom : '', c._quartier || ''].filter(Boolean).join(' · ');
+        return `<div class="tb-ligne">${photoChauffeur(c)}<div class="tb-ligne-corps"><b>${esc(c._nom)}</b> <span class="doux">· ${esc(c.matricule)}</span>`
+          + `<br><span class="doux">📍 ${esc(ou)}${d ? ' · pointé ' + esc(ilYa(d.horodatage)) : ''}</span>`
+          + (d && d.destination ? `<br><span class="doux">➜ ${esc(d.destination)}</span>` : '')
+          + barreStatutTb(c) + '</div></div>';
+      }).join('') + '</details>';
+  }).join('') || '<p class="vide">Aucun chauffeur actif.</p>';
+}
+
+/* ---------- 4. Sites ---------- */
+const SITES_TB = [
+  ['ikei_boka_boka', 'Ikei Boka Boka', '#0E7490'], ['batouala', 'Batouala', '#6D28D9'],
+  ['makokou', 'Makokou', '#1D4ED8'], ['belinga_village', 'Belinga', '#B45309'],
+];
+/** Chauffeurs actifs présents sur un site (« Sur site » sans site = anciennes versions = Belinga). */
+const chauffeursSurSite = (code) => etat.chauffeurs.filter(c => c.actif && c.dernier && c.dernier.statut === 'sur_site'
+  && (c.dernier.site || 'belinga_village') === code).sort((a, b) => a._nom.localeCompare(b._nom, 'fr'));
+function rendreTbSites() {
+  $('#tb-sites-maj').textContent = etat.maj ? 'Mis à jour ' + ilYa(etat.maj) : '';
+  $('#tb-sites').innerHTML = SITES_TB.map(([code, nom, couleur], i) => {
+    const l = chauffeursSurSite(code);
+    return `<div class="tb-site" data-site="${code}" style="--site-c:${couleur};animation-delay:${i * 60}ms" role="group" aria-label="${esc(nom)} : ${l.length} chauffeur(s)">`
+      + `<span class="tb-site-nom">${esc(nom)}</span><span class="tb-site-nb chiffre">${l.length}</span>`
+      + `<span class="tb-site-lib">chauffeur${l.length > 1 ? 's' : ''} sur site</span>`
+      + (l.length ? `<ul>${l.map(c => `<li>${esc(c._nom)}</li>`).join('')}</ul>` : '') + '</div>';
+  }).join('');
+}
+
 async function rechargerVehicules() {
-  try { etat.vehicules = await api(sb.from('loc_vehicules').select('id,immatriculation,modele,actif').order('immatriculation')); }
+  try { etat.vehicules = await api(sb.from('loc_vehicules').select(CHAMPS_VEHICULE).order('immatriculation')); }
   catch (e) { toast(e.message, 'ko', 6000); }
   rendreVehicules();
+  if (etat.vue === 'tb-vehicules') rendreTbVehicules();   // version 1.30
 }
 
 $('#btn-ajout-vehicule').addEventListener('click', async () => {
@@ -4287,6 +4748,525 @@ document.addEventListener('pointerdown', (e) => {
     setInterval(() => { if (el('bloc-pegasus').offsetParent) info(); }, 3000);
     remplir();
   }
+})();
+</script>
+
+<script>
+/* ===========================================================================
+   VERSION 1.31 : BDFS — BELINGA DRIVER FINDER SYSTEM (« Trouver un chauffeur »)
+   ---------------------------------------------------------------------------
+   - Réservé à la page logistique (comptes gestionnaires : contrôle fait par la base).
+   - AUCUNE nouvelle base : lit les données déjà chargées par l'application
+     (registre des chauffeurs, derniers pointages, séjours déclarés, périodes de repos /
+     congé / maladie, véhicules, photos, binômes, alertes). Toute modification faite
+     ailleurs dans l'application est reprise à chaque actualisation (rendreTout).
+   - Hors connexion : recherche dans les données du dernier chargement (en mémoire
+     seulement, comme le reste de la page : rien de personnel n'est écrit sur l'appareil).
+   - Chaque ouverture de fiche est inscrite au journal (loc_journaliser).
+   - Jours calendaires, heure du Gabon (Africa/Libreville). Aucune date n'est inventée.
+   =========================================================================== */
+(function () {
+  'use strict';
+  const B = (s) => document.getElementById(s);
+  if (!B('bdfs') || typeof etat === 'undefined') return;
+
+  /* ---------- Langue (français / anglais) ---------- */
+  const TXT = {
+    fr: {
+      bouton: 'TROUVER UN CHAUFFEUR', titre: 'Trouver un chauffeur', fermer: 'Fermer',
+      indicatif: 'Saisissez le nom, le prénom ou le numéro de téléphone du chauffeur.',
+      aide: 'Tapez au moins 2 lettres ou 3 chiffres (nom, prénom, matricule, téléphone, avec ou sans +241).',
+      aucun: (q) => `Aucun chauffeur trouvé pour « ${q} ». Vérifiez l'orthographe ou essayez le numéro de téléphone.`,
+      un: 'Un chauffeur correspond. Touchez sa ligne pour ouvrir sa fiche.',
+      plusieurs: (n) => `${n} chauffeurs correspondent : choisissez la bonne personne.`,
+      homonymes: 'Attention : plusieurs chauffeurs portent le même nom. Vérifiez le matricule et le téléphone.',
+      approx: '(orthographe proche)', telInvalide: 'Numéro de téléphone invalide : un numéro gabonais compte 8 à 10 chiffres (sans +241).',
+      trop: 'Trop de consultations en peu de temps : patientez une minute.',
+      horsLigne: (q) => `Mode hors connexion : recherche dans les données du dernier chargement (${q}). Elles seront actualisées dès le retour du réseau.`,
+      indispo: 'Base de données temporairement indisponible : aucune donnée chargée. Vérifiez le réseau puis touchez « Actualiser ».',
+      sync: (q) => `Dernière synchronisation : ${q} (heure du Gabon)`, jamais: 'jamais',
+      erreurSync: 'Erreur de synchronisation : les informations affichées sont celles du dernier chargement réussi.',
+      retour: '← Résultats', inactif: 'désactivé',
+      sPerso: 'Informations personnelles', sOper: 'Informations opérationnelles', sLoc: 'Localisation', sAlertes: 'Alertes', sProg: 'Avancement de la période',
+      nom: 'Nom', prenom: 'Prénom', matricule: 'Matricule', tel: 'Téléphone', service: 'Service', fonction: 'Fonction', vehicule: 'Véhicule (dernier pointage)', immat: 'Immatriculation', binome: 'Binôme',
+      fonctionChauffeur: 'Chauffeur', equipeSite: 'Équipe site (Belinga / route)', equipeLbv: 'Équipe Libreville', aucunBinome: 'Aucun binôme', aucunVeh: 'Aucun véhicule déclaré',
+      statut: 'Statut actuel', statutOfficiel: 'Statut enregistré', entree: "Date d'entrée sur le site", sortie: 'Date de sortie du site', sortiePrev: '(prévisionnelle)', sortieEff: '(effective)',
+      debutRot: 'Début de la période', finRot: 'Fin de la période', releve: 'Prochaine relève', reprise: 'Reprise du travail prévue',
+      ecoules: 'Jours écoulés', restants: 'Jours restants', majLe: 'Dernière actualisation', nonRens: 'non renseignée', sansObjet: 'sans objet',
+      lieu: 'Lieu', source: 'Source', confirme: 'Confirmée le', fraicheur: 'Fraîcheur', zoneGps: 'Zone GPS', precision: 'Précision',
+      srcGps: 'Position GPS envoyée au pointage', srcDecl: 'Déclarée par le chauffeur (sans GPS)', srcAucune: 'Aucun pointage',
+      fRecente: 'Position GPS récente', fConnue: 'Dernière position connue', fAncienne: 'Ancienne : à confirmer', fDecl: 'Localisation déclarée', fNon: 'Localisation non confirmée',
+      pasTempsReel: "Ce n'est pas une position en temps réel : c'est celle du dernier pointage.",
+      nNormal: 'Situation normale', nAnticiper: 'À anticiper', nImminent: 'Échéance imminente', nJour: "Échéance aujourd'hui", nDepasse: 'Échéance dépassée : à vérifier', nNa: 'Calcul indisponible',
+      progDuree: 'Durée totale', progFaits: 'Effectués', progReste: 'Restants', progAucune: "Pas de période en cours avec des dates complètes : barre indisponible (aucune date n'est inventée).",
+      jours: (n) => `${n} j`, aucuneAlerte: 'Aucune alerte.',
+      aAppeler: '📞 Appeler', aCopier: '📋 Copier le numéro', aWa: '💬 WhatsApp', aLoc: '🗺️ Localisation', aHisto: '🕘 Historique', aVeh: '🚙 Véhicule', aMaj: '⟳ Actualiser', aImp: '🖨️ Imprimer', aPdf: '📄 PDF',
+      copie: 'Numéro copié ✓', copieKo: 'Copie impossible : notez le numéro à la main.', pdfAide: 'Dans la fenêtre d\'impression, choisissez « Enregistrer au format PDF ».',
+      vehInconnu: "Aucun véhicule n'est associé au dernier pointage de ce chauffeur.", horsLigneAction: 'Action impossible hors connexion.',
+      ficheTitre: 'Fiche opérationnelle du chauffeur', editeLe: (d, e) => `Éditée le ${d} (heure du Gabon) par ${e}. Document interne — données personnelles.`,
+    },
+    en: {
+      bouton: 'FIND A DRIVER', titre: 'Find a driver', fermer: 'Close',
+      indicatif: "Type the driver's last name, first name or phone number.",
+      aide: 'Type at least 2 letters or 3 digits (name, staff number, phone, with or without +241).',
+      aucun: (q) => `No driver found for “${q}”. Check the spelling or try the phone number.`,
+      un: 'One driver matches. Tap the line to open the profile.',
+      plusieurs: (n) => `${n} drivers match: choose the right person.`,
+      homonymes: 'Warning: several drivers share the same name. Check the staff number and phone.',
+      approx: '(close spelling)', telInvalide: 'Invalid phone number: a Gabonese number has 8 to 10 digits (without +241).',
+      trop: 'Too many look-ups in a short time: please wait a minute.',
+      horsLigne: (q) => `Offline mode: searching the data from the last load (${q}). It will refresh as soon as the network is back.`,
+      indispo: 'Database temporarily unavailable: no data loaded. Check the network then press “Refresh”.',
+      sync: (q) => `Last synchronisation: ${q} (Gabon time)`, jamais: 'never',
+      erreurSync: 'Synchronisation error: the information shown comes from the last successful load.',
+      retour: '← Results', inactif: 'deactivated',
+      sPerso: 'Personal information', sOper: 'Operational information', sLoc: 'Location', sAlertes: 'Alerts', sProg: 'Period progress',
+      nom: 'Last name', prenom: 'First name', matricule: 'Staff number', tel: 'Phone', service: 'Department', fonction: 'Position', vehicule: 'Vehicle (last check-in)', immat: 'Registration', binome: 'Partner',
+      fonctionChauffeur: 'Driver', equipeSite: 'Site team (Belinga / road)', equipeLbv: 'Libreville team', aucunBinome: 'No partner', aucunVeh: 'No vehicle declared',
+      statut: 'Current status', statutOfficiel: 'Recorded status', entree: 'Site entry date', sortie: 'Site exit date', sortiePrev: '(planned)', sortieEff: '(actual)',
+      debutRot: 'Period start', finRot: 'Period end', releve: 'Next relief', reprise: 'Planned return to work',
+      ecoules: 'Days elapsed', restants: 'Days remaining', majLe: 'Last refresh', nonRens: 'not provided', sansObjet: 'not applicable',
+      lieu: 'Place', source: 'Source', confirme: 'Confirmed on', fraicheur: 'Freshness', zoneGps: 'GPS zone', precision: 'Accuracy',
+      srcGps: 'GPS position sent at check-in', srcDecl: 'Declared by the driver (no GPS)', srcAucune: 'No check-in',
+      fRecente: 'Recent GPS position', fConnue: 'Last known position', fAncienne: 'Old: to be confirmed', fDecl: 'Declared location', fNon: 'Location not confirmed',
+      pasTempsReel: 'This is not a real-time position: it is the one from the last check-in.',
+      nNormal: 'Normal', nAnticiper: 'Plan ahead', nImminent: 'Imminent', nJour: 'Due today', nDepasse: 'Overdue: to be checked', nNa: 'Cannot be calculated',
+      progDuree: 'Total length', progFaits: 'Done', progReste: 'Remaining', progAucune: 'No current period with complete dates: progress bar unavailable (no date is made up).',
+      jours: (n) => `${n} d`, aucuneAlerte: 'No alerts.',
+      aAppeler: '📞 Call', aCopier: '📋 Copy number', aWa: '💬 WhatsApp', aLoc: '🗺️ Location', aHisto: '🕘 History', aVeh: '🚙 Vehicle', aMaj: '⟳ Refresh', aImp: '🖨️ Print', aPdf: '📄 PDF',
+      copie: 'Number copied ✓', copieKo: 'Copy failed: write the number down.', pdfAide: 'In the print window, choose “Save as PDF”.',
+      vehInconnu: "No vehicle is linked to this driver's last check-in.", horsLigneAction: 'Not available offline.',
+      ficheTitre: 'Driver operational sheet', editeLe: (d, e) => `Issued on ${d} (Gabon time) by ${e}. Internal document — personal data.`,
+    },
+  };
+  let langue = 'fr';
+  try { langue = localStorage.getItem('loc.bdfs.langue') === 'en' ? 'en' : 'fr'; } catch { /* stockage indisponible */ }
+  const t = (k, ...a) => { const v = TXT[langue][k] ?? TXT.fr[k]; return typeof v === 'function' ? v(...a) : v; };
+
+  /* ---------- Statuts du module et couleurs (synchronisés avec le dernier pointage officiel) ---------- */
+  const SB = {
+    site:        { c: '#16A34A', fr: 'Sur site',                 en: 'On site' },
+    repos:       { c: '#2563EB', fr: 'En repos',                 en: 'On rest' },
+    conge:       { c: '#7C3AED', fr: 'En congé',                 en: 'On leave' },
+    maladie:     { c: '#EA580C', fr: 'En repos maladie',         en: 'On sick leave' },
+    deplacement: { c: '#0891B2', fr: 'En déplacement',           en: 'Travelling' },
+    attente:     { c: '#CA8A04', fr: "En attente d'affectation", en: 'Awaiting assignment' },
+    indispo:     { c: '#DC2626', fr: 'Indisponible',             en: 'Unavailable' },
+    inconnu:     { c: '#6B7280', fr: 'Statut non confirmé',      en: 'Status not confirmed' },
+  };
+  const VERS_SB = { sur_site: 'site', repos: 'repos', conge: 'conge', malade: 'maladie', en_mission: 'deplacement', en_course: 'deplacement', autre_province: 'deplacement', dispo_libreville: 'attente' };
+  const PERIODE_DU_STATUT = { sur_site: 'site', repos: 'repos', conge: 'conge', malade: 'maladie' };
+  function statutBdfs(c) {
+    if (!c.actif || c.bloque) return 'indispo';
+    const apt = c.aptitude_jour;
+    if (apt && apt.resultat === 'inapte') return 'indispo';
+    if (!c.dernier) return 'inconnu';
+    return VERS_SB[c.dernier.statut] || 'inconnu';
+  }
+  const pastille = (cle) => `<span class="bdfs-pastille" style="--s:${SB[cle].c}">${esc(SB[cle][langue])}</span>`;
+
+  /* ---------- Recherche tolérante (accents, majuscules, espaces, fautes légères, +241) ---------- */
+  function distance(a, b, max) {   // Levenshtein borné (rapide)
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let prec = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const cour = [i]; let mini = i;
+      for (let j = 1; j <= b.length; j++) {
+        cour[j] = Math.min(prec[j] + 1, cour[j - 1] + 1, prec[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (cour[j] < mini) mini = cour[j];
+      }
+      if (mini > max) return max + 1;
+      prec = cour;
+    }
+    return prec[b.length];
+  }
+  const nettoyer = (s) => normaliser(s).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  /** Score d'un mot cherché contre un mot du nom : 0 = pas de correspondance. */
+  function scoreMot(tok, mot) {
+    if (mot === tok) return 4;
+    if (mot.startsWith(tok)) return 3;
+    if (tok.length >= 3 && mot.includes(tok)) return 2;
+    const tol = tok.length >= 7 ? 2 : tok.length >= 4 ? 1 : 0;
+    if (!tol) return 0;
+    if (distance(tok, mot, tol) <= tol) return 1.5;
+    if (mot.length > tok.length && distance(tok, mot.slice(0, tok.length), 1) <= 1) return 1;   // début de nom mal tapé
+    return 0;
+  }
+  /** Résultat : { etat: 'vide' | 'court' | 'tel_invalide' | 'ok', liste: [{ c, score, approx }] } */
+  function rechercher(brut) {
+    const s = String(brut || '').trim();
+    if (!s) return { etat: 'vide', liste: [] };
+    const chiffres = s.replace(/\D/g, '');
+    const estNumero = /^[+\d\s().\-\/]+$/.test(s);
+    if (estNumero) {
+      if (chiffres.length < 3) return { etat: 'court', liste: [] };
+      const n = normaliserTel(s), sans0 = n.replace(/^0+/, '');
+      if (n.length > 10 || (s.startsWith('+') && !/^\+?\s*241/.test(s))) return { etat: 'tel_invalide', liste: [] };
+      const liste = etat.chauffeurs.filter(c => {
+        const tel = String(c.telephone || ''), t0 = tel.replace(/^0+/, '');
+        return tel.includes(n) || (sans0.length >= 3 && t0.includes(sans0)) || nettoyer(c.matricule).replace(/\s/g, '').includes(chiffres);
+      }).map(c => ({ c, score: String(c.telephone).endsWith(sans0) ? 5 : 3, approx: false }));
+      return { etat: 'ok', liste: trier(liste) };
+    }
+    const q = nettoyer(s);
+    if (q.replace(/\s/g, '').length < 2) return { etat: 'court', liste: [] };
+    const toks = q.split(' ');
+    const liste = [];
+    for (const c of etat.chauffeurs) {
+      const mots = nettoyer(`${c.prenom || ''} ${c.nom || ''}`).split(' ').filter(Boolean);
+      const mat = nettoyer(c.matricule).replace(/\s/g, '');
+      let total = 0, approx = false, ok = true;
+      for (const tok of toks) {
+        let m = Math.max(0, ...mots.map(w => scoreMot(tok, w)));
+        if (mat && mat.includes(tok.replace(/\s/g, ''))) m = Math.max(m, 4);
+        if (!m) { ok = false; break; }
+        if (m < 2) approx = true;
+        total += m;
+      }
+      if (ok) liste.push({ c, score: total, approx });
+    }
+    // Orthographe proche : proposée seulement s'il n'y a aucune correspondance exacte
+    const exacts = liste.filter(x => !x.approx);
+    return { etat: 'ok', liste: trier(exacts.length ? exacts : liste) };
+  }
+  const trier = (l) => l.sort((a, b) => b.score - a.score || (b.c.actif - a.c.actif) || a.c._nom.localeCompare(b.c._nom, 'fr')).slice(0, 25);
+
+  /* ---------- Calcul temporel (jours du Gabon) ---------- */
+  const auj = () => jourNum(aujourdhuiGabon());
+  const dateJ = (n) => n == null ? null : dateCourteIso(isoDepuisJour(n));
+  function niveau(reste) {
+    if (reste == null) return { cle: 'na', c: '#6B7280', txt: t('nNa') };
+    if (reste < 0) return { cle: 'depasse', c: '#991B1B', txt: t('nDepasse') };
+    if (reste === 0) return { cle: 'jour', c: '#DC2626', txt: t('nJour') };
+    if (reste <= 3) return { cle: 'imminent', c: '#EA580C', txt: t('nImminent') };
+    if (reste <= 7) return { cle: 'anticiper', c: '#CA8A04', txt: t('nAnticiper') };
+    return { cle: 'normal', c: '#16A34A', txt: t('nNormal') };
+  }
+  /** Période en cours d'après le statut officiel : séjour déclaré (sur site), sinon période repos / congé / maladie. */
+  function periode(c) {
+    const d = c.dernier, s = etat.sejours.get(c.id), j = auj();
+    const type = d ? PERIODE_DU_STATUT[d.statut] : null;
+    const r = { type, debut: null, fin: null, source: null, sejour: s || null };
+    if (!type) return r;
+    if (type === 'site' && s) { r.debut = jourNum(s.date_entree); r.fin = jourNum(s.date_sortie); r.source = 'sejour'; }
+    else {
+      const p = c._periodeServeur;
+      if (p && p.type === type && p.debut) {
+        r.debut = jourNum(jourGabon(p.debut));
+        r.fin = p.duree_jours ? r.debut + Number(p.duree_jours) : null;   // maladie : seulement si les jours accordés sont connus
+        r.source = 'periode';
+      }
+    }
+    if (r.debut != null) {
+      r.ecoules = Math.max(0, j - r.debut);
+      if (r.fin != null) {
+        r.reste = r.fin - j;
+        r.total = Math.max(0, r.fin - r.debut);
+        r.pct = r.total ? Math.round(Math.min(Math.max(j - r.debut, 0), r.total) * 100 / r.total) : 100;
+      }
+    }
+    r.niveau = niveau(r.fin != null ? r.reste : null);
+    return r;
+  }
+
+  /* ---------- Localisation : déclarée / dernière position connue / position GPS récente ---------- */
+  function localisation(c) {
+    const d = c.dernier;
+    if (!d) return { lieu: t('fNon'), source: t('srcAucune'), quand: null, fr: { c: '#6B7280', txt: t('fNon') }, gps: false };
+    let lieu;
+    if (d.statut === 'sur_site') lieu = (d.site && SITES[d.site] ? SITES[d.site] : 'Site Belinga') + (d.lieu_statut ? ' · ' + d.lieu_statut : '');
+    else if (d.statut === 'autre_province') lieu = texteProvince(d.province, d.ville) || (langue === 'en' ? 'Other province' : 'Autre province du Gabon');
+    else if (d.statut === 'dispo_libreville') lieu = 'Libreville' + (LIEUX_DISPO[d.lieu_dispo] ? ' · ' + LIEUX_DISPO[d.lieu_dispo].libelle : '');
+    else if (d.statut === 'en_mission' || d.statut === 'en_course') lieu = (langue === 'en' ? 'Travelling' : 'En déplacement') + (d.destination ? ' → ' + d.destination : '');
+    else lieu = d.lieu_statut || (langue === 'en' ? 'Not shared (private status)' : 'Non communiqué (statut privé)');
+    if (c._quartier && (d.statut === 'dispo_libreville' || d.statut === 'en_course')) lieu += ' · ' + c._quartier;
+    const gps = !!c._pos, h = c._age_h;
+    let fr;
+    if (!gps) fr = { c: '#7C3AED', txt: t('fDecl') };
+    else if (h <= 1) fr = { c: '#16A34A', txt: t('fRecente') };
+    else if (h <= c._seuil) fr = { c: '#0891B2', txt: t('fConnue') };
+    else fr = { c: '#B45309', txt: t('fAncienne') };
+    return { lieu, source: gps ? t('srcGps') : t('srcDecl'), quand: d.horodatage, fr, gps, zone: gps ? c._zoneNom : null, precision: d.precision_m };
+  }
+
+  /* ---------- Alertes calculées à partir des données existantes ---------- */
+  function alertes(c, p, loc) {
+    const l = [], d = c.dernier, j = auj(), s = etat.sejours.get(c.id);
+    const ajouter = (niveau, texte) => { if (!l.some(a => a.texte === texte)) l.push({ niveau, texte }); };
+    const en = langue === 'en';
+    if (p.fin != null) {
+      const r = p.reste;
+      if (p.type === 'site') {
+        if (r < 0) ajouter('ko', en ? `Rotation overdue by ${-r} day(s): relief to organise` : `Rotation dépassée de ${-r} jour(s) : relève à organiser`);
+        else if (r <= 3) ajouter('ko', en ? `Imminent relief (${r} day(s))` : `Relève imminente (${r} jour(s))`);
+        else if (r <= 7) ajouter('att', en ? `Relief to plan (${r} days)` : `Relève à anticiper (${r} jours)`);
+      } else {
+        const nom = { repos: en ? 'rest' : 'repos', conge: en ? 'leave' : 'congé', maladie: en ? 'sick leave' : 'repos maladie' }[p.type];
+        if (r < 0) ajouter('ko', en ? `Return date passed ${-r} day(s) ago: check the driver's situation` : `Date de reprise dépassée de ${-r} jour(s) : vérifier la situation du chauffeur`);
+        else if (r <= 3) ajouter('att', en ? `End of ${nom} soon (${r} day(s))` : `Fin de ${nom} proche (${r} jour(s))`);
+      }
+    } else if (p.type === 'maladie') ajouter('info', en ? 'Planned return date not provided: remaining days cannot be calculated.' : 'Date de reprise non renseignée : jours restants non calculables.');
+    else if (p.type && p.type !== 'site') ajouter('info', en ? 'Period dates incomplete.' : 'Dates de la période incomplètes.');
+    if (!d) ajouter('att', en ? 'Location not confirmed: the driver has never checked in' : "Localisation non confirmée : le chauffeur n'a jamais pointé");
+    else if (loc.gps && c._age_h > c._seuil) ajouter('att', en ? `Old location (${ilYa(d.horodatage)})` : `Localisation ancienne (${ilYa(d.horodatage)})`);
+    else if (!loc.gps && STATUTS[d.statut]?.position) ajouter('att', en ? 'Location declared without GPS: to be confirmed' : 'Localisation déclarée sans GPS : à confirmer');
+    // Dossier incomplet
+    const manque = [];
+    if (!c.prenom) manque.push(en ? 'first name' : 'prénom');
+    if (!(etat.photos.get(c.id) || {}).image) manque.push(en ? 'photo' : 'photo');
+    if (!c.binome) manque.push(en ? 'partner' : 'binôme');
+    if (!c.pin_defini) manque.push('PIN');
+    const habManq = (typeof HABILITATIONS !== 'undefined' ? HABILITATIONS : []).filter(([k]) => !c[k]).map(([, n]) => n);
+    if (habManq.length) manque.push((en ? 'dates: ' : 'dates : ') + habManq.join(', '));
+    if (manque.length) ajouter('info', (en ? 'Incomplete record: ' : 'Dossier incomplet : ') + manque.join(' · '));
+    // Incohérences statut / dates
+    if (d && s) {
+      const e = jourNum(s.date_entree), f = jourNum(s.date_sortie);
+      if (d.statut === 'sur_site' && j > f) ajouter('ko', en ? `Inconsistency: “On site” but exit date passed (${dateCourteIso(s.date_sortie)})` : `Incohérence : « Sur site » alors que la date de sortie est passée (${dateCourteIso(s.date_sortie)})`);
+      if (d.statut === 'sur_site' && j < e) ajouter('att', en ? `Inconsistency: “On site” before declared entry date (${dateCourteIso(s.date_entree)})` : `Incohérence : « Sur site » avant la date d'entrée déclarée (${dateCourteIso(s.date_entree)})`);
+      if (['repos', 'conge', 'malade'].includes(d.statut) && j >= e && j < f) ajouter('att', en ? 'Inconsistency: off duty while the declared site stay is in progress' : 'Incohérence : en repos / congé / maladie alors que le séjour sur site déclaré est en cours');
+    }
+    // Alertes déjà calculées par l'application (sans doublon)
+    (c._alertes || []).forEach(a => ajouter(a.niveau === 'ko' ? 'ko' : 'att', `${a.type} — ${a.detail}`));
+    const ordre = { ko: 0, att: 1, info: 2 };
+    return l.sort((a, b) => ordre[a.niveau] - ordre[b.niveau]);
+  }
+
+  /* ---------- Affichage ---------- */
+  let ouvert = false, ficheId = null, dernierResultat = null, erreurSync = false;
+  const consultations = [];   // limite anti-abus : 40 fiches par 5 minutes
+  const journalAttente = [];  // consultations à inscrire au journal au retour du réseau
+
+  function majTextesFixes() {
+    B('btn-bdfs-lib').textContent = t('bouton');
+    document.querySelector('#bdfs [data-t=titre]').textContent = t('titre');
+    B('bdfs-q').placeholder = t('indicatif');
+    B('bdfs-q').setAttribute('aria-label', t('indicatif'));
+    B('bdfs-fermer').setAttribute('aria-label', t('fermer'));
+    B('bdfs-langue').textContent = langue === 'fr' ? 'EN' : 'FR';
+    document.documentElement.dataset.bdfsLangue = langue;
+  }
+  function majReseau() {
+    const z = B('bdfs-reseau'), maj = etat.maj ? `${dateHeure(etat.maj)}, ${ilYa(etat.maj)}` : t('jamais');
+    if (!etat.maj) { z.className = 'bdfs-reseau ko'; z.textContent = t('indispo'); z.hidden = false; }
+    else if (navigator.onLine === false) { z.className = 'bdfs-reseau'; z.textContent = t('horsLigne', maj); z.hidden = false; }
+    else if (erreurSync) { z.className = 'bdfs-reseau ko'; z.textContent = t('erreurSync'); z.hidden = false; }
+    else z.hidden = true;
+    B('bdfs-pied').textContent = t('sync', etat.maj ? dateHeure(etat.maj) : t('jamais')) + ' · BDFS — Belinga Driver Finder System';
+  }
+  function message(txt, cls = '') { const m = B('bdfs-message'); m.textContent = txt; m.className = 'bdfs-message ' + cls; }
+
+  function rendreResultats() {
+    const q = B('bdfs-q').value, r = rechercher(q), zone = B('bdfs-resultats');
+    dernierResultat = r;
+    if (r.etat === 'vide' || r.etat === 'court') { zone.innerHTML = ''; message(t('aide')); return; }
+    if (r.etat === 'tel_invalide') { zone.innerHTML = ''; message(t('telInvalide'), 'ko'); return; }
+    if (!r.liste.length) { zone.innerHTML = ''; message(t('aucun', q.trim().slice(0, 40)), 'att'); return; }
+    const noms = r.liste.map(x => nettoyer(x.c._nom));
+    const homonymes = noms.some((n, i) => noms.indexOf(n) !== i);
+    message((r.liste.length === 1 ? t('un') : t('plusieurs', r.liste.length)) + (homonymes ? ' ' + t('homonymes') : ''), homonymes ? 'att' : '');
+    zone.innerHTML = r.liste.map(({ c, approx }) => {
+      const st = statutBdfs(c), loc = localisation(c);
+      return `<button type="button" class="bdfs-res" role="option" data-bdfs-id="${esc(c.id)}">${vignette(c.id, c._nom).replace(' data-action="voir-photo"', '')}`
+        + `<span class="q"><b>${esc(c._nom)}${c.actif ? '' : ` <span class="doux">(${esc(t('inactif'))})</span>`}${approx ? ` <span class="doux">${esc(t('approx'))}</span>` : ''}</b>`
+        + `<span class="doux">${esc(c.matricule)} · ${esc(c.telephone)}${c._vehicule ? ' · 🚙 ' + esc(c._vehicule) : ''}</span><br>`
+        + `<span class="doux">📍 ${esc(loc.lieu)}${c.dernier ? ' · ' + esc(ilYa(c.dernier.horodatage)) : ''}</span></span>${pastille(st)}</button>`;
+    }).join('');
+  }
+
+  const ligne = (k, v) => `<dt>${esc(k)}</dt><dd>${v}</dd>`;
+  const vide = (txt) => `<span class="doux">${esc(txt)}</span>`;
+  function contenuFiche(c) {
+    const st = statutBdfs(c), p = periode(c), loc = localisation(c), al = alertes(c, p, loc), d = c.dernier, s = p.sejour, j = auj();
+    const nr = vide(t('nonRens')), so = vide(t('sansObjet'));
+    const veh = d && d.vehicule ? etat.vehicules.find(v => v.immatriculation === d.vehicule) : null;
+    const ph = etat.photos.get(c.id);
+    const photo = ph && ph.image && ph.statut !== 'refusee' ? `<img class="vignette grande" src="${esc(ph.image)}" alt="Photo de ${esc(c._nom)}">` : `<span class="vignette vide grande bdfs-ph">${esc(initialesChauffeur(c))}</span>`;
+    const sortieTxt = s ? `${esc(dateCourteIso(s.date_sortie))} <span class="doux">${esc(jourNum(s.date_sortie) > j ? t('sortiePrev') : t('sortieEff'))}</span>` : nr;
+    const resteTxt = p.reste == null ? vide(t('nNa')) : `${p.reste < 0 ? '−' + (-p.reste) : p.reste} <span class="bdfs-niv" style="--n:${p.niveau.c}">${esc(p.niveau.txt)}</span>`;
+    const perso = `<section class="bdfs-bloc"><h4>${esc(t('sPerso'))}</h4><dl class="bdfs-dl">`
+      + ligne(t('nom'), esc(c.nom)) + ligne(t('prenom'), c.prenom ? esc(c.prenom) : nr) + ligne(t('matricule'), esc(c.matricule))
+      + ligne(t('tel'), `<a href="tel:${esc(c.telephone)}">${esc(c.telephone)}</a>`)
+      + ligne(t('service'), esc(c.equipe === 'libreville' ? t('equipeLbv') : t('equipeSite'))) + ligne(t('fonction'), esc(t('fonctionChauffeur')))
+      + ligne(t('vehicule'), d && d.vehicule ? esc(d.vehicule_modele || (veh && veh.modele) || '—') : vide(t('aucunVeh')))
+      + ligne(t('immat'), d && d.vehicule ? esc(d.vehicule) : vide('—'))
+      + ligne(t('binome'), c.binome ? `${esc(nomComplet(c.binome))} · <a href="tel:${esc(c.binome.telephone)}">${esc(c.binome.telephone)}</a>` : vide(t('aucunBinome')))
+      + '</dl></section>';
+    const oper = `<section class="bdfs-bloc"><h4>${esc(t('sOper'))}</h4><dl class="bdfs-dl">`
+      + ligne(t('statut'), pastille(st)) + ligne(t('statutOfficiel'), d ? esc(libelleStatut(d)) + ' · ' + esc(ilYa(d.horodatage)) : nr)
+      + ligne(t('entree'), s ? esc(dateCourteIso(s.date_entree)) : nr) + ligne(t('sortie'), sortieTxt)
+      + ligne(t('debutRot'), p.debut != null ? esc(dateJ(p.debut)) : (p.type ? nr : so)) + ligne(t('finRot'), p.fin != null ? esc(dateJ(p.fin)) : (p.type ? nr : so))
+      + ligne(t('releve'), p.type === 'site' ? (p.fin != null ? esc(dateJ(p.fin)) : nr) : so)
+      + ligne(t('reprise'), p.type && p.type !== 'site' ? (p.fin != null ? esc(dateJ(p.fin)) : nr) : so)
+      + ligne(t('ecoules'), p.ecoules != null ? String(p.ecoules) : vide('—')) + ligne(t('restants'), resteTxt)
+      + ligne(t('majLe'), etat.maj ? esc(dateHeure(etat.maj)) : nr)
+      + '</dl></section>';
+    const locHtml = `<section class="bdfs-bloc"><h4>${esc(t('sLoc'))}</h4><dl class="bdfs-dl">`
+      + ligne(t('lieu'), esc(loc.lieu)) + ligne(t('source'), esc(loc.source))
+      + ligne(t('confirme'), loc.quand ? `${esc(dateHeure(loc.quand))} <span class="doux">(${esc(ilYa(loc.quand))})</span>` : nr)
+      + ligne(t('fraicheur'), `<span class="bdfs-fraicheur" style="--n:${loc.fr.c}">${esc(loc.fr.txt)}</span>`)
+      + (loc.zone ? ligne(t('zoneGps'), esc(loc.zone)) : '') + (loc.gps && loc.precision != null ? ligne(t('precision'), '± ' + Math.round(loc.precision) + ' m') : '')
+      + `</dl>${d ? `<p class="doux" style="margin:8px 0 0;font-size:.75rem">${esc(t('pasTempsReel'))}</p>` : ''}</section>`;
+    const alHtml = `<section class="bdfs-bloc"><h4>${esc(t('sAlertes'))} (${al.length})</h4>`
+      + (al.length ? `<ul class="bdfs-alertes">${al.map(a => `<li class="${a.niveau}">${esc(a.texte)}</li>`).join('')}</ul>` : `<p class="doux">${esc(t('aucuneAlerte'))}</p>`) + '</section>';
+    const prog = `<section class="bdfs-bloc bdfs-prog"><h4>${esc(t('sProg'))}${p.type ? ' · ' + esc(PERIODES[p.type].ico + ' ' + PERIODES[p.type].libelle) : ''}</h4>`
+      + (p.fin != null && p.debut != null
+        ? `<div class="bdfs-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}"><span style="width:${p.pct}%;--n:${p.niveau.c}"></span></div>`
+          + `<div class="bdfs-prog-leg"><span>${esc(dateJ(p.debut))}</span><b>${p.pct} %</b><span>${esc(dateJ(p.fin))}</span></div>`
+          + `<div class="bdfs-prog-leg"><span>${esc(t('progDuree'))} : <b>${esc(t('jours', p.total))}</b></span><span>${esc(t('progFaits'))} : <b>${esc(t('jours', Math.min(p.ecoules, p.total)))}</b></span><span>${esc(t('progReste'))} : <b>${esc(t('jours', Math.max(0, p.reste)))}</b></span></div>`
+        : `<p class="doux" style="margin:0">${esc(t('progAucune'))}</p>`) + '</section>';
+    return { st, p, loc, al, perso, oper, locHtml, alHtml, prog, photo };
+  }
+  function rendreFiche() {
+    const c = etat.chauffeurs.find(x => x.id === ficheId), z = B('bdfs-fiche');
+    if (!c) { ficheId = null; z.hidden = true; B('bdfs-resultats').hidden = false; rendreResultats(); return; }
+    const f = contenuFiche(c), wa = lienWhatsApp(c.telephone, `Bonjour ${c.prenom || c.nom}, ici la logistique Fortescue Belinga. `);
+    z.innerHTML = `<button type="button" class="btn sec petit" data-bdfs="retour" style="margin-bottom:8px">${esc(t('retour'))}</button>`
+      + `<div class="bdfs-id" style="--s:${SB[f.st].c}">${f.photo}<div style="min-width:0;flex:1"><h3>${esc(c._nom)}</h3>`
+      + `<div>${pastille(f.st)} <span class="doux">${esc(c.matricule)} · ${esc(c.telephone)}</span></div>`
+      + `<div class="doux" style="margin-top:4px">📍 ${esc(f.loc.lieu)} · <span class="bdfs-fraicheur" style="--n:${f.loc.fr.c}">${esc(f.loc.fr.txt)}</span></div></div></div>`
+      + `<div class="bdfs-actions">`
+      + `<a class="btn appel" href="tel:${esc(c.telephone)}">${esc(t('aAppeler'))}</a>`
+      + `<button type="button" class="btn sec" data-bdfs="copier">${esc(t('aCopier'))}</button>`
+      + (wa ? `<a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">${esc(t('aWa'))}</a>` : '')
+      + `<button type="button" class="btn sec" data-bdfs="localiser">${esc(t('aLoc'))}</button>`
+      + `<button type="button" class="btn sec" data-bdfs="historique">${esc(t('aHisto'))}</button>`
+      + `<button type="button" class="btn sec" data-bdfs="vehicule">${esc(t('aVeh'))}</button>`
+      + `<button type="button" class="btn sec" data-bdfs="actualiser">${esc(t('aMaj'))}</button>`
+      + `<button type="button" class="btn sec" data-bdfs="imprimer">${esc(t('aImp'))}</button>`
+      + `<button type="button" class="btn sec" data-bdfs="pdf">${esc(t('aPdf'))}</button></div>`
+      + f.prog + `<div class="bdfs-grille">${f.oper}${f.locHtml}${f.perso}${f.alHtml}</div>`;
+    z.hidden = false;
+  }
+
+  function journaliser(action, id) {
+    const e = { p_action: action, p_chauffeur: id, p_details: { module: 'bdfs', langue } };
+    if (navigator.onLine === false) { journalAttente.push(e); return; }
+    rpc('loc_journaliser', e).catch(() => journalAttente.push(e));
+  }
+  function viderJournal() {
+    while (journalAttente.length && navigator.onLine !== false) { const e = journalAttente.shift(); rpc('loc_journaliser', e).catch(() => {}); }
+  }
+  function ouvrirFiche(id) {
+    const now = Date.now();
+    while (consultations.length && now - consultations[0] > 5 * 60000) consultations.shift();
+    if (consultations.length >= 40) { message(t('trop'), 'ko'); return; }
+    consultations.push(now);
+    ficheId = id;
+    B('bdfs-resultats').hidden = true;
+    message('');
+    try { rendreFiche(); } catch (e) { message('Erreur d\'affichage : ' + e.message, 'ko'); }
+    journaliser('bdfs_consultation_fiche', id);
+    B('bdfs-fiche').querySelector('[data-bdfs=retour]')?.focus();
+  }
+  function retourResultats() { ficheId = null; B('bdfs-fiche').hidden = true; B('bdfs-resultats').hidden = false; rendreResultats(); B('bdfs-q').focus(); }
+
+  function ouvrir() {
+    ouvert = true;
+    majTextesFixes(); majReseau();
+    B('bdfs').hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (ficheId) rendreFiche(); else rendreResultats();
+    setTimeout(() => B('bdfs-q').focus(), 30);
+  }
+  function fermer() { ouvert = false; B('bdfs').hidden = true; document.body.style.overflow = ''; B('btn-bdfs').focus(); }
+
+  function imprimer(pdf) {
+    const c = etat.chauffeurs.find(x => x.id === ficheId); if (!c) return;
+    const f = contenuFiche(c);
+    const enTableau = (html) => html.replace(/<section[^>]*>/g, '').replace(/<\/section>/g, '').replace(/<h4>(.*?)<\/h4>/g, '<h2>$1</h2>')
+      .replace(/<dl class="bdfs-dl">/g, '<table>').replace(/<\/dl>/g, '</table>').replace(/<dt>(.*?)<\/dt><dd>(.*?)<\/dd>/g, '<tr><th>$1</th><td>$2</td></tr>');
+    const imp = $('#impression');
+    imp.className = 'bdfs-imp';
+    imp.innerHTML = `<h1>${esc(t('ficheTitre'))} — ${esc(c._nom)}</h1><p>${esc(t('editeLe', dateHeure(new Date()), etat.user ? etat.user.email : ''))}</p>`
+      + `<p><b>${esc(SB[f.st][langue])}</b> · ${esc(c.matricule)} · ${esc(c.telephone)}</p>`
+      + enTableau(f.oper) + enTableau(f.locHtml) + enTableau(f.perso)
+      + (f.p.fin != null ? `<h2>${esc(t('sProg'))}</h2><p>${esc(dateJ(f.p.debut))} → ${esc(dateJ(f.p.fin))} : ${f.p.pct} % (${esc(t('progFaits'))} ${Math.min(f.p.ecoules, f.p.total)} / ${f.p.total} ; ${esc(t('progReste'))} ${Math.max(0, f.p.reste)})</p>` : '')
+      + `<h2>${esc(t('sAlertes'))}</h2>` + (f.al.length ? `<ul>${f.al.map(a => `<li>${esc(a.texte)}</li>`).join('')}</ul>` : `<p>${esc(t('aucuneAlerte'))}</p>`);
+    journaliser(pdf ? 'bdfs_export_pdf' : 'bdfs_impression', c.id);
+    if (pdf) toast(t('pdfAide'), '', 6000);
+    window.print();
+  }
+  function voirVehicule() {
+    const c = etat.chauffeurs.find(x => x.id === ficheId); if (!c) return;
+    const d = c.dernier, v = d && d.vehicule ? etat.vehicules.find(x => x.immatriculation === d.vehicule) : null;
+    if (!d || !d.vehicule) { modale(t('aVeh'), `<p>${esc(t('vehInconnu'))}</p>`); return; }
+    const e = v ? etatVidange(v) : null;
+    modale(`🚙 ${d.vehicule}`, `<dl class="bdfs-dl">`
+      + ligne(t('immat'), esc(d.vehicule)) + ligne(langue === 'en' ? 'Model' : 'Modèle', esc(d.vehicule_modele || (v && v.modele) || '—'))
+      + ligne(langue === 'en' ? 'Mileage' : 'Kilométrage', v && v.km_actuel != null ? esc(formatKm(v.km_actuel)) + (v.km_maj_le ? ` <span class="doux">(${esc(dateHeure(v.km_maj_le))})</span>` : '') : vide(t('nonRens')))
+      + ligne(langue === 'en' ? 'Next oil change' : 'Prochaine vidange', v && v.vidange_prochaine_km != null ? esc(formatKm(v.vidange_prochaine_km)) + (e ? ` <span class="etiq ${e.niveau}">${e.reste <= 0 ? (langue === 'en' ? 'overdue' : 'dépassée') : esc(formatKm(e.reste))}</span>` : '') : vide(t('nonRens')))
+      + ligne(langue === 'en' ? 'Last used by' : 'Dernier pointage', `${esc(c._nom)} · ${esc(dateHeure(d.horodatage))}`)
+      + '</dl>');
+  }
+
+  /* ---------- Événements ---------- */
+  B('btn-bdfs').addEventListener('click', ouvrir);
+  B('bdfs-fermer').addEventListener('click', fermer);
+  B('bdfs').addEventListener('click', (e) => { if (e.target === B('bdfs')) fermer(); });
+  B('bdfs-langue').addEventListener('click', () => {
+    langue = langue === 'fr' ? 'en' : 'fr';
+    try { localStorage.setItem('loc.bdfs.langue', langue); } catch { /* indisponible */ }
+    majTextesFixes(); majReseau();
+    if (ficheId) rendreFiche(); else rendreResultats();
+  });
+  let minuterie = null;
+  B('bdfs-q').addEventListener('input', () => {
+    if (ficheId) { ficheId = null; B('bdfs-fiche').hidden = true; B('bdfs-resultats').hidden = false; }
+    clearTimeout(minuterie); minuterie = setTimeout(rendreResultats, 120);
+  });
+  B('bdfs-q').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {   // ouverture directe UNIQUEMENT s'il n'y a qu'un seul chauffeur
+      clearTimeout(minuterie); rendreResultats();
+      if (dernierResultat && dernierResultat.liste.length === 1) ouvrirFiche(dernierResultat.liste[0].c.id);
+    } else if (e.key === 'ArrowDown') { e.preventDefault(); B('bdfs-resultats').querySelector('.bdfs-res')?.focus(); }
+  });
+  B('bdfs-resultats').addEventListener('click', (e) => { const b = e.target.closest('[data-bdfs-id]'); if (b) ouvrirFiche(b.dataset.bdfsId); });
+  B('bdfs-resultats').addEventListener('keydown', (e) => {
+    const b = e.target.closest('.bdfs-res'); if (!b) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); (b.nextElementSibling || b).focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); (b.previousElementSibling || B('bdfs-q')).focus(); }
+  });
+  B('bdfs-fiche').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-bdfs]'); if (!b) return;
+    const id = ficheId, c = etat.chauffeurs.find(x => x.id === id);
+    const a = b.dataset.bdfs;
+    try {
+      if (a === 'retour') retourResultats();
+      else if (a === 'copier') toast(await copierTexte(c.telephone) ? t('copie') : t('copieKo'), 'ok');
+      else if (a === 'localiser') { fermer(); localiserChauffeur(id); }
+      else if (a === 'historique') { if (navigator.onLine === false) { toast(t('horsLigneAction'), 'ko'); return; } fermer(); afficherHistorique(id); }
+      else if (a === 'vehicule') voirVehicule();
+      else if (a === 'imprimer') imprimer(false);
+      else if (a === 'pdf') imprimer(true);
+      else if (a === 'actualiser') {
+        if (navigator.onLine === false) { toast(t('horsLigneAction'), 'ko'); return; }
+        b.disabled = true;
+        const avant = etat.maj;
+        await chargerTout();
+        erreurSync = etat.maj === avant;
+        majReseau(); if (ficheId) rendreFiche();
+      }
+    } catch (x) { toast(x.message || String(x), 'ko', 6000); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !ouvert || !$('#modale').hidden) return;
+    if (ficheId) retourResultats(); else fermer();
+  });
+  window.addEventListener('online', () => { majReseau(); viderJournal(); if (ouvert && etat.user) chargerTout(); });   // fenêtre fermée : actualisation habituelle (2 min)
+  window.addEventListener('offline', majReseau);
+  // Changement de date / fraîcheur : recalcul chaque minute quand la fenêtre est ouverte
+  setInterval(() => { if (ouvert && document.visibilityState === 'visible') { majReseau(); if (ficheId) rendreFiche(); } }, 60000);
+  majTextesFixes();
+
+  window.BDFS = {
+    rafraichir() {   // appelé par rendreTout() après chaque chargement : les modifications sont reprises
+      erreurSync = false;
+      if (!ouvert) return;
+      try { majReseau(); if (ficheId) rendreFiche(); else rendreResultats(); } catch (e) { message('Erreur d\'affichage : ' + e.message, 'ko'); }
+    },
+    rechercher, periode, localisation, alertes, statutBdfs, niveau,   // utilisés par les tests
+  };
 })();
 </script>
 
