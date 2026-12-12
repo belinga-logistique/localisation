@@ -1105,6 +1105,8 @@ const STATUTS = {
   conge:            { libelle: 'Congé',                   couleur: '#4B5563', ico: '🌴', position: false },
   malade:           { libelle: 'Malade',                  couleur: '#B91C1C', ico: '🤒', position: false },
 };
+/* Version 1.33 : statuts pointés SANS dates de site (les dates concernent seulement les sites d'activité). */
+const STATUTS_SANS_DATES = ['dispo_libreville', 'repos', 'conge', 'malade'];
 
 /* Les 9 provinces du Gabon (mêmes noms que dans la base de données) */
 const PROVINCES = ['Estuaire', 'Haut-Ogooué', 'Moyen-Ogooué', 'Ngounié', 'Nyanga',
@@ -4239,7 +4241,10 @@ function sejourActuel(liste, auj = aujourdhuiGabon()) {
 /* Version 1.25 : séjour obligatoire avant tout pointage.
    - équipe Site : un séjour en cours ou à venir (date de sortie pas encore passée) ;
    - statut « Belinga » (toutes équipes) : un séjour EN COURS (entrée ≤ aujourd'hui ≤ sortie). */
-const exigeSejour = (statut = etat.statut) => (etat.profil && etat.profil.chauffeur.equipe === 'site') || statut === 'sur_site';
+/* Version 1.33 : les dates d'entrée / sortie concernent seulement les sites d'activité (pas Libreville).
+   « Disponible à Libreville » se pointe sans dates ; repos, congé et maladie demandent le nombre de jours. */
+const exigeSejour = (statut = etat.statut) => statut === 'sur_site'
+  || (!!etat.profil && etat.profil.chauffeur.equipe === 'site' && !STATUTS_SANS_DATES.includes(statut));
 function sejourPourPointer(statut = etat.statut, auj = aujourdhuiGabon()) {
   const l = etat.sejours || [];
   if (statut === 'sur_site') return l.filter(s => calculSejour(s, auj).etat === 'encours').sort(parDateEntree)[0] || null;
@@ -4330,6 +4335,9 @@ function rendreEtapeSejour() {
   if (etat.psOuvert && s) txt = '<p class="aide" style="margin-top:0">Corrigez vos dates puis enregistrez.</p>';
   else if (pasEnCours) txt = `<p class="bandeau attente" style="margin:0 0 4px">📅 Pour pointer « Belinga », votre séjour doit avoir commencé : vos dates indiquent une entrée le <b>${esc(dateFr(pasEnCours.date_entree))}</b>. Corrigez la date d'entrée si vous êtes déjà sur site.</p>`;
   else if (exige) txt = '<p class="bandeau attente" style="margin:0 0 4px">📅 <span><b>Obligatoire avant de pointer</b> : saisissez votre date d\'entrée sur le site et la date de votre prochaine sortie.</span></p>';
+  else if (STATUTS_SANS_DATES.includes(statut)) txt = `<p class="aide" style="margin-top:0">${statut === 'dispo_libreville'
+    ? 'Pas de dates à remplir pour « Disponible à Libreville » : les dates concernent seulement les sites d’activité.'
+    : 'Pas de dates de site pour ce statut : indiquez plutôt le <b>nombre de jours</b> à l’étape 2.'}</p>`;
   else txt = '<p class="aide" style="margin-top:0">Facultatif pour votre équipe (obligatoire seulement pour le statut « Belinga »).</p>';
   $('#ps-resume').innerHTML = txt;
   if ($('#f-ps').hidden) {
