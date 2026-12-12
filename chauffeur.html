@@ -1106,7 +1106,8 @@ const STATUTS = {
   malade:           { libelle: 'Malade',                  couleur: '#B91C1C', ico: '🤒', position: false },
 };
 /* Version 1.33 : statuts pointés SANS dates de site (les dates concernent seulement les sites d'activité). */
-const STATUTS_SANS_DATES = ['dispo_libreville', 'repos', 'conge', 'malade'];
+/* Version 1.33.1 : « En course » aussi (course en ville, sans séjour sur site). */
+const STATUTS_SANS_DATES = ['dispo_libreville', 'en_course', 'repos', 'conge', 'malade'];
 
 /* Les 9 provinces du Gabon (mêmes noms que dans la base de données) */
 const PROVINCES = ['Estuaire', 'Haut-Ogooué', 'Moyen-Ogooué', 'Ngounié', 'Nyanga',
@@ -4335,8 +4336,8 @@ function rendreEtapeSejour() {
   if (etat.psOuvert && s) txt = '<p class="aide" style="margin-top:0">Corrigez vos dates puis enregistrez.</p>';
   else if (pasEnCours) txt = `<p class="bandeau attente" style="margin:0 0 4px">📅 Pour pointer « Belinga », votre séjour doit avoir commencé : vos dates indiquent une entrée le <b>${esc(dateFr(pasEnCours.date_entree))}</b>. Corrigez la date d'entrée si vous êtes déjà sur site.</p>`;
   else if (exige) txt = '<p class="bandeau attente" style="margin:0 0 4px">📅 <span><b>Obligatoire avant de pointer</b> : saisissez votre date d\'entrée sur le site et la date de votre prochaine sortie.</span></p>';
-  else if (STATUTS_SANS_DATES.includes(statut)) txt = `<p class="aide" style="margin-top:0">${statut === 'dispo_libreville'
-    ? 'Pas de dates à remplir pour « Disponible à Libreville » : les dates concernent seulement les sites d’activité.'
+  else if (STATUTS_SANS_DATES.includes(statut)) txt = `<p class="aide" style="margin-top:0">${statut === 'dispo_libreville' || statut === 'en_course'
+    ? `Pas de dates à remplir pour « ${STATUTS[statut].libelle} » : les dates concernent seulement les sites d’activité.`
     : 'Pas de dates de site pour ce statut : indiquez plutôt le <b>nombre de jours</b> à l’étape 2.'}</p>`;
   else txt = '<p class="aide" style="margin-top:0">Facultatif pour votre équipe (obligatoire seulement pour le statut « Belinga »).</p>';
   $('#ps-resume').innerHTML = txt;
