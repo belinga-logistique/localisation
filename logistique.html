@@ -728,6 +728,14 @@ html.q-sombre .tab-kpi b { color: color-mix(in srgb, var(--c) 55%, #fff); }
 .tab-cadre tr.tab-change td { animation: tab-flash 2.4s ease 2; }
 .tab-cadre tr.tab-change td.col-nom { box-shadow: inset 5px 0 0 #EAB308, 1px 0 0 var(--bord); }
 @keyframes tab-flash { 50% { background: #FEF9C3; background: color-mix(in srgb, #EAB308 30%, var(--carte)); } }
+.tab-alarmes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--bord); border-left: 5px solid #B91C1C; border-radius: 12px; background: var(--carte); }
+.tab-alarmes > b { width: 100%; font-size: .875rem; }
+.tab-al { display: inline-flex; gap: 5px; align-items: baseline; padding: 5px 11px; border-radius: 999px; font-size: .8125rem; font-weight: 600; border: 1.5px solid var(--bord-fort); background: var(--fond-2); color: var(--texte); }
+.tab-al b { font-size: 1rem; }
+.tab-al.ko { border-color: #DC2626; cursor: pointer; font: inherit; font-size: .8125rem; font-weight: 600; }
+.tab-al.ko.actif { background: #DC2626; color: #fff; }
+.tab-al.att { border-color: #D97706; }
+.tab-al.ok { border-color: #16A34A; }
 .tab-cadre tr.tab-detail td { background: var(--fond-2); padding: 12px 16px 14px 60px; cursor: default; }
 .tab-detail dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 22px; margin: 0; }
 .tab-detail dt { font-size: .75rem; color: var(--doux); font-weight: 700; text-transform: uppercase; }
@@ -1044,10 +1052,11 @@ html.q-sombre .tb-site-nb { color: color-mix(in srgb, var(--site-c) 72%, #fff); 
       <button class="btn petit" type="button" id="tab-actualiser">⟳ Actualiser maintenant</button>
     </div>
     <div class="tab-kpis" id="tab-kpis"></div>
+    <div class="tab-alarmes" id="tab-alarmes" hidden></div>
     <div class="tab-outils">
       <input id="tb-ch-rech" class="tab-rech" type="search" placeholder="Rechercher : nom, matricule, téléphone, lieu, binôme, véhicule…" autocomplete="off" aria-label="Rechercher un chauffeur">
       <select id="tab-zone" aria-label="Filtrer par zone"><option value="">Toutes les zones</option></select>
-      <select id="tab-filtre" aria-label="Filtrer les chauffeurs"><option value="">Tous les chauffeurs</option><option value="alerte">Avec une alerte</option><option value="fin">Fin de période (2 jours ou moins)</option><option value="vieux">Sans nouvelles depuis plus de 24 h</option></select>
+      <select id="tab-filtre" aria-label="Filtrer les chauffeurs"><option value="">Tous les chauffeurs</option><option value="alerte">Avec une alerte</option><option value="fin">Fin de période (2 jours ou moins)</option><option value="vieux">Sans nouvelles depuis plus de 24 h</option><option value="alarme">Alarme de pointage ignorée</option></select>
       <div class="tab-menu-col"><button class="btn sec petit" type="button" id="tab-btn-col" aria-expanded="false">☰ Colonnes</button><div class="tab-panneau" id="tab-panneau-col" hidden></div></div>
       <button class="btn sec petit" type="button" id="tab-csv">⬇ Excel</button>
       <button class="btn sec petit" type="button" id="tab-imprimer">🖨 Imprimer</button>
@@ -3576,6 +3585,27 @@ const tabFinPeriode = (c) => c.periode && c._decompte && c._decompte.duree ? new
 const tabDate = (d) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
 
 /** Valeurs du tableau calculées une fois par chauffeur (à chaque mise à jour du tableau). */
+/* Version 1.35 : alarmes de pointage (6 h, 12 h, 18 h, heure du Gabon). Même règle que le serveur :
+   chauffeur concerné (Site Belinga, Batouala, Makokou, Ikei Boka Boka, en mission, en course) qui n'a
+   pas encore pointé aujourd'hui alors qu'une heure d'alarme est passée. « Ignorée » 60 min après. */
+const ALARME_SITES = ['belinga_village', 'batouala', 'makokou', 'ikei_boka_boka'];
+function alarmeHeures() {
+  const v = etat.params && etat.params.alarme_heures;
+  return Array.isArray(v) && v.length ? v.map(Number).filter(h => h >= 0 && h < 24).sort((a, b) => a - b) : [6, 12, 18];
+}
+function etatAlarme(c, ms = Date.now()) {
+  const d = c.dernier;
+  if (!d || !(d.statut === 'en_mission' || d.statut === 'en_course' || (d.statut === 'sur_site' && ALARME_SITES.includes(d.site)))) return null;
+  const G = 3600 * 1000, g = new Date(ms + G);
+  const jour = Date.UTC(g.getUTCFullYear(), g.getUTCMonth(), g.getUTCDate()) - G;
+  const min = g.getUTCHours() * 60 + g.getUTCMinutes();
+  const passees = alarmeHeures().filter(h => h * 60 <= min);
+  if (!passees.length) return { etat: 'attente' };
+  if (new Date(d.horodatage).getTime() >= jour) return { etat: 'pointe' };
+  const h = passees[passees.length - 1];
+  const delai = Number(etat.params && etat.params.alarme_ignoree_minutes) || 60;
+  return { etat: min >= h * 60 + delai ? 'ignoree' : 'sonne', heure: h, push: !!c.push };
+}
 function tabPreparer(c) {
   const d = c.dernier, k = c._decompte;
   const parts = [];
@@ -3589,12 +3619,15 @@ function tabPreparer(c) {
   }
   const lieu = [...new Set(parts.filter(Boolean))].join(' · ') || (c._prive ? 'Non communiquée (statut privé)' : (d ? 'Non précisée' : '—'));
   let alerte = null;
+  const al = etatAlarme(c);
   if (c._urgence) alerte = { texte: `${(MOTIFS[c._urgence.motif] || MOTIFS.autre).ico} ${(MOTIFS[c._urgence.motif] || MOTIFS.autre).libelle} en cours`, niveau: 'ko' };
+  else if (al && al.etat === 'ignoree') alerte = { texte: `⏰ Alarme de ${al.heure} h ignorée`, niveau: 'ko', detail: al.push ? 'pas encore pointé aujourd\'hui' : 'pas encore pointé aujourd\'hui · alarmes NON activées sur son téléphone' };
+  else if (al && al.etat === 'sonne') alerte = { texte: `⏰ Alarme de ${al.heure} h en cours`, niveau: 'att', detail: 'pas encore pointé aujourd\'hui' };
   else if (c._alertes.length) { const a = c._alertes.find(x => x.niveau === 'ko') || c._alertes[0]; alerte = { texte: a.type, niveau: a.niveau, detail: a.detail }; }
   else if (c._finPeriode) alerte = { texte: 'De nouveau disponible', niveau: 'ok', detail: c._finPeriode };
   c._tab = {
     statut: d ? libelleStatut(d) : 'Aucun pointage', couleur: d && STATUTS[d.statut] ? STATUTS[d.statut].couleur : '#64748B',
-    zone: !d ? '—' : c._prive ? 'Non partagée' : c._zoneNom, lieu, alerte,
+    zone: !d ? '—' : c._prive ? 'Non partagée' : c._zoneNom, lieu, alerte, alarme: al,
     pctReste: k && k.duree ? Math.max(0, k.reste) * 100 / k.duree : null,
     age_h: d ? (Date.now() - Date.parse(d.horodatage)) / 3600000 : null,
   };
@@ -3632,7 +3665,7 @@ function tabFiltrer(liste) {
   const q = normaliser($('#tb-ch-rech').value);
   return liste.filter(c => (!TAB.statut || (TAB.statut === '__aucun' ? !c.dernier : c.dernier && c.dernier.statut === TAB.statut))
     && (!TAB.zone || c._tab.zone === TAB.zone)
-    && (!TAB.filtre || (TAB.filtre === 'alerte' ? !!(c._tab.alerte && c._tab.alerte.niveau !== 'ok') : TAB.filtre === 'fin' ? !!(c._decompte && c._decompte.duree && c._decompte.reste <= 2) : c._tab.age_h == null || c._tab.age_h > 24))
+    && (!TAB.filtre || (TAB.filtre === 'alerte' ? !!(c._tab.alerte && c._tab.alerte.niveau !== 'ok') : TAB.filtre === 'fin' ? !!(c._decompte && c._decompte.duree && c._decompte.reste <= 2) : TAB.filtre === 'alarme' ? !!(c._tab.alarme && c._tab.alarme.etat === 'ignoree') : c._tab.age_h == null || c._tab.age_h > 24))
     && (!q || normaliser([c._nom, c.matricule, c.telephone, c._tab.statut, c._tab.zone, c._tab.lieu, c._vehicule, c.binome ? nomComplet(c.binome) : '', c.binome ? c.binome.telephone : ''].join(' ')).includes(q)));
 }
 function rendreTbChauffeurs() {
@@ -3651,6 +3684,15 @@ function rendreTbChauffeurs() {
   $('#tab-kpis').innerHTML = `<button type="button" class="tab-kpi${!TAB.statut ? ' actif' : ''}" data-tab-statut="" style="--c:var(--primaire)"><b>${tous.length}</b><span>Tous les chauffeurs</span></button>`
     + Object.entries(STATUTS).map(([k, d]) => `<button type="button" class="tab-kpi${TAB.statut === k ? ' actif' : ''}" data-tab-statut="${k}" style="--c:${d.couleur}"><b>${cpt(k)}</b><span>${esc(d.libelle)}</span></button>`).join('')
     + (sansPointage ? `<button type="button" class="tab-kpi${TAB.statut === '__aucun' ? ' actif' : ''}" data-tab-statut="__aucun" style="--c:#64748B"><b>${sansPointage}</b><span>Aucun pointage</span></button>` : '');
+  // Version 1.35 : résumé des alarmes de pointage du jour
+  const avecAl = tous.filter(c => c._tab.alarme), nAl = (e) => avecAl.filter(c => c._tab.alarme.etat === e).length;
+  const hAl = (avecAl.find(c => c._tab.alarme.heure != null) || { _tab: { alarme: {} } })._tab.alarme.heure;
+  $('#tab-alarmes').hidden = !avecAl.length;
+  $('#tab-alarmes').innerHTML = avecAl.length ? `<b>⏰ Alarmes de pointage (6 h · 12 h · 18 h)${hAl != null ? ` — dernière : ${hAl} h` : ''}</b>`
+    + `<button type="button" class="tab-al ko${TAB.filtre === 'alarme' ? ' actif' : ''}" data-tab-alarme="alarme"><b>${nAl('ignoree')}</b> ignorée(s)</button>`
+    + `<span class="tab-al att"><b>${nAl('sonne')}</b> en cours</span>`
+    + `<span class="tab-al ok"><b>${nAl('pointe')}</b> ont pointé aujourd'hui</span>`
+    + `<span class="tab-al"><b>${avecAl.filter(c => !c.push).length}</b> alarmes non activées sur le téléphone</span>` : '';
   const zones = [...new Set(tous.map(c => c._tab.zone))].sort((a, b) => a.localeCompare(b, 'fr'));
   if (TAB.zone && !zones.includes(TAB.zone)) TAB.zone = '';
   $('#tab-zone').innerHTML = '<option value="">Toutes les zones</option>' + zones.map(z => `<option${TAB.zone === z ? ' selected' : ''}>${esc(z)}</option>`).join('');
@@ -3669,7 +3711,7 @@ function rendreTbChauffeurs() {
           <div><dt>Dernier pointage</dt><dd>${c.dernier ? esc(dateHeure(c.dernier.horodatage)) + ' (heure du Gabon)' : '—'}</dd></div>
           <div><dt>Période</dt><dd>${k ? `${esc(PERIODES[k.type].libelle)} depuis le ${esc(dateCourte(c.periode.debut))}${fin ? ` · fin le ${esc(tabDate(fin))} (${k.duree} jours)` : ''}` : 'Aucune période en cours'}</dd></div>
           <div><dt>Disponibilité</dt><dd>${esc(c._dispoMotif || (c._dispo ? 'Disponible' : '—'))}</dd></div>
-          <div><dt>Alerte</dt><dd>${c._tab.alerte ? esc(c._tab.alerte.texte + (c._tab.alerte.detail ? ' — ' + c._tab.alerte.detail : '')) : 'Aucune'}</dd></div>
+          <div><dt>Alerte</dt><dd>${c._tab.alerte ? esc(c._tab.alerte.texte + (c._tab.alerte.detail ? ' — ' + c._tab.alerte.detail : '')) : 'Aucune'}${c._tab.alarme && c._tab.alarme.etat === 'ignoree' ? ' ' + boutonRelance(c) : ''}</dd></div>
         </dl></td></tr>` : '');
   }).join('');
   $('#tb-ch-liste').innerHTML = `<table><thead><tr>${cols.map(c => `<th scope="col" class="col-${c.cle}" data-tab-tri="${c.cle}" aria-sort="${TAB.tri === c.cle ? (TAB.sens > 0 ? 'ascending' : 'descending') : 'none'}">${esc(c.titre)}<span class="fl">${TAB.tri === c.cle ? (TAB.sens > 0 ? '▲' : '▼') : '↕'}</span></th>`).join('')}</tr></thead>`
@@ -3697,6 +3739,8 @@ $('#btn-actualiser').addEventListener('click', () => { TAB.forcer = true; });
 $('#tb-ch-rech').addEventListener('input', rendreTbChauffeurs);
 $('#tab-zone').addEventListener('change', (e) => { TAB.zone = e.target.value; rendreTbChauffeurs(); });
 $('#tab-filtre').addEventListener('change', (e) => { TAB.filtre = e.target.value; rendreTbChauffeurs(); });
+$('#tab-alarmes').addEventListener('click', (e) => { const b = e.target.closest('[data-tab-alarme]'); if (!b) return;
+  TAB.filtre = TAB.filtre === 'alarme' ? '' : 'alarme'; $('#tab-filtre').value = TAB.filtre; rendreTbChauffeurs(); });
 $('#tab-kpis').addEventListener('click', (e) => { const b = e.target.closest('[data-tab-statut]'); if (b) { TAB.statut = b.dataset.tabStatut; rendreTbChauffeurs(); } });
 $('#tb-ch-liste').addEventListener('click', (e) => {
   const th = e.target.closest('[data-tab-tri]');

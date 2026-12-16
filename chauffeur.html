@@ -702,6 +702,7 @@ header.barre { background-color: var(--foret); background-image: linear-gradient
 
     <div id="etat-envoi" class="bandeau neutre" role="status" aria-live="polite">—</div>
     <div id="bandeau-rappel" class="bandeau attente message" role="alert" hidden>⏰ Pensez à pointer votre position.</div>
+    <div id="info-alarme" class="bandeau neutre" role="status" hidden></div>
     <div id="bandeau-rappel6" class="bandeau attente message" role="alert" hidden>
       <span id="rappel6-texte"></span>
       <button id="btn-rappel6" type="button" class="btn" style="margin-top:8px;width:100%"></button>
@@ -1073,6 +1074,29 @@ header.barre { background-color: var(--foret); background-image: linear-gradient
 
 <div id="toast" class="toast" role="status" aria-live="assertive" hidden></div>
 
+<!-- Version 1.35 : écran d'alarme de pointage (6 h, 12 h, 18 h) -->
+<style>
+#alarme { position: fixed; inset: 0; z-index: 9999; background: #B91C1C; color: #fff; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; padding: 24px 20px; animation: alarme-clignote 1s steps(2) infinite; }
+#alarme[hidden] { display: none; }
+@keyframes alarme-clignote { 50% { background: #7F1D1D; } }
+#alarme .cloche { font-size: 4.5rem; line-height: 1; animation: alarme-sonne .5s ease-in-out infinite alternate; }
+@keyframes alarme-sonne { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+#alarme h2 { font-size: 1.7rem; line-height: 1.15; margin: 14px 0 8px; text-transform: uppercase; color: #fff; }
+#alarme p { margin: 4px 0; font-size: 1.05rem; }
+#alarme .gros { width: 100%; max-width: 420px; margin-top: 26px; background: #fff; color: #B91C1C; border: 0; border-radius: 16px;
+  font-size: 1.25rem; font-weight: 900; padding: 20px 10px; box-shadow: 0 6px 0 rgba(0,0,0,.25); cursor: pointer; }
+#alarme .petit { color: #fff; font-size: .95rem; opacity: 1; margin-top: 16px; max-width: 420px; }
+@media (prefers-reduced-motion: reduce) { #alarme, #alarme .cloche { animation: none; } }
+</style>
+<div id="alarme" role="alertdialog" aria-modal="true" aria-labelledby="alarme-titre" hidden>
+  <div class="cloche" aria-hidden="true">⏰</div>
+  <h2 id="alarme-titre">Pointez votre<br>localisation</h2>
+  <p>Alarme de <b id="alarme-heure">—</b></p>
+  <p>Statut actuel : <b id="alarme-lieu">—</b></p>
+  <button id="alarme-pointer" class="gros" type="button">📍 POINTER MAINTENANT</button>
+  <div class="petit">Vous n'avez pas encore pointé aujourd'hui. L'alarme s'arrête pour la journée dès que votre pointage est fait.</div>
+</div>
 <script>
 'use strict';
 /* ===========================================================================
@@ -2283,6 +2307,7 @@ function rendrePrincipal() {
   }
   majEtatEnvoi();
   verifierRappel();
+  verifierAlarme();
   majBandeauRappel6();
   majCarteNotif();
 }
@@ -2946,6 +2971,7 @@ async function enregistrerPointage(p, lieuNom) {
   etat.profil.periode = periodeApres(avantPer, p.statut, item.horodatage, p.jours_maladie ?? p.jours_declares, etat.profil.duree_site);
   sauverSession();
   $('#bandeau-rappel').hidden = true;
+  lsDel('loc.alarmeMasquee');
   rendrePrincipal();
 
   const r = await synchroniser();
@@ -4567,6 +4593,106 @@ async function verifierRappel() {
   }
 }
 
+/* ===========================================================================
+   Version 1.35 : alarmes de pointage à 6 h, 12 h et 18 h (heure du Gabon, UTC+1).
+   Concerne : Site Belinga, Batouala, Makokou, Ikei Boka Boka, En mission, En course.
+   L'alarme est active si le chauffeur n'a pas encore pointé AUJOURD'HUI et qu'une heure
+   d'alarme est passée ; un pointage l'arrête pour le reste de la journée.
+   (Le serveur envoie la notification ; ici : écran rouge + sonnerie quand l'appli est ouverte.)
+   =========================================================================== */
+const ALARME_SITES = ['belinga_village', 'batouala', 'makokou', 'ikei_boka_boka'];
+const GABON_MS = 3600 * 1000;   // heure du Gabon = UTC+1, toute l'année
+function alarmeHeures() {
+  const v = etat.ref && etat.ref.parametres && etat.ref.parametres.alarme_heures;
+  return Array.isArray(v) && v.length ? v.map(Number).filter(h => h >= 0 && h < 24).sort((a, b) => a - b) : [6, 12, 18];
+}
+function alarmeConcerne(statut, site) {
+  return statut === 'en_mission' || statut === 'en_course' || (statut === 'sur_site' && ALARME_SITES.includes(site));
+}
+/** Début de la journée (minuit, heure du Gabon) en millisecondes. */
+function debutJourGabon(ms = Date.now()) { const g = new Date(ms + GABON_MS); return Date.UTC(g.getUTCFullYear(), g.getUTCMonth(), g.getUTCDate()) - GABON_MS; }
+function libelleAlarmeLieu(d) {
+  if (d.statut === 'sur_site') return SITES[d.site] || 'Belinga';
+  return d.lieu_statut || (STATUTS[d.statut] || {}).libelle || '';
+}
+/** État de l'alarme pour le chauffeur connecté : null (pas concerné) ou { active, heure, prochaine, pointeAujourdhui, lieu }. */
+function etatAlarme(ms = Date.now()) {
+  const c = etat.profil && etat.profil.chauffeur;
+  const d = lsGet('loc.dernier');
+  if (!c || !d || d.chauffeur_id !== c.id || !alarmeConcerne(d.statut, d.site)) return null;
+  const jour = debutJourGabon(ms);
+  const hNow = new Date(ms + GABON_MS).getUTCHours();
+  const heures = alarmeHeures();
+  const passees = heures.filter(h => h <= hNow);
+  const pointeAujourdhui = new Date(d.horodatage).getTime() >= jour;
+  const prochaine = heures.find(h => h > hNow);
+  return { active: !pointeAujourdhui && passees.length > 0, heure: passees.length ? passees[passees.length - 1] : null,
+           prochaine: prochaine ?? heures[0], demain: prochaine === undefined, pointeAujourdhui, lieu: libelleAlarmeLieu(d) };
+}
+let alarmeSon = null;
+function sonnerAlarme() {
+  try {
+    if (!alarmeSon) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const bip = () => {
+        if (ctx.state !== 'running') return;
+        const t0 = ctx.currentTime;
+        for (let i = 0; i < 4; i++) {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'square'; o.frequency.value = i % 2 ? 880 : 1175;
+          g.gain.setValueAtTime(0.0001, t0 + i * 0.22);
+          g.gain.exponentialRampToValueAtTime(0.6, t0 + i * 0.22 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.22 + 0.18);
+          o.connect(g).connect(ctx.destination); o.start(t0 + i * 0.22); o.stop(t0 + i * 0.22 + 0.2);
+        }
+        const aTouche = !navigator.userActivation || navigator.userActivation.hasBeenActive;
+        try { if (aTouche && navigator.vibrate) navigator.vibrate([700, 300, 700]); } catch { /* ignoré */ }
+      };
+      alarmeSon = { ctx, minuteur: setInterval(bip, 1400) };
+      // Le navigateur n'autorise le son qu'après un toucher : on le relance au premier toucher
+      ctx.resume().catch(() => {});
+      bip();
+    }
+  } catch { /* son indisponible : l'écran rouge reste */ }
+}
+function arreterAlarme() {
+  if (!alarmeSon) return;
+  clearInterval(alarmeSon.minuteur);
+  try { alarmeSon.ctx.close(); } catch { /* ignoré */ }
+  alarmeSon = null;
+  try { if (navigator.vibrate) navigator.vibrate(0); } catch { /* ignoré */ }
+}
+document.addEventListener('pointerdown', () => { if (alarmeSon && alarmeSon.ctx.state !== 'running') alarmeSon.ctx.resume().catch(() => {}); }, true);
+
+function verifierAlarme() {
+  const a = etat.jeton && etat.profil && etat.profil.consentement ? etatAlarme() : null;
+  // Ligne d'information sur l'écran principal
+  const info = $('#info-alarme');
+  if (info) {
+    info.hidden = !a;
+    if (a) info.textContent = a.pointeAujourdhui
+      ? `✅ Pointé aujourd'hui : pas d'alarme avant demain ${alarmeHeures()[0]} h.`
+      : a.active ? `⏰ Alarme de ${a.heure} h : vous n'avez pas encore pointé aujourd'hui. Pointez maintenant.`
+                 : `⏰ Prochaine alarme ${a.demain ? 'demain ' : ''}à ${a.prochaine} h : pointez avant pour qu'elle ne sonne pas.`;
+  }
+  const masquee = lsGet('loc.alarmeMasquee', 0) > Date.now();
+  const montrer = !!(a && a.active && !masquee && !etat.pointageEnCours);
+  $('#alarme').hidden = !montrer;
+  if (montrer) {
+    $('#alarme-heure').textContent = `${a.heure} h 00`;
+    $('#alarme-lieu').textContent = a.lieu;
+    sonnerAlarme();
+  } else arreterAlarme();
+}
+$('#alarme-pointer').addEventListener('click', () => {
+  // L'écran revient 5 minutes plus tard si le pointage n'est toujours pas fait
+  lsSet('loc.alarmeMasquee', Date.now() + 5 * 60 * 1000);
+  arreterAlarme();
+  $('#alarme').hidden = true;
+  if (etat.ecran !== 'principal') afficher('principal');
+  const g = $('#grille-statuts'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
 /** Notification système (si autorisée) + vibration. */
 async function notifier(titre, texte) {
   // La vibration n'est permise qu'après un premier toucher de l'écran
@@ -4809,6 +4935,7 @@ setInterval(async () => {
   if ((await pointagesEnAttente()).length) await synchroniser();
   if ((await fileSecurite('aptitudesFile')).length || (await fileSecurite('dangersFile')).length || (await fileSecurite('hseFile')).length) await envoyerSecurite();
   verifierRappel();
+  verifierAlarme();
   verifierPause();
   if (etat.ecran === 'principal' && !etat.pointageEnCours) rendrePrincipal();
 }, 60 * 1000);
@@ -4865,6 +4992,7 @@ async function enregistrerServiceWorker() {
   }
   // Message du service worker : file envoyée en arrière-plan
   navigator.serviceWorker.addEventListener('message', (ev) => {
+    if (ev.data && ev.data.type === 'alarme') { lsDel('loc.alarmeMasquee'); verifierAlarme(); return; }   // version 1.35
     if (ev.data && ev.data.type === 'rappel') {   // version 1.10 : notification de rappel touchée
       majBandeauRappel6();
       if (!$('#bandeau-rappel6').hidden) $('#bandeau-rappel6').scrollIntoView({ behavior: 'smooth', block: 'center' });
