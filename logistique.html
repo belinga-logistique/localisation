@@ -673,6 +673,79 @@ html.nav-plus #app > .onglets button:not(.nav-principal):not(.plus-nav):not([hid
 
 /* 1. Chauffeurs */
 .tb-chauffeur { display: flex; gap: 14px; align-items: flex-start; }
+/* --- Version 1.34 : tableau interactif des chauffeurs --- */
+.tab-maj { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; }
+.tab-bloc { display: flex; flex-direction: column; line-height: 1.2; }
+.tab-bloc small { color: var(--doux); font-size: .75rem; }
+.tab-horloge { font-size: 1.25rem; color: var(--primaire-fonce); font-variant-numeric: tabular-nums; }
+.tab-prochaine { flex: 1; min-width: 200px; }
+.tab-anneau { height: 6px; background: var(--fond-2); border-radius: 99px; overflow: hidden; margin-top: 5px; }
+.tab-anneau span { display: block; height: 100%; width: 0; background: var(--primaire); border-radius: 99px; }
+.tab-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.tab-kpi { background: var(--carte); border: 1.5px solid var(--bord); border-left: 5px solid var(--c); border-radius: 12px; padding: 8px 10px; text-align: left; }
+.tab-kpi b { display: block; font-size: 1.5rem; line-height: 1.1; color: var(--c); font-variant-numeric: tabular-nums; }
+.tab-kpi span { font-size: .8125rem; color: var(--doux); font-weight: 600; }
+html.q-sombre .tab-kpi b { color: color-mix(in srgb, var(--c) 55%, #fff); }
+.tab-kpi.actif { background: var(--fond-2); background: color-mix(in srgb, var(--c) 12%, var(--carte)); border-color: var(--c); outline: 2px solid var(--c); }
+.tab-outils { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.tab-outils input, .tab-outils select { min-height: 40px; border: 1.5px solid var(--bord-fort); border-radius: 10px; padding: 7px 12px; background: var(--carte); color: var(--texte); }
+.tab-rech { flex: 1 1 260px; }
+.tab-menu-col { position: relative; }
+.tab-panneau { position: absolute; right: 0; top: 46px; z-index: 30; background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; box-shadow: var(--ombre-flottant); padding: 10px 14px; min-width: 230px; }
+.tab-panneau label { display: flex; gap: 8px; align-items: center; padding: 4px 0; font-weight: 600; }
+.tab-cadre { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; overflow: auto; max-height: calc(100vh - 190px); }
+.tab-cadre table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1180px; font-size: .9rem; }
+.tab-cadre thead th { position: sticky; top: 0; z-index: 5; background: #14532D; color: #fff; text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; padding: 10px; white-space: nowrap; user-select: none; cursor: pointer; }
+.tab-cadre thead th:hover { background: #166534; }
+.tab-cadre thead th .fl { opacity: .5; margin-left: 4px; }
+.tab-cadre thead th[aria-sort=ascending] .fl, .tab-cadre thead th[aria-sort=descending] .fl { opacity: 1; }
+.tab-cadre tbody td { padding: 8px 10px; border-bottom: 1px solid var(--bord); vertical-align: middle; background: var(--carte); color: var(--texte); }
+.tab-cadre tbody tr.tb-chauffeur:nth-of-type(even) td { background: var(--fond); }
+.tab-cadre tbody tr.tb-chauffeur:hover td { background: var(--primaire-clair); }
+.tab-cadre tbody tr.tb-chauffeur { cursor: pointer; display: table-row; }
+.tab-cadre th.col-nom, .tab-cadre td.col-nom { position: sticky; left: 0; z-index: 3; box-shadow: 1px 0 0 var(--bord); }
+.tab-cadre thead th.col-nom { z-index: 6; }
+.tab-nom { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+.tab-cadre .tab-nom .tb-photo { width: 40px; height: 40px; min-width: 40px; max-height: 40px; border-radius: 50%; font-size: .8125rem; border: 2px solid var(--sc, var(--bord)); padding: 0; }
+.tab-nom b { display: block; line-height: 1.2; }
+.tab-nom small { color: var(--doux); }
+.tab-cadre td.col-tel a, .tab-cadre td.col-binome a { white-space: nowrap; }
+.tab-cadre .tb-pastille { --sc: #64748B; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-weight: 700; font-size: .8125rem; white-space: nowrap;
+  background: var(--fond-2); color: var(--texte); border: 1.5px solid var(--sc); }
+.tab-cadre .tb-pastille::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sc); }
+.tab-zone { font-weight: 700; }
+.tab-cadre td.col-zone { min-width: 110px; }
+.tab-cadre td.col-lieu { min-width: 140px; max-width: 240px; }
+.tab-jours { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tab-jours small { display: block; font-weight: 600; font-size: .75rem; color: var(--doux); }
+.tab-decompte { min-width: 170px; }
+.tab-pct { position: relative; height: 18px; background: var(--fond-2); border-radius: 99px; overflow: hidden; }
+.tab-pct span { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 99px; }
+.tab-pct em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 800; font-size: .72rem; color: var(--texte); text-shadow: 0 0 3px var(--carte), 0 0 3px var(--carte), 0 0 2px var(--carte); }
+.tab-decompte small { display: block; color: var(--doux); font-size: .75rem; margin-top: 3px; white-space: nowrap; }
+.tab-age { white-space: nowrap; }
+.tab-age.vieux { color: var(--danger); font-weight: 700; }
+.tab-cadre tr.tab-change td { animation: tab-flash 2.4s ease 2; }
+.tab-cadre tr.tab-change td.col-nom { box-shadow: inset 5px 0 0 #EAB308, 1px 0 0 var(--bord); }
+@keyframes tab-flash { 50% { background: #FEF9C3; background: color-mix(in srgb, #EAB308 30%, var(--carte)); } }
+.tab-cadre tr.tab-detail td { background: var(--fond-2); padding: 12px 16px 14px 60px; cursor: default; }
+.tab-detail dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 22px; margin: 0; }
+.tab-detail dt { font-size: .75rem; color: var(--doux); font-weight: 700; text-transform: uppercase; }
+.tab-detail dd { margin: 0 0 4px; font-weight: 600; }
+.tab-legende { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8125rem; color: var(--doux); margin-top: 10px; }
+.tab-legende i { display: inline-block; width: 22px; height: 8px; border-radius: 99px; vertical-align: middle; margin-right: 4px; }
+@media (max-width: 700px) {
+  .tab-kpis { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tab-kpi { padding: 6px 8px; } .tab-kpi b { font-size: 1.25rem; } .tab-kpi span { font-size: .72rem; }
+  .tab-nom { min-width: 150px; }
+  .tab-cadre { max-height: none; }
+}
+@media print {
+  .tab-outils, #tab-actualiser, .tab-legende { display: none !important; }
+  .tab-cadre { max-height: none; overflow: visible; }
+  .tab-cadre table { min-width: 0; font-size: 10px; }
+  .tab-cadre thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 .tb-photo { width: 76px; height: 100px; border-radius: 10px; object-fit: cover; flex: none; background: var(--fond-2); border: 1px solid var(--bord); }
 .tb-initiales { display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.5rem; color: var(--doux); }
 .tb-corps { min-width: 0; flex: 1; }
@@ -959,11 +1032,28 @@ html.q-sombre .tb-site-nb { color: color-mix(in srgb, var(--site-c) 72%, #fff); 
        ===================================================================== -->
   <section class="vue" id="v-tb-chauffeurs">
     <div class="tb-entete">
-      <h2>👥 Liste des chauffeurs</h2>
+      <h2>👥 Tableau des chauffeurs</h2>
       <span class="doux" id="tb-ch-nb"></span>
-      <input id="tb-ch-rech" class="tb-filtre" type="search" placeholder="Filtrer : nom, matricule, téléphone, binôme…" autocomplete="off" aria-label="Filtrer les chauffeurs">
     </div>
-    <div class="tb-grille" id="tb-ch-liste"></div>
+    <!-- Version 1.34 : tableau interactif, mis à jour à chaque heure pile (heure du Gabon) -->
+    <div class="tab-maj" aria-live="polite">
+      <div class="tab-bloc"><small>Heure du Gabon</small><b class="tab-horloge" id="tab-horloge">--:--</b></div>
+      <div class="tab-bloc"><small>Tableau mis à jour à</small><b id="tab-derniere">—</b></div>
+      <div class="tab-bloc tab-prochaine"><small id="tab-prochaine-txt">Prochaine mise à jour automatique</small>
+        <div class="tab-anneau"><span id="tab-prochaine-barre"></span></div></div>
+      <button class="btn petit" type="button" id="tab-actualiser">⟳ Actualiser maintenant</button>
+    </div>
+    <div class="tab-kpis" id="tab-kpis"></div>
+    <div class="tab-outils">
+      <input id="tb-ch-rech" class="tab-rech" type="search" placeholder="Rechercher : nom, matricule, téléphone, lieu, binôme, véhicule…" autocomplete="off" aria-label="Rechercher un chauffeur">
+      <select id="tab-zone" aria-label="Filtrer par zone"><option value="">Toutes les zones</option></select>
+      <select id="tab-filtre" aria-label="Filtrer les chauffeurs"><option value="">Tous les chauffeurs</option><option value="alerte">Avec une alerte</option><option value="fin">Fin de période (2 jours ou moins)</option><option value="vieux">Sans nouvelles depuis plus de 24 h</option></select>
+      <div class="tab-menu-col"><button class="btn sec petit" type="button" id="tab-btn-col" aria-expanded="false">☰ Colonnes</button><div class="tab-panneau" id="tab-panneau-col" hidden></div></div>
+      <button class="btn sec petit" type="button" id="tab-csv">⬇ Excel</button>
+      <button class="btn sec petit" type="button" id="tab-imprimer">🖨 Imprimer</button>
+    </div>
+    <div class="tab-cadre" id="tb-ch-liste"></div>
+    <div class="tab-legende"><span><i style="background:#15803D"></i>Plus de 30 % de la période restante</span><span><i style="background:#B45309"></i>10 à 30 % restant</span><span><i style="background:#B91C1C"></i>Moins de 10 % ou terminée</span><span>Touchez un titre de colonne pour trier, une ligne pour le détail.</span></div>
   </section>
 
   <section class="vue" id="v-tb-vehicules" hidden>
@@ -3455,28 +3545,192 @@ function barreTb(pct, couleur, texte, detail) {
 }
 const couleurReste = (pctReste) => pctReste > 30 ? '#15803D' : pctReste > 10 ? '#B45309' : '#B91C1C';
 
-/* ---------- 1. Chauffeurs ---------- */
-function rendreTbChauffeurs() {
-  const q = normaliser($('#tb-ch-rech').value);
-  const actifs = etat.chauffeurs.filter(c => c.actif);
-  const liste = actifs
-    .filter(c => !q || normaliser([c._nom, c.matricule, c.telephone, c.binome ? nomComplet(c.binome) : '', c.binome ? c.binome.telephone : ''].join(' ')).includes(q))
-    .sort((a, b) => a._nom.localeCompare(b._nom, 'fr'));
-  $('#tb-ch-nb').textContent = q ? `${liste.length} sur ${actifs.length} chauffeur(s)` : `${actifs.length} chauffeur(s) actif(s)`;
-  $('#tb-ch-liste').innerHTML = liste.map((c, i) => `<article class="tb-carte tb-chauffeur" data-chauffeur="${esc(c.id)}" style="--sc:${couleurChauffeur(c)};animation-delay:${Math.min(i, 20) * 25}ms">`
-    + photoChauffeur(c)
-    + `<div class="tb-corps"><h3>${esc(c._nom)}</h3>`
-    + `<p class="tb-statut">${c.dernier ? `<span class="tb-pastille">${esc(libelleStatut(c.dernier))}</span> <span class="doux">${esc(ilYa(c.dernier.horodatage))}</span>` : '<span class="tb-pastille vide">Aucun pointage</span>'}</p>`   // version 1.32
-    + `<dl class="tb-infos">`
-    + `<dt>Matricule</dt><dd>${esc(c.matricule)}</dd>`
-    + `<dt>Téléphone</dt><dd>${lienTel(c.telephone)}</dd>`
-    + `<dt class="tb-sep"></dt>`
-    + `<dt>Binôme</dt><dd>${c.binome ? esc(nomComplet(c.binome)) : '<span class="doux">Aucun binôme</span>'}</dd>`
-    + `<dt>Tél. binôme</dt><dd>${c.binome ? lienTel(c.binome.telephone) : '<span class="doux">—</span>'}</dd>`
-    + '</dl></div></article>').join('')
-    || `<p class="vide">${q ? 'Aucun chauffeur ne correspond à ce filtre.' : 'Aucun chauffeur actif.'}</p>`;
+/* ---------- 1. Chauffeurs : tableau interactif (version 1.34) ----------
+   Une ligne par chauffeur actif, une information par colonne (statut, zone, localisation précise,
+   jours de la période, barre de décompte en %, dernier pointage, binôme, véhicule, alerte).
+   Le tableau est figé entre deux mises à jour : il se met à jour à chaque heure pile (heure du Gabon,
+   UTC+1 toute l'année), avec le bouton « Actualiser maintenant » ou le bouton d'actualisation général.
+   Le reste de l'application (alertes, urgences…) continue de se mettre à jour toutes les 2 minutes. */
+const TAB_HEURE = 3600000;
+const TAB_COLONNES = [
+  { cle: 'nom', titre: 'Chauffeur', fixe: true, tri: c => c._nom },
+  { cle: 'tel', titre: 'Téléphone', tri: c => c.telephone || '' },
+  { cle: 'statut', titre: 'Statut actuel', tri: c => c._tab.statut },
+  { cle: 'zone', titre: 'Zone', tri: c => c._tab.zone },
+  { cle: 'lieu', titre: 'Localisation précise', tri: c => c._tab.lieu },
+  { cle: 'jours', titre: 'Jours', tri: c => c._decompte ? c._decompte.jour : -1 },
+  { cle: 'decompte', titre: 'Décompte', tri: c => c._tab.pctReste ?? 999 },
+  { cle: 'pointage', titre: 'Dernier pointage', tri: c => c.dernier ? -Date.parse(c.dernier.horodatage) : Infinity },
+  { cle: 'binome', titre: 'Binôme', tri: c => c.binome ? nomComplet(c.binome) : '~' },
+  { cle: 'vehicule', titre: 'Véhicule', tri: c => c._vehicule || '~', masquee: true },
+  { cle: 'alerte', titre: 'Alerte', tri: c => c._tab.alerte ? (c._tab.alerte.niveau === 'ko' ? 0 : c._tab.alerte.niveau === 'att' ? 1 : 2) : 3 },
+];
+const TAB = (() => {
+  let cachees = null;
+  try { cachees = JSON.parse(localStorage.getItem('loc.tableau.colonnes') || 'null'); } catch (_) { /* ignoré */ }
+  if (!Array.isArray(cachees)) cachees = TAB_COLONNES.filter(c => c.masquee).map(c => c.cle).concat(matchMedia('(max-width: 700px)').matches ? ['tel', 'pointage', 'binome'] : []);
+  return { instantane: null, maj: null, forcer: false, changes: new Set(), tri: 'decompte', sens: 1, statut: '', zone: '', filtre: '', ouverts: new Set(), cachees: new Set(cachees) };
+})();
+const tabCouleurReste = (p) => p > 30 ? '#15803D' : p > 10 ? '#B45309' : '#B91C1C';
+const tabFinPeriode = (c) => c.periode && c._decompte && c._decompte.duree ? new Date(Date.parse(jourGabon(c.periode.debut)) + c._decompte.duree * 86400000) : null;
+const tabDate = (d) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' });
+
+/** Valeurs du tableau calculées une fois par chauffeur (à chaque mise à jour du tableau). */
+function tabPreparer(c) {
+  const d = c.dernier, k = c._decompte;
+  const parts = [];
+  if (d) {
+    if (d.statut === 'sur_site') parts.push(d.site && SITES[d.site] ? SITES[d.site] : 'Site Belinga');
+    if (d.statut === 'dispo_libreville' && LIEUX_DISPO[d.lieu_dispo]) parts.push(LIEUX_DISPO[d.lieu_dispo].libelle);
+    if (d.statut === 'autre_province' && d.ville) parts.push(d.ville);
+    if (d.lieu_statut) parts.push(d.lieu_statut);
+    if (c._quartier) parts.push(c._quartier);
+    if (d.statut === 'en_course' && d.destination) parts.push('→ ' + d.destination);
+  }
+  const lieu = [...new Set(parts.filter(Boolean))].join(' · ') || (c._prive ? 'Non communiquée (statut privé)' : (d ? 'Non précisée' : '—'));
+  let alerte = null;
+  if (c._urgence) alerte = { texte: `${(MOTIFS[c._urgence.motif] || MOTIFS.autre).ico} ${(MOTIFS[c._urgence.motif] || MOTIFS.autre).libelle} en cours`, niveau: 'ko' };
+  else if (c._alertes.length) { const a = c._alertes.find(x => x.niveau === 'ko') || c._alertes[0]; alerte = { texte: a.type, niveau: a.niveau, detail: a.detail }; }
+  else if (c._finPeriode) alerte = { texte: 'De nouveau disponible', niveau: 'ok', detail: c._finPeriode };
+  c._tab = {
+    statut: d ? libelleStatut(d) : 'Aucun pointage', couleur: d && STATUTS[d.statut] ? STATUTS[d.statut].couleur : '#64748B',
+    zone: !d ? '—' : c._prive ? 'Non partagée' : c._zoneNom, lieu, alerte,
+    pctReste: k && k.duree ? Math.max(0, k.reste) * 100 / k.duree : null,
+    age_h: d ? (Date.now() - Date.parse(d.horodatage)) / 3600000 : null,
+  };
+  c._tab.sig = [c._tab.statut, c._tab.zone, c._tab.lieu, k ? k.jour : '', alerte ? alerte.texte : ''].join('|');
+  return c;
 }
+function tabCellule(col, c) {
+  const k = c._decompte, d = c.dernier, T = c._tab;
+  switch (col) {
+    case 'nom': return `<div class="tab-nom" style="--sc:${T.couleur}">${photoChauffeur(c)}<div><b>${esc(c._nom)}</b><small>${esc(c.matricule)}</small></div></div>`;
+    case 'tel': return lienTel(c.telephone);
+    case 'statut': return d ? `<span class="tb-pastille" style="--sc:${T.couleur}">${esc(T.statut)}</span>` : '<span class="tb-pastille vide">Aucun pointage</span>';
+    case 'zone': return `<span class="tab-zone">${esc(T.zone)}</span>`;
+    case 'lieu': return esc(T.lieu);
+    case 'jours': {
+      if (!k) return '<span class="doux">—</span>';
+      const def = PERIODES[k.type];
+      const txt = k.duree && k.jour > k.duree ? `Jour ${k.duree} / ${k.duree}${k.ecoules > k.duree ? ` <span style="color:var(--danger)">+${k.ecoules - k.duree} j</span>` : ''}` : `Jour ${k.jour}${k.duree ? ' / ' + k.duree : ''}`;
+      return `<span class="tab-jours">${def.ico} ${txt}<small>${esc(def.libelle)} depuis le ${esc(dateCourte(c.periode.debut))}</small></span>`;
+    }
+    case 'decompte': {
+      if (!k || !k.duree) return '<span class="doux">—</span>';
+      const ecoule = Math.min(100, k.ecoules * 100 / k.duree), coul = k.fini ? '#B91C1C' : tabCouleurReste(T.pctReste), fin = tabFinPeriode(c);
+      return `<div class="tab-decompte"><div class="tab-pct" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(ecoule)}" aria-label="Période écoulée"><span style="width:${ecoule}%;background:${coul}"></span><em>${Math.round(ecoule)} %</em></div>`
+        + `<small>${k.fini ? `<b style="color:var(--danger)">Terminé${k.ecoules > k.duree ? ` depuis ${k.ecoules - k.duree} j` : ' aujourd’hui'}</b>` : `Reste <b>${k.reste} j</b> (${Math.round(T.pctReste)} %)`}${fin ? ' · fin le ' + esc(tabDate(fin)) : ''}</small></div>`;
+    }
+    case 'pointage': return d ? `<span class="tab-age${T.age_h > 24 ? ' vieux' : ''}">${esc(ilYa(d.horodatage))}</span><br><small class="doux">${esc(dateHeure(d.horodatage))}</small>` : '<span class="doux">—</span>';
+    case 'binome': return c.binome ? `${esc(nomComplet(c.binome))}<br>${lienTel(c.binome.telephone)}` : '<span class="doux">Aucun</span>';
+    case 'vehicule': return c._vehicule ? esc(c._vehicule) : '<span class="doux">—</span>';
+    case 'alerte': return T.alerte ? `<span class="etiq ${T.alerte.niveau}" title="${esc(T.alerte.detail || '')}">${esc(T.alerte.texte)}</span>` : '<span class="etiq" style="background:var(--fond-2);color:var(--doux)">RAS</span>';
+  }
+  return '';
+}
+function tabFiltrer(liste) {
+  const q = normaliser($('#tb-ch-rech').value);
+  return liste.filter(c => (!TAB.statut || (TAB.statut === '__aucun' ? !c.dernier : c.dernier && c.dernier.statut === TAB.statut))
+    && (!TAB.zone || c._tab.zone === TAB.zone)
+    && (!TAB.filtre || (TAB.filtre === 'alerte' ? !!(c._tab.alerte && c._tab.alerte.niveau !== 'ok') : TAB.filtre === 'fin' ? !!(c._decompte && c._decompte.duree && c._decompte.reste <= 2) : c._tab.age_h == null || c._tab.age_h > 24))
+    && (!q || normaliser([c._nom, c.matricule, c.telephone, c._tab.statut, c._tab.zone, c._tab.lieu, c._vehicule, c.binome ? nomComplet(c.binome) : '', c.binome ? c.binome.telephone : ''].join(' ')).includes(q)));
+}
+function rendreTbChauffeurs() {
+  // Mise à jour du tableau : au premier chargement, puis à chaque heure pile ou sur demande
+  if (etat.maj && (!TAB.instantane || TAB.forcer)) {
+    const avant = new Map((TAB.instantane || []).map(c => [c.id, c._tab.sig]));
+    TAB.instantane = etat.chauffeurs.filter(c => c.actif).map(tabPreparer);
+    TAB.maj = etat.maj; TAB.forcer = false;
+    // Lignes modifiées depuis la mise à jour précédente (repère jaune jusqu'à la suivante)
+    TAB.changes = new Set(avant.size ? TAB.instantane.filter(c => avant.get(c.id) !== c._tab.sig).map(c => c.id) : []);
+  }
+  tabHorloge();
+  if (!TAB.instantane) { $('#tb-ch-liste').innerHTML = '<p class="vide">Chargement du tableau…</p>'; return; }
+  const tous = TAB.instantane;
+  const cpt = (s) => tous.filter(c => c.dernier && c.dernier.statut === s).length, sansPointage = tous.filter(c => !c.dernier).length;
+  $('#tab-kpis').innerHTML = `<button type="button" class="tab-kpi${!TAB.statut ? ' actif' : ''}" data-tab-statut="" style="--c:var(--primaire)"><b>${tous.length}</b><span>Tous les chauffeurs</span></button>`
+    + Object.entries(STATUTS).map(([k, d]) => `<button type="button" class="tab-kpi${TAB.statut === k ? ' actif' : ''}" data-tab-statut="${k}" style="--c:${d.couleur}"><b>${cpt(k)}</b><span>${esc(d.libelle)}</span></button>`).join('')
+    + (sansPointage ? `<button type="button" class="tab-kpi${TAB.statut === '__aucun' ? ' actif' : ''}" data-tab-statut="__aucun" style="--c:#64748B"><b>${sansPointage}</b><span>Aucun pointage</span></button>` : '');
+  const zones = [...new Set(tous.map(c => c._tab.zone))].sort((a, b) => a.localeCompare(b, 'fr'));
+  if (TAB.zone && !zones.includes(TAB.zone)) TAB.zone = '';
+  $('#tab-zone').innerHTML = '<option value="">Toutes les zones</option>' + zones.map(z => `<option${TAB.zone === z ? ' selected' : ''}>${esc(z)}</option>`).join('');
+  const cols = TAB_COLONNES.filter(c => !TAB.cachees.has(c.cle));
+  const colTri = TAB_COLONNES.find(c => c.cle === TAB.tri) || TAB_COLONNES[0];
+  const liste = tabFiltrer(tous).sort((a, b) => { const x = colTri.tri(a), y = colTri.tri(b); return (x < y ? -1 : x > y ? 1 : 0) * TAB.sens || a._nom.localeCompare(b._nom, 'fr'); });
+  $('#tb-ch-nb').textContent = liste.length === tous.length ? `${tous.length} chauffeur(s) actif(s)` : `${liste.length} sur ${tous.length} chauffeur(s)`;
+  const lignes = liste.map(c => {
+    const change = TAB.changes.has(c.id);
+    const ouvert = TAB.ouverts.has(c.id), k = c._decompte, fin = tabFinPeriode(c);
+    return `<tr class="tb-chauffeur${change ? ' tab-change' : ''}" data-chauffeur="${esc(c.id)}" aria-expanded="${ouvert}"${change ? ' title="Modifié depuis la mise à jour précédente"' : ''}>${cols.map(col => `<td class="col-${col.cle}">${tabCellule(col.cle, c)}</td>`).join('')}</tr>`
+      + (ouvert ? `<tr class="tab-detail"><td colspan="${cols.length}"><dl>
+          <div><dt>Matricule</dt><dd>${esc(c.matricule)}</dd></div><div><dt>Téléphone</dt><dd>${lienTel(c.telephone)}</dd></div>
+          <div><dt>Binôme</dt><dd>${c.binome ? `${esc(nomComplet(c.binome))} · ${lienTel(c.binome.telephone)}` : 'Aucun'}</dd></div>
+          <div><dt>Véhicule</dt><dd>${esc(c._vehicule || '—')}</dd></div>
+          <div><dt>Dernier pointage</dt><dd>${c.dernier ? esc(dateHeure(c.dernier.horodatage)) + ' (heure du Gabon)' : '—'}</dd></div>
+          <div><dt>Période</dt><dd>${k ? `${esc(PERIODES[k.type].libelle)} depuis le ${esc(dateCourte(c.periode.debut))}${fin ? ` · fin le ${esc(tabDate(fin))} (${k.duree} jours)` : ''}` : 'Aucune période en cours'}</dd></div>
+          <div><dt>Disponibilité</dt><dd>${esc(c._dispoMotif || (c._dispo ? 'Disponible' : '—'))}</dd></div>
+          <div><dt>Alerte</dt><dd>${c._tab.alerte ? esc(c._tab.alerte.texte + (c._tab.alerte.detail ? ' — ' + c._tab.alerte.detail : '')) : 'Aucune'}</dd></div>
+        </dl></td></tr>` : '');
+  }).join('');
+  $('#tb-ch-liste').innerHTML = `<table><thead><tr>${cols.map(c => `<th scope="col" class="col-${c.cle}" data-tab-tri="${c.cle}" aria-sort="${TAB.tri === c.cle ? (TAB.sens > 0 ? 'ascending' : 'descending') : 'none'}">${esc(c.titre)}<span class="fl">${TAB.tri === c.cle ? (TAB.sens > 0 ? '▲' : '▼') : '↕'}</span></th>`).join('')}</tr></thead>`
+    + `<tbody>${lignes || `<tr><td colspan="${cols.length}" class="vide">${tous.length ? 'Aucun chauffeur ne correspond à ces critères.' : 'Aucun chauffeur actif.'}</td></tr>`}</tbody></table>`;
+  $('#tab-panneau-col').innerHTML = '<b>Colonnes affichées</b>' + TAB_COLONNES.filter(c => !c.fixe).map(c => `<label><input type="checkbox" data-tab-col="${c.cle}"${TAB.cachees.has(c.cle) ? '' : ' checked'}> ${esc(c.titre)}</label>`).join('');
+}
+/** Horloge, heure de la dernière mise à jour et compte à rebours jusqu'à la prochaine heure pile. */
+function tabHorloge() {
+  const h = $('#tab-horloge'); if (!h) return;
+  h.textContent = heure(new Date());
+  $('#tab-derniere').textContent = TAB.maj ? heure(TAB.maj) : '—';
+  const p = Math.floor(Date.now() / TAB_HEURE) * TAB_HEURE + TAB_HEURE, reste = p - Date.now();
+  $('#tab-prochaine-txt').textContent = `Prochaine mise à jour automatique à ${heure(new Date(p))} (dans ${Math.ceil(reste / 60000)} min)`;
+  $('#tab-prochaine-barre').style.width = `${100 - reste * 100 / TAB_HEURE}%`;
+}
+function tabActualiser() { TAB.forcer = true; chargerTout(); }
+(function tabPlanifier() {
+  // Le Gabon est à UTC+1 toute l'année : une heure pile UTC est aussi une heure pile au Gabon.
+  const attente = Math.floor(Date.now() / TAB_HEURE) * TAB_HEURE + TAB_HEURE - Date.now() + 2000;
+  setTimeout(() => { if (etat.user) tabActualiser(); tabPlanifier(); }, attente);
+})();
+setInterval(tabHorloge, 15000);
+$('#tab-actualiser').addEventListener('click', tabActualiser);
+$('#btn-actualiser').addEventListener('click', () => { TAB.forcer = true; });
 $('#tb-ch-rech').addEventListener('input', rendreTbChauffeurs);
+$('#tab-zone').addEventListener('change', (e) => { TAB.zone = e.target.value; rendreTbChauffeurs(); });
+$('#tab-filtre').addEventListener('change', (e) => { TAB.filtre = e.target.value; rendreTbChauffeurs(); });
+$('#tab-kpis').addEventListener('click', (e) => { const b = e.target.closest('[data-tab-statut]'); if (b) { TAB.statut = b.dataset.tabStatut; rendreTbChauffeurs(); } });
+$('#tb-ch-liste').addEventListener('click', (e) => {
+  const th = e.target.closest('[data-tab-tri]');
+  if (th) { const k = th.dataset.tabTri; TAB.sens = TAB.tri === k ? -TAB.sens : 1; TAB.tri = k; return rendreTbChauffeurs(); }
+  if (e.target.closest('a')) return;
+  const tr = e.target.closest('tr.tb-chauffeur'); if (!tr) return;
+  const id = tr.dataset.chauffeur; TAB.ouverts.has(id) ? TAB.ouverts.delete(id) : TAB.ouverts.add(id); rendreTbChauffeurs();
+});
+$('#tab-btn-col').addEventListener('click', (e) => { e.stopPropagation(); const p = $('#tab-panneau-col'); p.hidden = !p.hidden; $('#tab-btn-col').setAttribute('aria-expanded', String(!p.hidden)); });
+document.addEventListener('click', (e) => { if (!e.target.closest('.tab-menu-col')) { $('#tab-panneau-col').hidden = true; $('#tab-btn-col').setAttribute('aria-expanded', 'false'); } });
+$('#tab-panneau-col').addEventListener('change', (e) => {
+  const cb = e.target.closest('[data-tab-col]'); if (!cb) return;
+  cb.checked ? TAB.cachees.delete(cb.dataset.tabCol) : TAB.cachees.add(cb.dataset.tabCol);
+  try { localStorage.setItem('loc.tableau.colonnes', JSON.stringify([...TAB.cachees])); } catch (_) { /* ignoré */ }
+  rendreTbChauffeurs(); $('#tab-panneau-col').hidden = false;
+});
+$('#tab-imprimer').addEventListener('click', () => {
+  rpc('loc_journaliser', { p_action: 'export_pdf', p_details: { tableau: 'chauffeurs', lignes: TAB.instantane ? tabFiltrer(TAB.instantane).length : 0 } }).catch(() => {});
+  window.print();
+});
+$('#tab-csv').addEventListener('click', () => {
+  if (!TAB.instantane) return;
+  const l = tabFiltrer(TAB.instantane);
+  if (!l.length) return toast('Rien à exporter.', 'ko');
+  const cell = (v) => { const s = String(v ?? ''); return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const entetes = ['Chauffeur', 'Matricule', 'Téléphone', 'Statut actuel', 'Zone', 'Localisation précise', 'Période', 'Jour', 'Durée (jours)', 'Reste (jours)', 'Écoulé (%)', 'Fin de période', 'Dernier pointage (heure du Gabon)', 'Binôme', 'Tél. binôme', 'Véhicule', 'Alerte'];
+  const lignes = l.map(c => { const k = c._decompte, fin = tabFinPeriode(c); return [c._nom, c.matricule, c.telephone, c._tab.statut, c._tab.zone, c._tab.lieu,
+    k ? PERIODES[k.type].libelle : '', k ? Math.min(k.jour, k.duree || k.jour) : '', k && k.duree || '', k && k.duree ? k.reste : '', k && k.duree ? Math.round(Math.min(100, k.ecoules * 100 / k.duree)) : '',
+    fin ? tabDate(fin) : '', c.dernier ? dateHeure(c.dernier.horodatage) : '', c.binome ? nomComplet(c.binome) : '', c.binome ? c.binome.telephone : '', c._vehicule || '', c._tab.alerte ? c._tab.alerte.texte : ''].map(cell).join(';'); });
+  const date = new Date(Date.now() + 3600e3).toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  telecharger(`tableau-chauffeurs-${date}.csv`, [entetes.map(cell).join(';'), ...lignes].join('\r\n'));
+  rpc('loc_journaliser', { p_action: 'export_csv', p_details: { tableau: 'chauffeurs', lignes: l.length } }).catch(() => {});
+  toast('Tableau exporté (Excel) ✓', 'ok');
+});
 
 /* ---------- 2. Véhicules ---------- */
 const intervalleVidange = () => { const n = Number(etat.params.intervalle_vidange_km); return Number.isFinite(n) && n > 0 ? n : 5000; };
