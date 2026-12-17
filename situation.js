@@ -1,0 +1,191 @@
+/* Belinga Localisation 2.0 — situation des chauffeurs (calculs + tableau web imprimable en PDF).
+   Fonctionne dans le navigateur (window.LocSituation) et dans Node (module.exports).
+   Repos : 7 jours si moins de 21 jours sur site, 14 jours à partir de 21 jours (3 semaines). */
+(function (racine) {
+  'use strict';
+
+  const LIEUX = {
+    belinga:    { nom: 'Site Belinga',   groupe: 'site' },
+    makokou:    { nom: 'Makokou',        groupe: 'site' },
+    ikei:       { nom: 'Ikei Boka Boka', groupe: 'site' },
+    booue:      { nom: 'Booué',          groupe: 'site' },
+    libreville: { nom: 'Libreville',     groupe: 'repos' },
+    repos:      { nom: 'En repos',       groupe: 'repos' },
+    conge:      { nom: 'En congé',       groupe: 'conge' },
+  };
+  const SITES = ['belinga', 'makokou', 'ikei', 'booue'];
+  const SEUIL_LONG = 21, REPOS_COURT = 7, REPOS_LONG = 14;
+
+  const jour = (s) => { const [a, m, j] = String(s).slice(0, 10).split('-').map(Number); return Date.UTC(a, m - 1, j); };
+  const joursEntre = (a, b) => Math.round((jour(b) - jour(a)) / 864e5);
+  const ajouter = (s, n) => new Date(jour(s) + n * 864e5).toISOString().slice(0, 10);
+  const fr = (s) => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '—';
+  const frCourt = (s) => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : '—';
+  const reposDu = (joursSite) => (joursSite >= SEUIL_LONG ? REPOS_LONG : REPOS_COURT);
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /** Situation calculée d'un chauffeur à la date « aujourdhui » (AAAA-MM-JJ). */
+  function situation(c, aujourdhui) {
+    const lieu = LIEUX[c.lieu];
+    if (!lieu) return { groupe: 'inconnu' };
+    if (lieu.groupe === 'site') {
+      const jours = c.debut_site ? Math.max(0, joursEntre(c.debut_site, aujourdhui)) : null;
+      return { groupe: 'site', jours, repos: jours == null ? null : reposDu(jours),
+               long_le: c.debut_site ? ajouter(c.debut_site, SEUIL_LONG) : null,
+               part: jours == null ? 0 : Math.min(1, jours / SEUIL_LONG) };
+    }
+    if (lieu.groupe === 'repos') {
+      const travailles = c.debut_site && c.arrivee ? Math.max(0, joursEntre(c.debut_site, c.arrivee)) : null;
+      const repos = travailles == null ? null : reposDu(travailles);
+      const reprise = repos == null ? null : ajouter(c.arrivee, repos);
+      const reste = reprise ? joursEntre(aujourdhui, reprise) : null;
+      return { groupe: 'repos', travailles, repos, reprise, reste,
+               part: repos ? Math.min(1, Math.max(0, (repos - reste) / repos)) : 0 };
+    }
+    const total = c.debut_conge && c.fin_conge ? Math.max(1, joursEntre(c.debut_conge, c.fin_conge)) : null;
+    const reste = c.fin_conge ? joursEntre(aujourdhui, c.fin_conge) : null;
+    return { groupe: 'conge', total, reste, reprise: c.fin_conge || null,
+             part: total ? Math.min(1, Math.max(0, (total - reste) / total)) : 0 };
+  }
+
+  /* ---------- Tableau web (style diapositives) ---------- */
+  const CSS = `
+  .sit { --foret:#14532D; --vert:#15803D; --terre:#B45309; --violet:#6D28D9; --rouge:#B91C1C; --doux:#6B7280; --ligne:#E5E7EB;
+         font-family: Calibri, "Segoe UI", system-ui, sans-serif; color:#1F2937; }
+  .sit .diapo { background:#fff; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,.08); padding:32px 40px 22px; margin:0 auto 22px; max-width:1180px; }
+  .sit .couv { background:var(--foret); color:#fff; }
+  .sit h2 { font-size:34px; margin:0; color:var(--foret); font-weight:800; }
+  .sit .couv h2 { color:#fff; font-size:40px; }
+  .sit .sous { font-size:16px; color:var(--doux); margin:6px 0 20px; }
+  .sit .couv .sous { color:#BBF7D0; font-size:18px; }
+  .sit .chiffres { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+  .sit .chiffre { border-radius:12px; padding:14px 18px; }
+  .sit .chiffre b { display:block; font-size:50px; line-height:1.05; }
+  .sit .chiffre span { font-size:15px; }
+  .sit .c-site { background:#DCFCE7; color:#14532D; } .sit .c-repos { background:#FEF3C7; color:#7C2D12; }
+  .sit .c-conge { background:#EDE9FE; color:#4C1D95; } .sit .c-inconnu { background:#FEE2E2; color:#7F1D1D; }
+  .sit .graphe { display:flex; align-items:flex-end; gap:14px; height:170px; margin-top:24px; }
+  .sit .graphe div { flex:1; text-align:center; font-size:14px; color:#DCFCE7; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
+  .sit .graphe i { display:block; background:#86EFAC; border-radius:6px 6px 0 0; margin:4px 18% 6px; min-height:3px; }
+  .sit .graphe em { font-style:normal; color:#fff; font-weight:700; }
+  .sit .total { text-align:right; color:#BBF7D0; font-size:13px; margin-top:8px; }
+  .sit table { width:100%; border-collapse:collapse; font-size:15px; }
+  .sit th { text-align:left; font-size:12.5px; color:var(--doux); font-weight:700; padding:6px 8px; border-bottom:1px solid var(--ligne); }
+  .sit td { padding:9px 8px; } .sit tbody tr:nth-child(even) td { background:#F9FAFB; }
+  .sit td.nom { font-weight:700; }
+  .sit .piste { height:13px; background:var(--ligne); border-radius:7px; overflow:hidden; min-width:140px; }
+  .sit .piste i { display:block; height:100%; border-radius:7px; background:var(--vert); }
+  .sit .piste.long i, .sit .piste.repos i { background:var(--terre); } .sit .piste.conge i { background:var(--violet); }
+  .sit .piste.retard i { background:var(--rouge); } .sit .retard-txt { color:var(--rouge); font-weight:700; }
+  .sit .ok-txt { color:var(--vert); font-weight:700; } .sit .att-txt { color:var(--terre); font-weight:700; }
+  .sit td.signale { font-size:13px; white-space:nowrap; line-height:1.35; } .sit .gps { font-weight:600; font-size:12px; }
+  .sit .pied { font-size:12px; color:var(--doux); margin-top:12px; display:flex; justify-content:space-between; }
+  .sit .couv .pied { color:#BBF7D0; }
+  .sit .vide { color:var(--doux); font-style:italic; padding:10px 0; }
+  @media (max-width: 760px) {
+    .sit .diapo { padding:18px 14px; } .sit h2 { font-size:24px; } .sit .couv h2 { font-size:28px; }
+    .sit .chiffres { grid-template-columns:repeat(2,1fr); } .sit .chiffre b { font-size:36px; }
+    .sit .graphe div { font-size:11px; }
+    .sit .defile { overflow-x:auto; } .sit table { min-width:640px; }
+  }
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body * { visibility:hidden; } .sit, .sit * { visibility:visible; }
+    .sit { position:absolute; left:0; top:0; width:100%; }
+    .sit .diapo { box-shadow:none; border-radius:0; max-width:none; margin:0; padding:6mm 4mm; break-after:page; }
+    .sit .diapo:last-child { break-after:auto; }
+    .sit * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .sit thead { display:table-header-group; } .sit tr { break-inside:avoid; }
+    .sit .defile { overflow:visible; } .sit table { min-width:0; }
+  }`;
+
+  function nomComplet(c) { return `${(c.nom || '').toUpperCase()} ${c.prenom || ''}`.trim(); }
+  const barre = (part, classe) => `<div class="piste ${classe || ''}"><i style="width:${Math.round(part * 100)}%"></i></div>`;
+  const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+  /** Jour et heure du Gabon (UTC+1) d'un horodatage ISO. */
+  const gabon = (iso) => { const d = new Date(new Date(iso).getTime() + 36e5).toISOString(); return { jour: d.slice(0, 10), heure: d.slice(11, 16).replace(':', ' h ') }; };
+  /** Dernier signalement d'un chauffeur sur site : quand + contrôle GPS. */
+  function signale(c, auj) {
+    if (!c.horodatage) return '—';
+    const g = gabon(c.horodatage), ecart = joursEntre(g.jour, auj);
+    const quand = ecart === 0 ? `<span class="ok-txt">auj. ${g.heure}</span>` : ecart === 1 ? `<span class="att-txt">hier ${g.heure}</span>`
+      : `<span class="retard-txt">il y a ${ecart} j</span>`;
+    const gps = !c.gps ? '<span class="gps att-txt">sans GPS</span>'
+      : c.distance_km != null && c.rayon_km != null && Number(c.distance_km) > Number(c.rayon_km)
+        ? `<span class="gps retard-txt">⚠️ à ${Math.round(c.distance_km)} km</span>` : '<span class="gps ok-txt">📍 vérifiée</span>';
+    return `${quand}<br>${gps}`;
+  }
+
+  /** HTML complet du tableau. donnees = { aujourdhui, heure, chauffeurs:[…] } */
+  function tableau(donnees) {
+    const auj = donnees.aujourdhui;
+    const quand = `${fr(auj)}${donnees.heure ? ' à ' + donnees.heure : ''}`;
+    const pied = (n) => `<div class="pied"><span>Belinga Localisation · situation au ${esc(quand)} (heure du Gabon)</span><span>${n}</span></div>`;
+    const liste = (donnees.chauffeurs || []).map(c => ({ c, s: situation(c, auj) }));
+    const nb = (g) => liste.filter(x => x.s.groupe === g).length;
+    const parLieu = (k) => liste.filter(x => x.c.lieu === k);
+    let page = 1;
+    const out = [];
+
+    const cles = Object.keys(LIEUX);
+    const max = Math.max(1, ...cles.map(k => parLieu(k).length));
+    out.push(`<section class="diapo couv"><h2>Situation des chauffeurs</h2>
+      <div class="sous">Site de Belinga et sous-sites · ${esc(quand)}</div>
+      <div class="chiffres">
+        <div class="chiffre c-site"><b>${nb('site')}</b><span>En activité sur site</span></div>
+        <div class="chiffre c-repos"><b>${nb('repos')}</b><span>En repos / Libreville</span></div>
+        <div class="chiffre c-conge"><b>${nb('conge')}</b><span>En congé</span></div>
+        <div class="chiffre c-inconnu"><b>${nb('inconnu')}</b><span>Sans pointage</span></div>
+      </div>
+      <div class="graphe">${cles.map(k => { const n = parLieu(k).length;
+        return `<div><em>${n}</em><i style="height:${Math.round(n / max * 100)}%"></i>${esc(LIEUX[k].nom)}</div>`; }).join('')}</div>
+      <div class="total">Total : ${pluriel(liste.length, 'chauffeur')}</div>${pied(1)}</section>`);
+
+    function diapo(titre, sous, entetes, lignes) {
+      page++;
+      out.push(`<section class="diapo"><h2>${esc(titre)}</h2><div class="sous">${sous}</div>` +
+        (lignes.length ? `<div class="defile"><table><thead><tr>${entetes.map(e => `<th>${e}</th>`).join('')}</tr></thead><tbody>${lignes.join('')}</tbody></table></div>`
+                       : '<div class="vide">Aucun chauffeur.</div>') + pied(page) + '</section>');
+    }
+
+    SITES.forEach(k => {
+      const l = parLieu(k).sort((a, b) => (b.s.jours ?? -1) - (a.s.jours ?? -1));
+      const longs = l.filter(x => x.s.jours >= SEUIL_LONG).length;
+      const pasAuj = l.filter(x => !x.c.horodatage || gabon(x.c.horodatage).jour !== auj).length;
+    diapo(LIEUX[k].nom, `${pluriel(l.length, 'chauffeur')} en activité · ${longs} à 3 semaines ou plus (14 jours de repos)`
+      + (pasAuj ? ` · <span class="att-txt">${pasAuj} pas encore signalé${pasAuj > 1 ? 's' : ''} aujourd'hui</span>` : ''),
+        ['Nom et prénom', 'Matr.', 'Entré le', 'Jours', 'Décompte vers 3 semaines (21 jours)', 'Repos dû', 'Signalé'],
+        l.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${fr(x.c.debut_site)}</td>
+          <td>${x.s.jours ?? '—'}</td><td>${barre(x.s.part, x.s.jours >= SEUIL_LONG ? 'long' : '')}</td>
+          <td>${x.s.repos == null ? '—' : x.s.repos + ' jours'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`));
+    });
+
+    const repos = liste.filter(x => x.s.groupe === 'repos').sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
+    diapo('Repos et Libreville', `${pluriel(repos.length, 'chauffeur')} · repos de 7 jours (moins de 3 semaines sur site) ou 14 jours (3 semaines et plus)`,
+      ['Nom et prénom', 'Lieu', 'Arrivé le', 'Jours sur site', 'Repos', 'Décompte du repos', 'Reprise'],
+      repos.map(x => { const r = x.s.reste != null && x.s.reste < 0;
+        return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(LIEUX[x.c.lieu].nom)}</td><td>${fr(x.c.arrivee)}</td>
+          <td>${x.s.travailles ?? '—'}</td><td>${x.s.repos == null ? '—' : x.s.repos + ' j'}</td><td>${barre(x.s.part, r ? 'retard' : 'repos')}</td>
+          <td class="${r ? 'retard-txt' : ''}">${x.s.reprise ? `${frCourt(x.s.reprise)} · ${x.s.reste > 0 ? 'J-' + x.s.reste : x.s.reste === 0 ? "aujourd'hui" : 'dépassée'}` : '—'}</td></tr>`; }));
+
+    const conges = liste.filter(x => x.s.groupe === 'conge').sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
+    diapo('Congés', `${pluriel(conges.length, 'chauffeur')} en congé`,
+      ['Nom et prénom', 'Matr.', 'Du', 'Au', 'Décompte du congé', 'Reste'],
+      conges.map(x => { const r = x.s.reste != null && x.s.reste < 0;
+        return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${fr(x.c.debut_conge)}</td><td>${fr(x.c.fin_conge)}</td>
+          <td>${barre(x.s.part, r ? 'retard' : 'conge')}</td>
+          <td class="${r ? 'retard-txt' : ''}">${x.s.reste == null ? '—' : x.s.reste > 0 ? x.s.reste + ' jours' : x.s.reste === 0 ? "retour aujourd'hui" : 'dépassé'}</td></tr>`; }));
+
+    const inconnus = liste.filter(x => x.s.groupe === 'inconnu').sort((a, b) => nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
+    diapo('Sans pointage', `${pluriel(inconnus.length, 'chauffeur')} n'ont pas encore signalé leur position · à relancer`,
+      ['Nom et prénom', 'Matr.', 'Téléphone', 'Dernier pointage'],
+      inconnus.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone)}</td>
+        <td>${x.c.dernier ? fr(x.c.dernier) : 'jamais'}</td></tr>`));
+
+    return `<div class="sit">${out.join('\n')}</div>`;
+  }
+
+  const api = { LIEUX, SITES, SEUIL_LONG, REPOS_COURT, REPOS_LONG, situation, reposDu, joursEntre, ajouter, fr, esc, tableau, nomComplet, gabon, CSS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else racine.LocSituation = api;
+})(typeof window !== 'undefined' ? window : globalThis);
