@@ -77,6 +77,14 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .puce.vert { background:var(--vert-p); color:#166534; } .puce.terre { background:var(--terre-p); color:#7C2D12; }
 .puce.rouge { background:var(--rouge-p); color:var(--rouge); } .puce.violet { background:#EDE9FE; color:#4C1D95; }
 .vide { color:var(--doux); font-style:italic; text-align:center; padding:18px; }
+.btn.wa { background:#128C7E; } .btn.wa.fait { background:#fff; color:#128C7E; border:1px solid #128C7E; }
+.relance-info { display:block; font-size:11px; color:var(--doux); margin-top:3px; text-align:right; }
+.bandeau-relance { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#fff; border-radius:12px; padding:10px 14px; margin-bottom:14px;
+                   box-shadow:0 1px 3px rgba(0,0,0,.06); font-weight:600; }
+.bandeau-relance .compte { display:inline-flex; gap:6px; align-items:center; }
+.calcul { margin-top:12px; border-radius:10px; padding:10px 12px; background:var(--vert-p); color:#166534; font-weight:600; }
+.calcul.repos { background:var(--terre-p); color:#7C2D12; } .calcul.conge { background:#EDE9FE; color:#4C1D95; } .calcul.erreur { background:var(--rouge-p); color:var(--rouge); }
+.corrige { font-size:11px; color:var(--violet); font-weight:700; }
 .grille2 { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
 .ligne { display:flex; gap:8px; align-items:center; }
 /* Modale + toast */
@@ -91,7 +99,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
   .grille2 { grid-template-columns:1fr; }
   .outils .info { margin-left:0; width:100%; }
 }
-@media print { .barre, .outils, .toast, .voile, .sortir-plein, #v-chauffeurs { display:none !important; } body { background:#fff; } main { padding:0; max-width:none; } }
+@media print { .bandeau-relance, .barre, .outils, .toast, .voile, .sortir-plein, #v-chauffeurs { display:none !important; } body { background:#fff; } main { padding:0; max-width:none; } }
 </style>
 </head>
 <body>
@@ -155,12 +163,18 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
         <button class="btn sec" id="btn-imprimer" type="button">🖨️ Imprimer / PDF</button>
         <span class="info" id="info-maj"></span>
       </div>
+      <div class="bandeau-relance" id="bandeau-relance" hidden></div>
       <div id="situation"><p class="vide">Chargement…</p></div>
     </section>
 
     <section id="v-chauffeurs" hidden>
       <div class="outils">
         <input id="ch-recherche" class="recherche" type="search" placeholder="Rechercher : nom, matricule, téléphone…" aria-label="Rechercher un chauffeur">
+        <select id="ch-filtre" aria-label="Filtrer les chauffeurs" style="width:auto">
+          <option value="tous">Tous les chauffeurs</option>
+          <option value="relancer">📲 À relancer</option>
+          <option value="alarmes">🔕 Alarmes non activées</option>
+        </select>
         <button class="btn" id="btn-ajout" type="button">➕ Ajouter un chauffeur</button>
         <span class="info" id="info-chauffeurs"></span>
       </div>
@@ -419,7 +433,8 @@ function aPlat(c) {
   const d = c.decl || {};
   return { ...c, lieu: d.lieu || null, debut_site: d.debut_site || null, arrivee: d.arrivee || null,
            debut_conge: d.debut_conge || null, fin_conge: d.fin_conge || null, horodatage: d.horodatage || null,
-           gps: !!d.gps, distance_km: d.distance_km ?? null, rayon_km: d.rayon_km ?? null };
+           gps: !!d.gps, distance_km: d.distance_km ?? null, rayon_km: d.rayon_km ?? null,
+           corrige_le: d.corrige_le || null, corrige_motif: d.corrige_motif || null, saisie_logistique: !!d.saisie_logistique };
 }
 function rendreSituation() {
   const d = etat.donnees; if (!d) return;
@@ -427,6 +442,26 @@ function rendreSituation() {
   const heure = new Date(d.maintenant).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Libreville', hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
   $('#situation').innerHTML = S.tableau({ aujourdhui: d.aujourdhui, heure, chauffeurs });
   $('#info-maj').textContent = `Mis à jour à ${heure} (heure du Gabon) · actualisation automatique toutes les 5 min`;
+  rendreBandeau();
+}
+/** Résumé du démarrage : qui a signalé aujourd'hui, alarmes activées, chauffeurs à relancer. */
+function compteurs() {
+  const d = etat.donnees, actifs = d.chauffeurs.filter(c => c.actif && !c.est_demo);
+  return {
+    actifs: actifs.length,
+    aujourdhui: actifs.filter(c => c.decl && c.decl.horodatage && S.gabon(c.decl.horodatage).jour === d.aujourdhui).length,
+    alarmes: actifs.filter(c => c.push).length,
+    relancer: actifs.filter(c => ['jamais', 'site', 'reprise'].includes(motifRelance(c))).length,
+  };
+}
+function rendreBandeau() {
+  const k = compteurs(), b = $('#bandeau-relance');
+  b.hidden = false;
+  b.innerHTML = `<span class="compte">✅ ${k.aujourdhui} / ${k.actifs} ${k.aujourdhui > 1 ? 'ont' : 'a'} signalé aujourd'hui</span><span class="doux">·</span>
+    <span class="compte">🔔 ${k.alarmes} alarmes activées</span><span class="doux">·</span>
+    <span class="compte" style="color:${k.relancer ? 'var(--rouge)' : 'var(--vert)'}">📲 ${k.relancer} à relancer</span>
+    ${k.relancer ? '<button class="btn wa petit" type="button" id="btn-voir-relancer">Voir la liste à relancer</button>' : ''}`;
+  $('#btn-voir-relancer')?.addEventListener('click', () => { $('#ch-filtre').value = 'relancer'; afficherVue('chauffeurs'); rendreChauffeurs(); });
 }
 
 /* ----------------------------------------- Plein écran / impression */
@@ -453,7 +488,48 @@ function positionTexte(c) {
   const x = aPlat(c);
   if (!x.lieu || !S.LIEUX[x.lieu]) return '<span class="puce rouge">Sans pointage</span>';
   const g = S.LIEUX[x.lieu].groupe, classe = g === 'site' ? 'vert' : g === 'repos' ? 'terre' : 'violet';
-  return `<span class="puce ${classe}">${esc(S.LIEUX[x.lieu].nom)}</span> <span class="doux" style="font-size:12px">${esc(dateHeure(x.horodatage))}</span>`;
+  return `<span class="puce ${classe}">${esc(S.LIEUX[x.lieu].nom)}</span> <span class="doux" style="font-size:12px">${esc(dateHeure(x.horodatage))}</span>`
+    + (x.corrige_le ? `<br><span class="corrige" title="${esc(x.corrige_motif || '')}">✏️ ${x.saisie_logistique ? 'saisie' : 'corrigée'} par la logistique le ${esc(dateHeure(x.corrige_le))}</span>` : '');
+}
+
+/* ------------------------------------------------- Relance WhatsApp */
+const URL_APPLI = new URL('chauffeur.html', location.href).href;
+/** Pourquoi relancer ce chauffeur : 'jamais' | 'site' | 'reprise' | 'alarmes' | null */
+function motifRelance(c) {
+  if (!c.actif || c.est_demo || !c.pin_defini) return null;
+  const x = aPlat(c), auj = etat.donnees.aujourdhui;
+  if (!x.lieu || !S.LIEUX[x.lieu]) return 'jamais';
+  const s = S.situation(x, auj);
+  if (s.groupe === 'site' && (!x.horodatage || S.gabon(x.horodatage).jour !== auj)) return 'site';
+  if ((s.groupe === 'repos' || s.groupe === 'conge') && s.reste != null && s.reste < 0) return 'reprise';
+  if (!c.push) return 'alarmes';
+  return null;
+}
+function messageRelance(c, motif) {
+  const p = c.prenom || c.nom, x = aPlat(c), debut = `Bonjour ${p}, ici la logistique Belinga.`;
+  const signaler = `Merci d'ouvrir l'application Belinga Localisation et de toucher « 📍 Signaler ma position actuelle » : ${URL_APPLI}`;
+  if (motif === 'jamais') return `${debut} Vous n'avez pas encore signalé votre position dans la nouvelle version de l'application. ${signaler} (votre numéro et votre PIN ne changent pas). Merci !`;
+  if (motif === 'site') return `${debut} Vous n'avez pas encore signalé votre position aujourd'hui. ${signaler} Merci !`;
+  if (motif === 'reprise') {
+    const s = S.situation(x, etat.donnees.aujourdhui), quoi = s.groupe === 'conge' ? 'congé' : 'repos';
+    return `${debut} Votre ${quoi} s'est terminé le ${S.fr(s.reprise)}. Merci de signaler votre nouvelle position dans Belinga Localisation : ${URL_APPLI} Merci !`;
+  }
+  return `${debut} Pensez à activer les alarmes de Belinga Localisation : ouvrez l'application et touchez « 🔔 Activer les alarmes ». ${URL_APPLI} Merci !`;
+}
+/** Numéro au format international pour WhatsApp : 077123456 -> 24177123456 */
+function numeroWhatsApp(tel) {
+  const t = String(tel || '').replace(/\D/g, '');
+  return t.length === 9 && t.startsWith('0') ? '241' + t.slice(1) : t.length === 8 ? '241' + t : null;
+}
+const LIBELLE_MOTIF = { jamais: 'jamais signalé', site: 'pas signalé aujourd\'hui', reprise: 'fin de repos / congé dépassée', alarmes: 'alarmes non activées' };
+async function relancer(id) {
+  const c = etat.donnees.chauffeurs.find(x => x.id === id), motif = motifRelance(c) || 'jamais';
+  const num = numeroWhatsApp(c.telephone);
+  if (!num) { toast('Numéro de téléphone invalide pour WhatsApp.', 'ko', 6000); return; }
+  window.open(`https://wa.me/${num}?text=${encodeURIComponent(messageRelance(c, motif))}`, '_blank', 'noopener');
+  c.derniere_relance = new Date().toISOString();
+  rendreChauffeurs();
+  try { await rpc('loc_journaliser', { p_action: 'relance_whatsapp', p_chauffeur: id, p_details: { motif } }); } catch { /* la relance est partie quand même */ }
 }
 function compteTexte(c) {
   if (c.bloque) return '<span class="puce rouge">Bloqué</span>';
@@ -465,27 +541,41 @@ function compteTexte(c) {
 function rendreChauffeurs() {
   const d = etat.donnees; if (!d) return;
   const q = normaliser($('#ch-recherche').value);
+  const filtre = $('#ch-filtre').value;
   const liste = d.chauffeurs.filter(c => !c.est_demo)
-    .filter(c => !q || normaliser(`${c.nom} ${c.prenom || ''} ${c.matricule} ${c.telephone}`).includes(q));
-  const actifs = d.chauffeurs.filter(c => c.actif && !c.est_demo);
-  $('#info-chauffeurs').textContent = `${actifs.length} chauffeurs actifs · ${actifs.filter(c => c.push).length} avec les alarmes activées`;
+    .filter(c => !q || normaliser(`${c.nom} ${c.prenom || ''} ${c.matricule} ${c.telephone}`).includes(q))
+    .filter(c => filtre === 'tous' || (filtre === 'relancer' ? ['jamais', 'site', 'reprise'].includes(motifRelance(c)) : c.actif && !c.push));
+  const k = compteurs();
+  $('#info-chauffeurs').textContent = `${k.actifs} chauffeurs actifs · ${k.aujourdhui} ${k.aujourdhui > 1 ? 'ont' : 'a'} signalé aujourd'hui · ${k.alarmes} alarmes activées · ${k.relancer} à relancer`;
+  const relanceHtml = (c) => {
+    const m = motifRelance(c);
+    if (!m) return '';
+    const deja = c.derniere_relance && S.gabon(c.derniere_relance).jour === d.aujourdhui;
+    return `<button class="btn wa petit${deja ? ' fait' : ''}" type="button" data-action="relancer" data-id="${esc(c.id)}" title="${esc(LIBELLE_MOTIF[m])}">📲 ${deja ? 'Relancer encore' : 'Relancer'}</button>`
+      + (deja ? `<span class="relance-info">relancé à ${esc(dateHeure(c.derniere_relance).slice(-5))}</span>` : `<span class="relance-info">${esc(LIBELLE_MOTIF[m])}</span>`);
+  };
   $('#tab-chauffeurs').innerHTML = liste.map(c => `<tr class="${c.actif ? '' : 'inactif'}">
       <td><b>${esc(nom(c))}</b>${c.actif ? '' : ' <span class="puce">inactif</span>'}</td>
       <td>${esc(c.matricule)}</td><td>${esc(c.telephone)}</td>
       <td>${positionTexte(c)}</td><td>${compteTexte(c)}</td>
       <td>${c.push ? '<span class="puce vert">🔔 Oui</span>' : '<span class="puce">Non</span>'}</td>
       <td class="actions">
+        ${relanceHtml(c)}
+        <button class="btn sec petit" type="button" data-action="position" data-id="${esc(c.id)}">📝 Position</button>
         <button class="btn sec petit" type="button" data-action="modifier" data-id="${esc(c.id)}">Modifier</button>
         <button class="btn sec petit" type="button" data-action="pin" data-id="${esc(c.id)}">PIN</button>
         ${c.bloque ? `<button class="btn sec petit" type="button" data-action="debloquer" data-id="${esc(c.id)}">Débloquer</button>` : ''}
-      </td></tr>`).join('') || '<tr><td colspan="7" class="vide">Aucun chauffeur.</td></tr>';
+      </td></tr>`).join('') || `<tr><td colspan="7" class="vide">${filtre === 'relancer' ? 'Personne à relancer 👍' : 'Aucun chauffeur.'}</td></tr>`;
 }
 $('#ch-recherche').addEventListener('input', rendreChauffeurs);
+$('#ch-filtre').addEventListener('change', rendreChauffeurs);
 $('#tab-chauffeurs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-action]'); if (!b) return;
   if (b.dataset.action === 'modifier') editerChauffeur(b.dataset.id);
   if (b.dataset.action === 'pin') definirPin(b.dataset.id);
   if (b.dataset.action === 'debloquer') debloquer(b.dataset.id);
+  if (b.dataset.action === 'relancer') relancer(b.dataset.id);
+  if (b.dataset.action === 'position') corrigerPosition(b.dataset.id);
 });
 $('#btn-ajout').addEventListener('click', () => editerChauffeur(null));
 
@@ -542,6 +632,81 @@ document.addEventListener('click', (e) => {
   while (/^(\d)\1{3}$/.test(p) || '0123456789'.includes(p) || '9876543210'.includes(p));
   $('#pin-val').value = p;
 });
+/* ------------------------------------------- Correction de la position */
+const OPTIONS_LIEUX = `<option value="">— Choisissez la position —</option>
+  <optgroup label="En activité (sur site)"><option value="belinga">Site Belinga</option><option value="makokou">Makokou</option>
+  <option value="ikei">Ikei Boka Boka</option><option value="booue">Booué</option></optgroup>
+  <optgroup label="Hors site"><option value="libreville">Libreville</option><option value="repos">En repos</option><option value="conge">En congé</option></optgroup>`;
+function lirePosition() {
+  const lieu = $('#cp-lieu').value, g = S.LIEUX[lieu] && S.LIEUX[lieu].groupe;
+  $('#cp-site').hidden = g !== 'site' && g !== 'repos'; $('#cp-repos').hidden = g !== 'repos'; $('#cp-conge').hidden = g !== 'conge';
+  if (!g) return null;
+  if (g === 'site') return { lieu, debut_site: $('#cp-d-site').value };
+  if (g === 'repos') return { lieu, debut_site: $('#cp-d-site').value, arrivee: $('#cp-d-arrivee').value };
+  return { lieu, debut_conge: $('#cp-d-conge1').value, fin_conge: $('#cp-d-conge2').value };
+}
+function erreurPosition(c, auj) {
+  const g = S.LIEUX[c.lieu].groupe;
+  if (g === 'site') { if (!c.debut_site) return "Indiquez la date d'entrée sur site."; if (c.debut_site > auj) return "La date d'entrée sur site ne peut pas être dans le futur."; }
+  if (g === 'repos') {
+    if (!c.debut_site || !c.arrivee) return "Indiquez la date d'entrée sur site et la date d'arrivée à Libreville.";
+    if (c.arrivee > auj) return "La date d'arrivée ne peut pas être dans le futur.";
+    if (c.arrivee < c.debut_site) return "L'arrivée à Libreville doit être après l'entrée sur site.";
+  }
+  if (g === 'conge') { if (!c.debut_conge || !c.fin_conge) return 'Indiquez le début et la fin du congé.'; if (c.fin_conge <= c.debut_conge) return 'La fin du congé doit être après le début.'; }
+  return null;
+}
+function majCalculPosition() {
+  const c = lirePosition(), bloc = $('#cp-calcul'), auj = etat.donnees.aujourdhui;
+  if (!c) { bloc.hidden = true; return; }
+  bloc.hidden = false;
+  const e = erreurPosition(c, auj);
+  if (e) { bloc.className = 'calcul erreur'; bloc.textContent = '⚠️ ' + e; return; }
+  const s = S.situation(c, auj);
+  if (s.groupe === 'site') { bloc.className = 'calcul'; bloc.textContent = `${s.jours} jour${s.jours > 1 ? 's' : ''} sur site · repos dû : ${s.repos} jours`; }
+  else if (s.groupe === 'repos') { bloc.className = 'calcul repos'; bloc.textContent = `${s.travailles} jours sur site → ${s.repos} jours de repos · reprise le ${S.fr(s.reprise)}`; }
+  else { bloc.className = 'calcul conge'; bloc.textContent = `Congé de ${s.total} jours · reprise le ${S.fr(c.fin_conge)}`; }
+}
+async function corrigerPosition(id) {
+  const c = etat.donnees.chauffeurs.find(x => x.id === id), x = aPlat(c), auj = etat.donnees.aujourdhui;
+  const intro = x.lieu
+    ? `<p>Vous corrigez la <b>dernière position déclarée</b> (${esc(S.LIEUX[x.lieu].nom)}, le ${esc(dateHeure(x.horodatage))}). L'heure du signalement du chauffeur est gardée.</p>`
+    : `<p>Ce chauffeur n'a encore rien déclaré : vous saisissez sa position à sa place (sans GPS).</p>`;
+  const attente = modale(`Position — ${nom(c)}`, `${intro}
+      <label class="champ" for="cp-lieu">Position</label><select id="cp-lieu">${OPTIONS_LIEUX}</select>
+      <div id="cp-site" hidden><label class="champ" for="cp-d-site">Date d'entrée sur site</label><input id="cp-d-site" type="date" max="${auj}"></div>
+      <div id="cp-repos" hidden><label class="champ" for="cp-d-arrivee">Date d'arrivée à Libreville</label><input id="cp-d-arrivee" type="date" max="${auj}"></div>
+      <div id="cp-conge" class="grille2" hidden>
+        <div><label class="champ" for="cp-d-conge1">Début du congé</label><input id="cp-d-conge1" type="date"></div>
+        <div><label class="champ" for="cp-d-conge2">Fin du congé</label><input id="cp-d-conge2" type="date"></div></div>
+      <div id="cp-calcul" class="calcul" hidden></div>
+      <label class="champ" for="cp-motif">Motif de la correction *</label>
+      <input id="cp-motif" type="text" maxlength="300" placeholder="Ex. : date d'entrée erronée, appel du chauffeur…">
+      <p class="doux" style="font-size:13px">La correction est enregistrée dans le journal (qui, quand, avant / après).</p>`,
+    [{ libelle: 'Enregistrer la position', valeur: 'ok' }, { libelle: 'Annuler', valeur: 'annuler', classe: 'sec' }],
+    async () => {
+      const p = lirePosition();
+      if (!p) throw new Error('Choisissez la position.');
+      const e = erreurPosition(p, auj); if (e) throw new Error(e);
+      const motif = $('#cp-motif').value.trim();
+      if (motif.length < 3) throw new Error('Indiquez le motif de la correction.');
+      const r = await rpc('loc_corriger_position', { p_chauffeur: id, p_lieu: p.lieu, p_debut_site: p.debut_site || null, p_arrivee: p.arrivee || null,
+        p_debut_conge: p.debut_conge || null, p_fin_conge: p.fin_conge || null, p_motif: motif });
+      if (!r.ok) throw new Error(r.message);
+      return true;
+    });
+  // Pré-remplissage avec la dernière position connue
+  $('#cp-lieu').value = x.lieu || '';
+  $('#cp-d-site').value = x.debut_site || '';
+  $('#cp-d-arrivee').value = x.arrivee || '';
+  $('#cp-d-conge1').value = x.debut_conge || '';
+  $('#cp-d-conge2').value = x.fin_conge || '';
+  majCalculPosition();
+  const choix = await attente;
+  if (choix === 'ok') { toast('Position enregistrée ✓', 'ok'); charger(); }
+}
+document.addEventListener('input', (e) => { if (e.target.closest && e.target.closest('#modale') && e.target.id.startsWith('cp-') && e.target.id !== 'cp-motif') majCalculPosition(); });
+document.addEventListener('change', (e) => { if (e.target.closest && e.target.closest('#modale') && e.target.id.startsWith('cp-')) majCalculPosition(); });
 async function debloquer(id) {
   try { await rpc('loc_debloquer', { p_chauffeur: id }); toast('Compte débloqué ✓', 'ok'); charger(); }
   catch (e) { toast(e.message, 'ko', 6000); }

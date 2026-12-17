@@ -570,7 +570,8 @@ function texteSituation(c) {
   if (!c || !S.LIEUX[c.lieu]) return `<div class="etiquette">Ma position actuelle</div><div class="lieu">Pas encore signalée</div>
     <div class="detail">Touchez le bouton vert pour indiquer où vous êtes.</div>`;
   const auj = aujourdhui(), s = S.situation(c, auj), L = S.LIEUX[c.lieu];
-  const quand = c.horodatage ? `<div class="aide">Signalée le ${S.fr(aujourdhui(new Date(c.horodatage).getTime()))} à ${heureGabon(c.horodatage)}</div>` : '';
+  const quand = (c.horodatage ? `<div class="aide">Signalée le ${S.fr(aujourdhui(new Date(c.horodatage).getTime()))} à ${heureGabon(c.horodatage)}</div>` : '')
+    + (c.corrige_le ? `<div class="aide" style="color:var(--violet);font-weight:700">✏️ ${c.saisie_logistique ? 'Saisie' : 'Corrigée'} par la logistique le ${S.fr(aujourdhui(new Date(c.corrige_le).getTime()))}</div>` : '');
   if (s.groupe === 'site') {
     const long = s.jours >= S.SEUIL_LONG;
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)}</div>

@@ -110,10 +110,11 @@
     const g = gabon(c.horodatage), ecart = joursEntre(g.jour, auj);
     const quand = ecart === 0 ? `<span class="ok-txt">auj. ${g.heure}</span>` : ecart === 1 ? `<span class="att-txt">hier ${g.heure}</span>`
       : `<span class="retard-txt">il y a ${ecart} j</span>`;
+    if (c.saisie_logistique) return `${quand}<br><span class="gps att-txt">✏️ saisie logistique</span>`;
     const gps = !c.gps ? '<span class="gps att-txt">sans GPS</span>'
       : c.distance_km != null && c.rayon_km != null && Number(c.distance_km) > Number(c.rayon_km)
         ? `<span class="gps retard-txt">⚠️ à ${Math.round(c.distance_km)} km</span>` : '<span class="gps ok-txt">📍 vérifiée</span>';
-    return `${quand}<br>${gps}`;
+    return `${quand}<br>${gps}${c.corrige_le ? '<br><span class="gps" style="color:#6D28D9">✏️ corrigée</span>' : ''}`;
   }
 
   /** HTML complet du tableau. donnees = { aujourdhui, heure, chauffeurs:[…] } */
