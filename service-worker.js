@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.2.0';   // 2.2.0 : date de sortie du site (prévue), décompte jusqu'à la sortie ; 2.1.0 : relance WhatsApp et correction des positions par la logistique ; 2.0.0 : application « Belinga seulement » : un seul bouton « Signaler ma position actuelle » (Site Belinga, Makokou, Ikei Boka Boka, Booué, Libreville, repos, congé), dates de rotation, repos calculé (7 ou 14 jours), tableau de situation imprimable pour la logistique ; plus de véhicules, cartes, quartiers, HSE ni alertes. Versions 1.x : voir l'historique git.
+const VERSION = 'v2.3.0';   // 2.3.0 : bip de la logistique à chaque signalement, logistique installable sur ordinateur ; 2.2.0 : date de sortie du site (prévue), décompte jusqu'à la sortie ; 2.1.0 : relance WhatsApp et correction des positions par la logistique ; 2.0.0 : application « Belinga seulement » : un seul bouton « Signaler ma position actuelle » (Site Belinga, Makokou, Ikei Boka Boka, Booué, Libreville, repos, congé), dates de rotation, repos calculé (7 ou 14 jours), tableau de situation imprimable pour la logistique ; plus de véhicules, cartes, quartiers, HSE ni alertes. Versions 1.x : voir l'historique git.
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',

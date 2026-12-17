@@ -14,6 +14,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Belinga Localisation — Logistique</title>
 <link rel="icon" href="icones/icone-192.png">
+<link rel="manifest" href="manifest-logistique.json">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="situation.js"></script>
@@ -93,13 +95,22 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .fenetre h3 { margin:0 0 8px; }
 .actions-modale { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; }
 .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:18px; z-index:60; background:#1F2937; color:#fff; padding:12px 16px; border-radius:10px; font-weight:600; max-width:92vw; }
-.toast.ok { background:#166534; } .toast.ko { background:var(--rouge); } .toast.att { background:#92400E; }
+.toast.ok { background:#166534; }
+/* Version 2.3 : bip + fil des signalements + installation */
+.btn.bip-off { opacity:.75; }
+.signalements { position:fixed; right:16px; bottom:16px; z-index:55; display:flex; flex-direction:column-reverse; gap:8px; max-width:min(380px, 92vw); }
+.signal { background:#fff; border:1px solid #BBF7D0; border-left-width:1px; box-shadow:0 8px 24px rgba(0,0,0,.16); border-radius:12px; padding:10px 14px; font-size:14px; animation:arrive .35s ease-out; }
+.signal b { color:var(--foret); }
+.signal .q { color:#6B7280; font-size:12px; margin-top:2px; }
+.signal.hl { border-color:#FDE68A; }
+@keyframes arrive { from { transform:translateY(20px); opacity:0; } to { transform:none; opacity:1; } }
+.btn-installer-cnx { margin-top:16px; width:100%; } .toast.ko { background:var(--rouge); } .toast.att { background:#92400E; }
 @media (max-width: 700px) {
   .barre h1 { font-size:16px; } .barre .droite span { display:none; }
   .grille2 { grid-template-columns:1fr; }
   .outils .info { margin-left:0; width:100%; }
 }
-@media print { .bandeau-relance, .barre, .outils, .toast, .voile, .sortir-plein, #v-chauffeurs { display:none !important; } body { background:#fff; } main { padding:0; max-width:none; } }
+@media print { .signalements, .bandeau-relance, .barre, .outils, .toast, .voile, .sortir-plein, #v-chauffeurs { display:none !important; } body { background:#fff; } main { padding:0; max-width:none; } }
 </style>
 </head>
 <body>
@@ -120,6 +131,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
       <button class="btn" id="l-btn" type="submit">Se connecter</button>
       <button class="btn lien" id="l-oubli" type="button">Mot de passe oublié ?</button>
     </form>
+    <button class="btn sec btn-installer-cnx installer" type="button" hidden>💻 Installer l'application sur cet ordinateur</button>
     <form id="f-oubli" novalidate hidden>
       <p class="doux">Saisissez votre e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
       <label class="champ" for="o-email">E-mail</label>
@@ -150,6 +162,8 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
     </nav>
     <div class="droite">
       <span id="utilisateur"></span>
+      <button class="btn" id="btn-bip" type="button" title="Bip à chaque signalement d'un chauffeur">🔔 Bip activé</button>
+      <button class="btn installer" type="button" hidden>💻 Installer</button>
       <button class="btn" id="btn-mdp" type="button">🔑 Mot de passe</button>
       <button class="btn" id="btn-deconnexion" type="button">Se déconnecter</button>
     </div>
@@ -197,6 +211,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
   </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="signalements" class="signalements" aria-live="polite"></div>
 
 <script>
 'use strict';
@@ -399,8 +414,10 @@ async function ouvrirApplication(user) {
   // Mise à jour automatique toutes les 5 minutes (le tableau suit aussi le changement de jour)
   clearInterval(etat.minuteur);
   etat.minuteur = setInterval(() => { if (!document.hidden) charger(); }, 5 * 60 * 1000);
+  demarrerEcoute();
 }
 $('#btn-deconnexion').addEventListener('click', async () => {
+  arreterEcoute();
   try { await sb.auth.signOut(); } catch { /* hors ligne */ }
   afficherConnexion('Vous êtes déconnecté.', 'ok');
 });
@@ -413,6 +430,130 @@ function afficherVue(v) {
   $('#v-chauffeurs').hidden = v !== 'chauffeurs';
 }
 document.querySelectorAll('.onglets button').forEach(b => b.addEventListener('click', () => afficherVue(b.dataset.vue)));
+
+/* ------------------------------------- Bip à chaque signalement (2.3) */
+const ECOUTE_MS = 20000;
+const bip = { actif: localStorage.getItem('loc-bip') !== 'non', ctx: null, curseur: null, vus: new Set(), minuteur: null, nonLus: 0, titre: document.title };
+/** Le navigateur n'autorise le son qu'après un geste de l'utilisateur : on prépare le son au premier clic. */
+function preparerSon() {
+  try {
+    if (!bip.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) bip.ctx = new AC(); }
+    if (bip.ctx && bip.ctx.state === 'suspended') bip.ctx.resume().catch(() => {});
+  } catch { /* pas de son */ }
+}
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, preparerSon, { capture: true }));
+/** Deux notes courtes (bip-bip) */
+function jouerBip() {
+  if (!bip.actif) return false;
+  preparerSon();
+  const ctx = bip.ctx; if (!ctx || ctx.state !== 'running') return false;
+  const t0 = ctx.currentTime;
+  [[0, 880], [0.22, 1175]].forEach(([d, f]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.5, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.18);
+    o.connect(g).connect(ctx.destination); o.start(t0 + d); o.stop(t0 + d + 0.2);
+  });
+  window.__bips = (window.__bips || 0) + 1;   // compteur pour les tests
+  return true;
+}
+function majBoutonBip() {
+  const b = $('#btn-bip');
+  b.textContent = bip.actif ? '🔔 Bip activé' : '🔕 Bip coupé';
+  b.classList.toggle('bip-off', !bip.actif);
+  b.setAttribute('aria-pressed', String(bip.actif));
+}
+$('#btn-bip').addEventListener('click', () => {
+  bip.actif = !bip.actif;
+  localStorage.setItem('loc-bip', bip.actif ? 'oui' : 'non');
+  majBoutonBip();
+  if (bip.actif) {
+    preparerSon(); setTimeout(jouerBip, 50);
+    toast('🔔 Bip activé : vous entendrez un bip à chaque signalement d\'un chauffeur.', 'ok');
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+  } else toast('🔕 Bip coupé. Les signalements restent affichés à l\'écran.');
+});
+majBoutonBip();
+
+function texteSignalement(x) {
+  const L = S.LIEUX[x.lieu] || { nom: x.lieu }, g = L.groupe;
+  let detail = '';
+  if (g === 'site') detail = `entré le ${S.fr(x.debut_site)}` + (x.fin_site ? `, sortie le ${S.fr(x.fin_site)}` : '');
+  else if (g === 'repos') detail = `arrivé le ${S.fr(x.arrivee)}`;
+  else if (g === 'conge') detail = `du ${S.fr(x.debut_conge)} au ${S.fr(x.fin_conge)}`;
+  return { titre: `${S.nomComplet(x)} a signalé : ${L.nom}`, detail };
+}
+function afficherSignalement(x) {
+  const t = texteSignalement(x), zone = $('#signalements');
+  const el = document.createElement('div');
+  el.className = 'signal' + (x.hors_ligne ? ' hl' : '');
+  const heure = new Date(x.horodatage).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Libreville', hour: '2-digit', minute: '2-digit' });
+  el.innerHTML = `📍 <b>${esc(S.nomComplet(x))}</b> a signalé : <b>${esc((S.LIEUX[x.lieu] || {}).nom || x.lieu)}</b>
+    <div class="q">${esc(t.detail)}${t.detail ? ' · ' : ''}à ${heure}${x.hors_ligne ? ' (envoyé hors ligne)' : ''}</div>`;
+  el.addEventListener('click', () => el.remove());
+  zone.appendChild(el);
+  while (zone.children.length > 4) zone.firstChild.remove();
+  setTimeout(() => el.remove(), 20000);
+}
+function notifierSysteme(liste) {
+  if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
+  try {
+    const t = liste.length === 1 ? texteSignalement(liste[0]) : { titre: `${liste.length} nouveaux signalements`, detail: liste.map(x => S.nomComplet(x)).join(', ') };
+    const n = new Notification('📍 ' + t.titre, { body: t.detail, icon: 'icones/icone-192.png', tag: 'loc-signalement' });
+    n.onclick = () => { window.focus(); n.close(); };
+  } catch { /* notifications indisponibles */ }
+}
+async function ecouter() {
+  if (bip.enCours) return;
+  bip.enCours = true;
+  try {
+    // 1 minute de recouvrement (signalements enregistrés juste au moment de l'appel) ; doublons écartés par leur id
+    const depuis = bip.curseur ? new Date(new Date(bip.curseur).getTime() - 60000).toISOString() : null;
+    const r = await rpc('loc_signalements_depuis', { p_depuis: depuis });
+    const nouveaux = (r.signalements || []).filter(x => !bip.vus.has(x.id));
+    nouveaux.forEach(x => bip.vus.add(x.id));
+    bip.curseur = r.maintenant;
+    if (nouveaux.length) {
+      nouveaux.forEach(afficherSignalement);
+      if (bip.actif && !jouerBip()) toast('🔔 Nouveau signalement : cliquez une fois dans la page pour autoriser le bip.', 'att', 6000);
+      notifierSysteme(nouveaux);
+      if (document.hidden) { bip.nonLus += nouveaux.length; document.title = `(${bip.nonLus}) ${bip.titre}`; }
+      charger();
+    }
+  } catch { /* réseau : on réessaiera au prochain tour */ }
+  finally { bip.enCours = false; }
+}
+function demarrerEcoute() {
+  clearInterval(bip.minuteur);
+  bip.curseur = null; bip.vus.clear();
+  ecouter();
+  bip.minuteur = setInterval(ecouter, ECOUTE_MS);
+}
+function arreterEcoute() { clearInterval(bip.minuteur); bip.minuteur = null; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { bip.nonLus = 0; document.title = bip.titre; if (bip.minuteur) ecouter(); } });
+
+/* ------------------------------ Installer l'application sur l'ordinateur (2.3) */
+let invitationInstall = null;
+const dejaInstallee = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone === true;
+function majBoutonsInstaller() { document.querySelectorAll('.installer').forEach(b => { b.hidden = dejaInstallee(); }); }
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitationInstall = e; majBoutonsInstaller(); });
+window.addEventListener('appinstalled', () => { invitationInstall = null; majBoutonsInstaller(); toast('✅ Application installée : elle est sur votre bureau et dans le menu Démarrer.', 'ok', 7000); });
+document.querySelectorAll('.installer').forEach(b => b.addEventListener('click', async () => {
+  if (invitationInstall) {
+    const inv = invitationInstall; invitationInstall = null;
+    try { await inv.prompt(); const r = await inv.userChoice; if (r && r.outcome === 'dismissed') invitationInstall = inv; } catch { /* déjà utilisée */ }
+    return;
+  }
+  const edge = /Edg\//.test(navigator.userAgent), chrome = /Chrome\//.test(navigator.userAgent) && !edge;
+  await modale('💻 Installer sur cet ordinateur', `
+    <p>L'application s'ouvrira dans sa propre fenêtre, avec une icône sur le bureau et dans le menu Démarrer.</p>
+    ${edge ? `<p><b>Microsoft Edge :</b> menu <b>⋯</b> (en haut à droite) → <b>Applications</b> → <b>Installer ce site en tant qu'application</b>.</p>`
+      : chrome ? `<p><b>Google Chrome :</b> cliquez sur l'icône <b>⊕ Installer</b> à droite de la barre d'adresse, ou menu <b>⋮</b> → <b>Caster, enregistrer et partager</b> → <b>Installer la page en tant qu'application</b>.</p>`
+      : `<p>Ouvrez cette page avec <b>Microsoft Edge</b> ou <b>Google Chrome</b>, puis utilisez le bouton « Installer ». Firefox et Safari sur ordinateur ne savent pas installer ce type d'application.</p>`}
+    <p class="doux">Si l'application est déjà installée, ouvrez-la depuis le bureau ou le menu Démarrer.</p>`);
+}));
+majBoutonsInstaller();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('service-worker.js').catch(() => {});
 
 /* ------------------------------------------------- Chargement */
 async function charger() {
