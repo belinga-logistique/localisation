@@ -169,7 +169,7 @@ select:focus, input:focus { outline: 3px solid #93C5FD; border-color: #2563EB; }
       <h3>Quelles données ?</h3>
       <ul>
         <li>Seulement quand <b>vous</b> touchez « Confirmer ma position » : le lieu choisi et les dates que vous indiquez (entrée sur site, arrivée à Libreville, congé).</li>
-        <li>Sur un site d'activité seulement (Site Belinga, Makokou, Ikei Boka Boka, Booué) : la <b>position GPS</b> du téléphone à ce moment-là, pour vérifier le site.</li>
+        <li>Sur un site d'activité (Site Belinga, Makokou, Ikei Boka Boka, Booué) et à Libreville : la <b>position GPS</b> du téléphone à ce moment-là, pour vérifier que vous êtes bien sur place. <b>Hors du lieu, la déclaration est refusée.</b> À Libreville, seule la distance est gardée. En repos ou en congé : pas de GPS.</li>
         <li>Libreville, repos, congé : <b>aucune position</b> n'est envoyée.</li>
         <li><b>Aucun suivi en continu</b>, aucune localisation en arrière-plan.</li>
       </ul>
@@ -689,6 +689,7 @@ function majCalcul() {
     bloc.className = 'calcul conge';
     bloc.innerHTML = `<b>Congé de ${s.total} jours</b> · reprise le <b>${S.fr(c.fin_conge)}</b>`;
   }
+  if (S.ZONES_GPS[c.lieu]) bloc.insertAdjacentHTML('beforeend', `<br><small>📍 Votre position GPS sera vérifiée : vous devez être à ${S.esc(S.LIEUX[c.lieu].nom)}.</small>`);
 }
 function ouvrirFormulaire() {
   const auj = aujourdhui(), m = maSituation(), g = m && S.LIEUX[m.lieu] ? S.LIEUX[m.lieu].groupe : null;
@@ -717,26 +718,38 @@ $('#d-depart').addEventListener('input', () => { etat.departManuel = !!$('#d-dep
   $(s).addEventListener('input', majCalcul); $(s).addEventListener('change', majCalcul);
 });
 
-/** Position GPS en silence (sites d'activité seulement). Jamais bloquant : sans GPS, la déclaration part quand même. */
-function positionGps() {
+/** Position GPS (v2.7) : obligatoire et contrôlée pour les sites et Libreville (S.controleGps), inutile en repos / congé. */
+function lireGps(options, attente) {
   return new Promise(resolve => {
     if (!navigator.geolocation) return resolve(null);
-    const fin = setTimeout(() => resolve(null), 16000);
+    const fin = setTimeout(() => resolve(null), attente);
     navigator.geolocation.getCurrentPosition(
       (p) => { clearTimeout(fin); resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude, precision_m: Math.round(p.coords.accuracy) }); },
-      () => { clearTimeout(fin); resolve(null); },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 120000 });
+      () => { clearTimeout(fin); resolve(null); }, options);
   });
+}
+/** Position FRAÎCHE (pas de position gardée en mémoire), GPS précis d'abord, puis réseau si le GPS ne répond pas. */
+async function positionGps() {
+  return (await lireGps({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }, 21000))
+      || (await lireGps({ enableHighAccuracy: false, timeout: 10000, maximumAge: 0 }, 11000));
 }
 
 $('#btn-confirmer').addEventListener('click', async () => {
   const c = lireFormulaire();
   if (!c || erreurFormulaire(c)) return;
   const btn = $('#btn-confirmer'); btn.disabled = true;
-  const groupe = S.LIEUX[c.lieu].groupe;
   try {
     let gps = null;
-    if (groupe === 'site') { btn.textContent = '📡 Un instant…'; gps = await positionGps(); }
+    if (S.ZONES_GPS[c.lieu]) {
+      btn.textContent = '📡 Vérification de votre position…';
+      gps = await positionGps();
+      const refus = S.controleGps(c.lieu, gps);
+      if (refus) {
+        const bloc = $('#calcul'); bloc.hidden = false; bloc.className = 'calcul erreur'; bloc.textContent = '📍 ' + refus;
+        bloc.scrollIntoView({ block: 'center' });
+        return;
+      }
+    }
     const d = { id: uuid(), cid: etat.profil.chauffeur.id, ...c, ...(gps || {}), horodatage: new Date().toISOString(), hors_ligne: !navigator.onLine };
     await DB.put('decl', d);
     retenirSituation({ ...c, horodatage: d.horodatage, gps: !!gps });

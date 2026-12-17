@@ -15,6 +15,35 @@
     conge:      { nom: 'En congé',       groupe: 'conge' },
   };
   const SITES = ['belinga', 'makokou', 'ikei', 'booue'];
+  /* Version 2.7 : lieux où le chauffeur doit ÊTRE sur place pour signaler sa position (mêmes valeurs que
+     loc_parametres 'v2_sites' et 'v2_precision_max_m' dans la base, qui fait foi). Repos et congé : pas de contrôle. */
+  const ZONES_GPS = {
+    belinga:    { lat: 1.09386,  lng: 13.19919, rayon_km: 25 },
+    makokou:    { lat: 0.56191,  lng: 12.8525,  rayon_km: 20 },
+    ikei:       { lat: 0.91817,  lng: 13.69665, rayon_km: 20 },
+    booue:      { lat: -0.10157, lng: 11.94815, rayon_km: 20 },
+    libreville: { lat: 0.3901,   lng: 9.4544,   rayon_km: 20 },
+  };
+  const PRECISION_MAX_M = 2000;
+  const distanceKm = (lat1, lon1, lat2, lon2) => {
+    const r = (x) => x * Math.PI / 180;
+    const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
+    return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(a)));
+  };
+  /** Contrôle GPS (v2.7) : null si la position est acceptée (ou lieu non contrôlé), sinon le message à afficher. */
+  function controleGps(lieu, gps) {
+    const z = ZONES_GPS[lieu];
+    if (!z) return null;
+    const nom = LIEUX[lieu].nom;
+    if (!gps || gps.latitude == null || gps.longitude == null)
+      return `Position GPS introuvable. Activez la localisation (GPS) du téléphone et autorisez-la pour Belinga Localisation, puis recommencez une fois à ${nom}.`;
+    if (gps.precision_m != null && gps.precision_m > PRECISION_MAX_M)
+      return `Position GPS trop imprécise (± ${Math.round(gps.precision_m)} m). Mettez-vous à découvert, attendez quelques secondes et recommencez.`;
+    const d = distanceKm(gps.latitude, gps.longitude, z.lat, z.lng);
+    if (d > z.rayon_km)
+      return `Vous êtes à ${Math.round(d)} km de ${nom}. Vous devez être sur place pour signaler « ${nom} ». Si vous n'y êtes pas, choisissez votre vraie position.`;
+    return null;
+  }
   const SEUIL_LONG = 21, REPOS_COURT = 7, REPOS_LONG = 14, SEUIL_MAJORE = 14;
 
   const jour = (s) => { const [a, m, j] = String(s).slice(0, 10).split('-').map(Number); return Date.UTC(a, m - 1, j); };
@@ -212,7 +241,7 @@
     return `<div class="sit">${out.join('\n')}</div>`;
   }
 
-  const api = { LIEUX, SITES, SEUIL_LONG, SEUIL_MAJORE, REPOS_COURT, REPOS_LONG, situation, reposDu, joursEntre, ajouter, fr, esc, tableau, nomComplet, gabon, CSS };
+  const api = { LIEUX, SITES, ZONES_GPS, PRECISION_MAX_M, distanceKm, controleGps, SEUIL_LONG, SEUIL_MAJORE, REPOS_COURT, REPOS_LONG, situation, reposDu, joursEntre, ajouter, fr, esc, tableau, nomComplet, gabon, CSS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.LocSituation = api;
 })(typeof window !== 'undefined' ? window : globalThis);
