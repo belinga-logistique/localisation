@@ -65,6 +65,9 @@ h2 { font-size: 22px; margin: 6px 0 14px; }
 .carte-installer .btn { margin-top: 8px; padding: 11px; font-size: 15px; }
 .etapes-install { padding-left: 20px; margin: 8px 0; } .etapes-install li { margin: 6px 0; }
 .btn:disabled { opacity: .6; cursor: default; }
+.corriger { display: block; width: 100%; margin-top: 12px; border: 2px solid var(--violet, #6D28D9); border-radius: 14px; padding: 14px; font-size: 17px; font-weight: 700;
+  color: var(--violet, #6D28D9); background: transparent; cursor: pointer; font-family: inherit; }
+.bandeau-correction { background: #EDE9FE; color: #4C1D95; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 15px; }
 .lien { display: block; width: 100%; margin-top: 10px; background: none; border: 0; color: var(--doux); font-size: 16px; padding: 12px; text-decoration: underline; cursor: pointer; font-family: inherit; }
 label { display: block; font-weight: 700; margin: 14px 0 6px; }
 input, select { width: 100%; font-size: 18px; padding: 14px 12px; border: 2px solid var(--bord); border-radius: 12px; background: #fff; color: var(--texte); font-family: inherit; }
@@ -195,6 +198,7 @@ select:focus, input:focus { outline: 3px solid #93C5FD; border-color: #2563EB; }
     <div id="info-alarme" class="info-alarme" role="status" hidden></div>
     <div class="carte" id="ma-situation"></div>
     <button class="gros" id="btn-signaler" type="button">📍 SIGNALER MA POSITION ACTUELLE</button>
+    <button class="corriger" id="btn-corriger" type="button" hidden>✏️ Corriger une erreur (dates ou position)</button>
     <div id="attente-envoi" class="attente-envoi" hidden></div>
     <div class="carte" id="carte-notif" style="margin-top:16px" hidden>
       <b>🔔 Activez les alarmes</b>
@@ -212,7 +216,8 @@ select:focus, input:focus { outline: 3px solid #93C5FD; border-color: #2563EB; }
   <!-- FORMULAIRE -->
   <section id="e-formulaire" class="ecran" hidden>
     <div class="carte">
-      <label for="lieu">Où êtes-vous maintenant ?</label>
+      <div class="bandeau-correction" id="bandeau-correction" hidden></div>
+      <label for="lieu" id="lieu-question">Où êtes-vous maintenant ?</label>
       <select id="lieu">
         <option value="">— Choisissez votre position —</option>
         <optgroup label="En activité (sur site)">
@@ -326,7 +331,7 @@ const CFG = window.LOC_CONFIG;
 const S = window.LocSituation;
 const GABON_MS = 3600 * 1000;      // heure du Gabon = UTC+1 toute l'année
 
-const etat = { jeton: null, profil: null, enLigne: navigator.onLine, ecran: null, envoiEnCours: false };
+const etat = { jeton: null, profil: null, enLigne: navigator.onLine, ecran: null, envoiEnCours: false, correction: null };
 
 /* ---------------------------------------------------------------- Outils */
 const $ = (s) => document.querySelector(s);
@@ -590,7 +595,7 @@ function texteSituation(c) {
     <div class="detail">Touchez le bouton vert pour indiquer où vous êtes.</div>`;
   const auj = aujourdhui(), s = S.situation(c, auj), L = S.LIEUX[c.lieu];
   const quand = (c.horodatage ? `<div class="aide">Signalée le ${S.fr(aujourdhui(new Date(c.horodatage).getTime()))} à ${heureGabon(c.horodatage)}</div>` : '')
-    + (c.corrige_le ? `<div class="aide" style="color:var(--violet);font-weight:700">✏️ ${c.saisie_logistique ? 'Saisie' : 'Corrigée'} par la logistique le ${S.fr(aujourdhui(new Date(c.corrige_le).getTime()))}</div>` : '');
+    + (c.corrige_le ? `<div class="aide" style="color:var(--violet);font-weight:700">✏️ ${c.corrige_chauffeur ? 'Corrigée par vous' : c.saisie_logistique ? 'Saisie par la logistique' : 'Corrigée par la logistique'} le ${S.fr(aujourdhui(new Date(c.corrige_le).getTime()))}</div>` : '');
   if (s.groupe === 'site' && s.sortie) {
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)}</div>
       <div class="detail">Du ${S.fr(c.debut_site)} au ${S.fr(s.sortie)} · <b>${s.jours} jour${s.jours > 1 ? 's' : ''}</b> sur ${s.duree}</div>
@@ -623,6 +628,16 @@ function rendreAccueil() {
   $('#ma-situation').innerHTML = texteSituation(maSituation());
   majCarteNotif();
   majAttente();
+  majBoutonCorriger();
+}
+/** v2.8 : la dernière déclaration (envoyée, 7 jours au plus) peut être corrigée par le chauffeur. */
+function declarationCorrigeable() {
+  const m = maSituation();
+  return m && m.id && m.horodatage && S.LIEUX[m.lieu] && Date.now() - new Date(m.horodatage).getTime() < 7 * 864e5 ? m : null;
+}
+async function majBoutonCorriger() {
+  const enAttente = etat.profil ? (await DB.tout('decl')).some(d => d.cid === etat.profil.chauffeur.id) : false;
+  $('#btn-corriger').hidden = !declarationCorrigeable() || enAttente;
 }
 
 /* ------------------------------------------------------ Formulaire */
@@ -689,10 +704,36 @@ function majCalcul() {
     bloc.className = 'calcul conge';
     bloc.innerHTML = `<b>Congé de ${s.total} jours</b> · reprise le <b>${S.fr(c.fin_conge)}</b>`;
   }
-  if (S.ZONES_GPS[c.lieu]) bloc.insertAdjacentHTML('beforeend', `<br><small>📍 Votre position GPS sera vérifiée : vous devez être à ${S.esc(S.LIEUX[c.lieu].nom)}.</small>`);
+  if (etat.correction && etat.correction.lieu === c.lieu) bloc.insertAdjacentHTML('beforeend', '<br><small>✏️ Même position : seules les dates sont corrigées.</small>');
+  else if (S.ZONES_GPS[c.lieu]) bloc.insertAdjacentHTML('beforeend', `<br><small>📍 Votre position GPS sera vérifiée : vous devez être à ${S.esc(S.LIEUX[c.lieu].nom)}.</small>`);
+}
+function modeFormulaire(correction) {
+  etat.correction = correction;
+  $('#bandeau-correction').hidden = !correction;
+  if (correction) $('#bandeau-correction').innerHTML = `✏️ <b>Correction</b> de votre déclaration du ${esc(S.fr(aujourdhui(new Date(correction.horodatage).getTime())))} à ${esc(heureGabon(correction.horodatage))}. Corrigez la position ou les dates puis enregistrez. La logistique verra la correction.`;
+  $('#lieu-question').textContent = correction ? 'Position (corrigez si elle est fausse)' : 'Où êtes-vous maintenant ?';
+  $('#btn-confirmer').textContent = correction ? '✅ ENREGISTRER LA CORRECTION' : '✅ CONFIRMER MA POSITION';
+}
+/** v2.8 : formulaire pré-rempli avec la dernière déclaration, à corriger. */
+function ouvrirCorrection() {
+  const m = declarationCorrigeable();
+  if (!m) return;
+  const auj = aujourdhui();
+  modeFormulaire(m);
+  $('#lieu').value = m.lieu;
+  $('#d-site').value = m.debut_site || ''; $('#d-sortie').value = m.fin_site || '';
+  $('#d-site2').value = m.debut_site || ''; $('#d-arrivee').value = m.arrivee || '';
+  etat.departManuel = !!m.depart_site; $('#d-depart').value = m.depart_site || '';
+  $('#d-conge1').value = m.debut_conge || ''; $('#d-conge2').value = m.fin_conge || '';
+  ['#d-site', '#d-site2', '#d-arrivee'].forEach(s => { $(s).max = auj; });
+  $('#d-sortie').min = auj;
+  majCalcul();
+  afficher('formulaire');
+  $('#lieu').focus();
 }
 function ouvrirFormulaire() {
   const auj = aujourdhui(), m = maSituation(), g = m && S.LIEUX[m.lieu] ? S.LIEUX[m.lieu].groupe : null;
+  modeFormulaire(null);
   $('#lieu').value = '';
   // Dates proposées : même rotation tant que le chauffeur reste sur site
   $('#d-site').value = g === 'site' && m.debut_site ? m.debut_site : auj;
@@ -711,6 +752,7 @@ function ouvrirFormulaire() {
   $('#lieu').focus();
 }
 $('#btn-signaler').addEventListener('click', ouvrirFormulaire);
+$('#btn-corriger').addEventListener('click', ouvrirCorrection);
 $('#btn-annuler').addEventListener('click', () => afficher('accueil'));
 $('#btn-retour').addEventListener('click', () => afficher('accueil'));
 $('#d-depart').addEventListener('input', () => { etat.departManuel = !!$('#d-depart').value; });
@@ -738,9 +780,11 @@ $('#btn-confirmer').addEventListener('click', async () => {
   const c = lireFormulaire();
   if (!c || erreurFormulaire(c)) return;
   const btn = $('#btn-confirmer'); btn.disabled = true;
+  const orig = etat.correction;
   try {
     let gps = null;
-    if (S.ZONES_GPS[c.lieu]) {
+    // Correction sans changer de lieu : la position déjà vérifiée est gardée (pas de GPS)
+    if (S.ZONES_GPS[c.lieu] && !(orig && orig.lieu === c.lieu)) {
       btn.textContent = '📡 Vérification de votre position…';
       gps = await positionGps();
       const refus = S.controleGps(c.lieu, gps);
@@ -750,11 +794,17 @@ $('#btn-confirmer').addEventListener('click', async () => {
         return;
       }
     }
-    const d = { id: uuid(), cid: etat.profil.chauffeur.id, ...c, ...(gps || {}), horodatage: new Date().toISOString(), hors_ligne: !navigator.onLine };
+    const d = { id: uuid(), cid: etat.profil.chauffeur.id, ...c, ...(gps || {}), horodatage: new Date().toISOString(), hors_ligne: !navigator.onLine,
+                ...(orig ? { corrige: orig.id } : {}) };
     await DB.put('decl', d);
-    retenirSituation({ ...c, horodatage: d.horodatage, gps: !!gps });
-    lsDel('loc.alarmeMasquee');
-    $('#ok-lieu').textContent = 'Position enregistrée : ' + S.LIEUX[c.lieu].nom;
+    if (orig) {
+      const vide = { debut_site: null, fin_site: null, arrivee: null, depart_site: null, debut_conge: null, fin_conge: null };
+      lsSet('loc.v2.situation', { cid: etat.profil.chauffeur.id, d: { ...orig, ...vide, ...c, corrige_le: d.horodatage, corrige_chauffeur: true, saisie_logistique: false } });
+    } else {
+      retenirSituation({ ...c, horodatage: d.horodatage, gps: !!gps });
+      lsDel('loc.alarmeMasquee');
+    }
+    $('#ok-lieu').textContent = (orig ? 'Correction enregistrée : ' : 'Position enregistrée : ') + S.LIEUX[c.lieu].nom;
     $('#ok-detail').textContent = `Le ${S.fr(aujourdhui())} à ${heureGabon(d.horodatage)} (heure du Gabon)`;
     const okEnvoi = $('#ok-envoi'); okEnvoi.hidden = false; okEnvoi.className = 'message attente'; okEnvoi.textContent = '⏳ Envoi en cours…';
     afficher('confirme');
@@ -762,13 +812,13 @@ $('#btn-confirmer').addEventListener('click', async () => {
     if (!(await DB.get('decl', d.id)) && !r.rejetIds.includes(d.id)) { okEnvoi.className = 'message succes'; okEnvoi.textContent = '✓ Envoyé à la logistique.'; }
     else if (r.rejet) { okEnvoi.className = 'message erreur'; okEnvoi.textContent = '⚠️ Refusé : ' + r.rejet; }
     else { okEnvoi.className = 'message attente'; okEnvoi.textContent = '📶 Pas de réseau : enregistré sur le téléphone. Envoi automatique dès que le réseau revient.'; demanderEnvoiArrierePlan(); }
-  } finally { btn.textContent = '✅ CONFIRMER MA POSITION'; btn.disabled = false; }
+  } finally { btn.textContent = etat.correction ? '✅ ENREGISTRER LA CORRECTION' : '✅ CONFIRMER MA POSITION'; btn.disabled = false; }
 });
 
 /* ------------------------------------------------- Envoi de la file */
 const versServeur = (d) => ({ id: d.id, lieu: d.lieu, debut_site: d.debut_site || null, fin_site: d.fin_site || null, arrivee: d.arrivee || null, depart_site: d.depart_site || null,
   debut_conge: d.debut_conge || null, fin_conge: d.fin_conge || null, latitude: d.latitude ?? null, longitude: d.longitude ?? null,
-  precision_m: d.precision_m ?? null, horodatage: d.horodatage, hors_ligne: !!d.hors_ligne });
+  precision_m: d.precision_m ?? null, horodatage: d.horodatage, hors_ligne: !!d.hors_ligne, corrige: d.corrige || null });
 async function envoyerFile() {
   const res = { envoyes: 0, rejet: null, rejetIds: [] };
   if (!etat.jeton || !etat.profil || etat.envoiEnCours) return res;
