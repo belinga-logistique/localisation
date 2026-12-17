@@ -657,10 +657,20 @@ function motifRelance(c) {
   if (!c.push) return 'alarmes';
   return null;
 }
+/** Ligne « identifiants » ajoutée à chaque relance : numéro + PIN provisoire s'il est connu (v2.6). */
+function lignePin(c) {
+  const tel = String(c.telephone || '').replace(/\D/g, '');
+  if (c.pin_a_changer && c.pin_provisoire) return `Pour vous connecter : numéro ${tel} · PIN ${c.pin_provisoire}.`;
+  if (c.pin_a_changer) return `Pour vous connecter : numéro ${tel} et le PIN provisoire remis par la logistique. PIN oublié ? Appelez la logistique.`;
+  return `Pour vous connecter : numéro ${tel} et votre PIN personnel (celui que vous avez choisi). PIN oublié ? Appelez la logistique.`;
+}
 function messageRelance(c, motif) {
+  return messageRelanceSansPin(c, motif).replace(/ Merci !$/, '') + `\n\n🔑 ${lignePin(c)}\n\nMerci !`;
+}
+function messageRelanceSansPin(c, motif) {
   const p = c.prenom || c.nom, x = aPlat(c), debut = `Bonjour ${p}, ici la logistique Belinga.`;
   const signaler = `Merci d'ouvrir l'application Belinga Localisation et de toucher « 📍 Signaler ma position actuelle » : ${URL_APPLI}`;
-  if (motif === 'jamais') return `${debut} Vous n'avez pas encore signalé votre position dans la nouvelle version de l'application. ${signaler} (votre numéro et votre PIN ne changent pas). Merci !`;
+  if (motif === 'jamais') return `${debut} Vous n'avez pas encore signalé votre position dans la nouvelle version de l'application. ${signaler} Merci !`;
   if (motif === 'site') return `${debut} Vous n'avez pas encore signalé votre position aujourd'hui. ${signaler} Merci !`;
   if (motif === 'sortie') return `${debut} Votre sortie du site était prévue le ${S.fr(x.fin_site)}. Merci de signaler votre nouvelle position (ou votre nouvelle date de sortie) dans Belinga Localisation : ${URL_APPLI} Merci !`;
   if (motif === 'reprise') {
