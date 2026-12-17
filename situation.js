@@ -45,12 +45,12 @@
       const repos = travailles == null ? null : reposDu(travailles);
       const reprise = repos == null ? null : ajouter(c.arrivee, repos);
       const reste = reprise ? joursEntre(aujourdhui, reprise) : null;
-      return { groupe: 'repos', travailles, repos, reprise, reste,
+      return { groupe: 'repos', travailles, repos, reprise, reste, disponible: reste != null && reste <= 0,
                part: repos ? Math.min(1, Math.max(0, (repos - reste) / repos)) : 0 };
     }
     const total = c.debut_conge && c.fin_conge ? Math.max(1, joursEntre(c.debut_conge, c.fin_conge)) : null;
     const reste = c.fin_conge ? joursEntre(aujourdhui, c.fin_conge) : null;
-    return { groupe: 'conge', total, reste, reprise: c.fin_conge || null,
+    return { groupe: 'conge', total, reste, reprise: c.fin_conge || null, disponible: reste != null && reste <= 0,
              part: total ? Math.min(1, Math.max(0, (total - reste) / total)) : 0 };
   }
 
@@ -64,12 +64,13 @@
   .sit .couv h2 { color:#fff; font-size:40px; }
   .sit .sous { font-size:16px; color:var(--doux); margin:6px 0 20px; }
   .sit .couv .sous { color:#BBF7D0; font-size:18px; }
-  .sit .chiffres { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+  .sit .chiffres { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; }
   .sit .chiffre { border-radius:12px; padding:14px 18px; }
   .sit .chiffre b { display:block; font-size:50px; line-height:1.05; }
   .sit .chiffre span { font-size:15px; }
   .sit .c-site { background:#DCFCE7; color:#14532D; } .sit .c-repos { background:#FEF3C7; color:#7C2D12; }
-  .sit .c-conge { background:#EDE9FE; color:#4C1D95; } .sit .c-inconnu { background:#FEE2E2; color:#7F1D1D; }
+  .sit .c-conge { background:#EDE9FE; color:#4C1D95; } .sit .c-dispo { background:#CCFBF1; color:#134E4A; outline:3px solid #5EEAD4; }
+  .sit .dispo-txt { color:#0F766E; font-weight:700; } .sit .h-dispo { color:#0F766E; } .sit .c-inconnu { background:#FEE2E2; color:#7F1D1D; }
   .sit .graphe { display:flex; align-items:flex-end; gap:14px; height:170px; margin-top:24px; }
   .sit .graphe div { flex:1; text-align:center; font-size:14px; color:#DCFCE7; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
   .sit .graphe i { display:block; background:#86EFAC; border-radius:6px 6px 0 0; margin:4px 18% 6px; min-height:3px; }
@@ -129,7 +130,9 @@
     const quand = `${fr(auj)}${donnees.heure ? ' à ' + donnees.heure : ''}`;
     const pied = (n) => `<div class="pied"><span>Belinga Localisation · situation au ${esc(quand)} (heure du Gabon)</span><span>${n}</span></div>`;
     const liste = (donnees.chauffeurs || []).map(c => ({ c, s: situation(c, auj) }));
-    const nb = (g) => liste.filter(x => x.s.groupe === g).length;
+    // Disponibles pour le travail : repos ou congé terminé (aujourd'hui ou avant), pas encore revenus sur site
+    const nb = (g) => liste.filter(x => x.s.groupe === g && !x.s.disponible).length;
+    const nbDispo = liste.filter(x => x.s.disponible).length;
     const parLieu = (k) => liste.filter(x => x.c.lieu === k);
     let page = 1;
     const out = [];
@@ -142,15 +145,16 @@
         <div class="chiffre c-site"><b>${nb('site')}</b><span>En activité sur site</span></div>
         <div class="chiffre c-repos"><b>${nb('repos')}</b><span>En repos / Libreville</span></div>
         <div class="chiffre c-conge"><b>${nb('conge')}</b><span>En congé</span></div>
+        <div class="chiffre c-dispo"><b>${nbDispo}</b><span>Disponibles pour le travail</span></div>
         <div class="chiffre c-inconnu"><b>${nb('inconnu')}</b><span>Sans pointage</span></div>
       </div>
       <div class="graphe">${cles.map(k => { const n = parLieu(k).length;
         return `<div><em>${n}</em><i style="height:${Math.round(n / max * 100)}%"></i>${esc(LIEUX[k].nom)}</div>`; }).join('')}</div>
       <div class="total">Total : ${pluriel(liste.length, 'chauffeur')}</div>${pied(1)}</section>`);
 
-    function diapo(titre, sous, entetes, lignes) {
+    function diapo(titre, sous, entetes, lignes, classe = '') {
       page++;
-      out.push(`<section class="diapo"><h2>${esc(titre)}</h2><div class="sous">${sous}</div>` +
+      out.push(`<section class="diapo${classe ? ' ' + classe : ''}"><h2>${esc(titre)}</h2><div class="sous">${sous}</div>` +
         (lignes.length ? `<div class="defile"><table><thead><tr>${entetes.map(e => `<th>${e}</th>`).join('')}</tr></thead><tbody>${lignes.join('')}</tbody></table></div>`
                        : '<div class="vide">Aucun chauffeur.</div>') + pied(page) + '</section>');
     }
@@ -171,15 +175,23 @@
           <td>${x.s.repos == null ? '—' : x.s.repos + ' jours'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`));
     });
 
-    const repos = liste.filter(x => x.s.groupe === 'repos').sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
-    diapo('Repos et Libreville', `${pluriel(repos.length, 'chauffeur')} · repos de 7 jours (moins de 3 semaines sur site) ou 14 jours (3 semaines et plus)`,
+    const dispo = liste.filter(x => x.s.disponible).sort((a, b) => a.s.reste - b.s.reste || nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
+    diapo('✅ Disponibles pour le travail', `${pluriel(dispo.length, 'chauffeur')} ${dispo.length > 1 ? 'ont' : 'a'} fini ${dispo.length > 1 ? 'leur' : 'son'} repos ou ${dispo.length > 1 ? 'leur' : 'son'} congé · à affecter sur site`,
+      ['Nom et prénom', 'Matr.', 'Téléphone', 'Revient de', 'Fin prévue le', 'Disponible depuis', 'Signalé'],
+      dispo.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
+        <td>${x.s.groupe === 'conge' ? 'Congé' : `Repos de ${x.s.repos} jours`}</td><td>${fr(x.s.reprise)}</td>
+        <td class="dispo-txt">${x.s.reste === 0 ? "aujourd'hui" : `${-x.s.reste} jour${x.s.reste < -1 ? 's' : ''}`}</td>
+        <td class="signale">${signale(x.c, auj)}</td></tr>`), 'dispo');
+
+    const repos = liste.filter(x => x.s.groupe === 'repos' && !x.s.disponible).sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
+    diapo('Repos et Libreville', `${pluriel(repos.length, 'chauffeur')} en repos · repos de 7 jours (moins de 3 semaines sur site) ou 14 jours (3 semaines et plus)`,
       ['Nom et prénom', 'Lieu', 'Arrivé le', 'Jours sur site', 'Repos', 'Décompte du repos', 'Reprise'],
       repos.map(x => { const r = x.s.reste != null && x.s.reste < 0;
         return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(LIEUX[x.c.lieu].nom)}</td><td>${fr(x.c.arrivee)}</td>
           <td>${x.s.travailles ?? '—'}</td><td>${x.s.repos == null ? '—' : x.s.repos + ' j'}</td><td>${barre(x.s.part, r ? 'retard' : 'repos')}</td>
           <td class="${r ? 'retard-txt' : ''}">${x.s.reprise ? `${frCourt(x.s.reprise)} · ${x.s.reste > 0 ? 'J-' + x.s.reste : x.s.reste === 0 ? "aujourd'hui" : 'dépassée'}` : '—'}</td></tr>`; }));
 
-    const conges = liste.filter(x => x.s.groupe === 'conge').sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
+    const conges = liste.filter(x => x.s.groupe === 'conge' && !x.s.disponible).sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
     diapo('Congés', `${pluriel(conges.length, 'chauffeur')} en congé`,
       ['Nom et prénom', 'Matr.', 'Du', 'Au', 'Décompte du congé', 'Reste'],
       conges.map(x => { const r = x.s.reste != null && x.s.reste < 0;

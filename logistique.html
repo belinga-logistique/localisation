@@ -187,6 +187,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
         <select id="ch-filtre" aria-label="Filtrer les chauffeurs" style="width:auto">
           <option value="tous">Tous les chauffeurs</option>
           <option value="relancer">📲 À relancer</option>
+          <option value="disponibles">✅ Disponibles pour le travail</option>
           <option value="alarmes">🔕 Alarmes non activées</option>
         </select>
         <button class="btn" id="btn-ajout" type="button">➕ Ajouter un chauffeur</button>
@@ -593,15 +594,24 @@ function compteurs() {
     aujourdhui: actifs.filter(c => c.decl && c.decl.horodatage && S.gabon(c.decl.horodatage).jour === d.aujourdhui).length,
     alarmes: actifs.filter(c => c.push).length,
     relancer: actifs.filter(c => ['jamais', 'sortie', 'site', 'reprise'].includes(motifRelance(c))).length,
+    disponibles: actifs.filter(estDisponible).length,
   };
+}
+/** Repos ou congé terminé (aujourd'hui ou avant) : disponible pour le travail */
+function estDisponible(c) {
+  if (!c.actif || c.est_demo || !c.decl) return false;
+  return !!S.situation(aPlat(c), etat.donnees.aujourdhui).disponible;
 }
 function rendreBandeau() {
   const k = compteurs(), b = $('#bandeau-relance');
   b.hidden = false;
   b.innerHTML = `<span class="compte">✅ ${k.aujourdhui} / ${k.actifs} ${k.aujourdhui > 1 ? 'ont' : 'a'} signalé aujourd'hui</span><span class="doux">·</span>
     <span class="compte">🔔 ${k.alarmes} alarmes activées</span><span class="doux">·</span>
+    <span class="compte" style="color:#0F766E">✅ ${k.disponibles} disponible${k.disponibles > 1 ? 's' : ''} pour le travail</span>
+    ${k.disponibles ? '<button class="btn sec petit" type="button" id="btn-voir-dispo">Voir les disponibles</button>' : ''}<span class="doux">·</span>
     <span class="compte" style="color:${k.relancer ? 'var(--rouge)' : 'var(--vert)'}">📲 ${k.relancer} à relancer</span>
     ${k.relancer ? '<button class="btn wa petit" type="button" id="btn-voir-relancer">Voir la liste à relancer</button>' : ''}`;
+  $('#btn-voir-dispo')?.addEventListener('click', () => { $('#ch-filtre').value = 'disponibles'; afficherVue('chauffeurs'); rendreChauffeurs(); });
   $('#btn-voir-relancer')?.addEventListener('click', () => { $('#ch-filtre').value = 'relancer'; afficherVue('chauffeurs'); rendreChauffeurs(); });
 }
 
@@ -687,9 +697,10 @@ function rendreChauffeurs() {
   const filtre = $('#ch-filtre').value;
   const liste = d.chauffeurs.filter(c => !c.est_demo)
     .filter(c => !q || normaliser(`${c.nom} ${c.prenom || ''} ${c.matricule} ${c.telephone}`).includes(q))
-    .filter(c => filtre === 'tous' || (filtre === 'relancer' ? ['jamais', 'sortie', 'site', 'reprise'].includes(motifRelance(c)) : c.actif && !c.push));
+    .filter(c => filtre === 'tous' || (filtre === 'relancer' ? ['jamais', 'sortie', 'site', 'reprise'].includes(motifRelance(c))
+      : filtre === 'disponibles' ? estDisponible(c) : c.actif && !c.push));
   const k = compteurs();
-  $('#info-chauffeurs').textContent = `${k.actifs} chauffeurs actifs · ${k.aujourdhui} ${k.aujourdhui > 1 ? 'ont' : 'a'} signalé aujourd'hui · ${k.alarmes} alarmes activées · ${k.relancer} à relancer`;
+  $('#info-chauffeurs').textContent = `${k.actifs} chauffeurs actifs · ${k.aujourdhui} ${k.aujourdhui > 1 ? 'ont' : 'a'} signalé aujourd'hui · ${k.alarmes} alarmes activées · ${k.relancer} à relancer · ${k.disponibles} disponible${k.disponibles > 1 ? 's' : ''}`;
   const relanceHtml = (c) => {
     const m = motifRelance(c);
     if (!m) return '';
@@ -708,7 +719,7 @@ function rendreChauffeurs() {
         <button class="btn sec petit" type="button" data-action="modifier" data-id="${esc(c.id)}">Modifier</button>
         <button class="btn sec petit" type="button" data-action="pin" data-id="${esc(c.id)}">PIN</button>
         ${c.bloque ? `<button class="btn sec petit" type="button" data-action="debloquer" data-id="${esc(c.id)}">Débloquer</button>` : ''}
-      </td></tr>`).join('') || `<tr><td colspan="7" class="vide">${filtre === 'relancer' ? 'Personne à relancer 👍' : 'Aucun chauffeur.'}</td></tr>`;
+      </td></tr>`).join('') || `<tr><td colspan="7" class="vide">${filtre === 'relancer' ? 'Personne à relancer 👍' : filtre === 'disponibles' ? 'Aucun chauffeur disponible pour le moment.' : 'Aucun chauffeur.'}</td></tr>`;
 }
 $('#ch-recherche').addEventListener('input', rendreChauffeurs);
 $('#ch-filtre').addEventListener('change', rendreChauffeurs);
