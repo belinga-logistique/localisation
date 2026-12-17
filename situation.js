@@ -89,26 +89,26 @@
 
   /* ---------- Tableau web (style diapositives) ---------- */
   const CSS = `
-  .sit { --foret:#14532D; --vert:#15803D; --terre:#B45309; --violet:#6D28D9; --rouge:#B91C1C; --doux:#6B7280; --ligne:#E5E7EB;
+  .sit { --foret:#00593A; --vert:#007A4D; --terre:#B38F00; --terre-t:#6B5700; --violet:#2F64AE; --rouge:#B91C1C; --doux:#6B7280; --ligne:#E5E7EB;
          font-family: Calibri, "Segoe UI", system-ui, sans-serif; color:#1F2937; }
   .sit .diapo { background:#fff; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,.08); padding:32px 40px 22px; margin:0 auto 22px; max-width:1180px; }
-  .sit .couv { background:var(--foret); color:#fff; }
+  .sit .couv { background:linear-gradient(90deg, #009E60 0 33.34%, #FCD116 33.34% 66.67%, #3A75C4 66.67% 100%) bottom / 100% 8px no-repeat, var(--foret); color:#fff; }
   .sit h2 { font-size:34px; margin:0; color:var(--foret); font-weight:800; }
   .sit .couv h2 { color:#fff; font-size:40px; }
   .sit .sous { font-size:16px; color:var(--doux); margin:6px 0 20px; }
-  .sit .couv .sous { color:#BBF7D0; font-size:18px; }
+  .sit .couv .sous { color:#CDEBDC; font-size:18px; }
   .sit .chiffres { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; }
   .sit .chiffre { border-radius:12px; padding:14px 18px; }
   .sit .chiffre b { display:block; font-size:50px; line-height:1.05; }
   .sit .chiffre span { font-size:15px; }
-  .sit .c-site { background:#DCFCE7; color:#14532D; } .sit .c-repos { background:#FEF3C7; color:#7C2D12; }
-  .sit .c-conge { background:#EDE9FE; color:#4C1D95; } .sit .c-dispo { background:#CCFBF1; color:#134E4A; outline:3px solid #5EEAD4; }
+  .sit .c-site { background:#D9F2E6; color:#00593A; } .sit .c-repos { background:#FFF4BF; color:#5C4A00; }
+  .sit .c-conge { background:#E6EEF9; color:#1E3F73; } .sit .c-dispo { background:#CCFBF1; color:#134E4A; outline:3px solid #5EEAD4; }
   .sit .dispo-txt { color:#0F766E; font-weight:700; } .sit .h-dispo { color:#0F766E; } .sit .c-inconnu { background:#FEE2E2; color:#7F1D1D; }
   .sit .graphe { display:flex; align-items:flex-end; gap:14px; height:170px; margin-top:24px; }
-  .sit .graphe div { flex:1; text-align:center; font-size:14px; color:#DCFCE7; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
-  .sit .graphe i { display:block; background:#86EFAC; border-radius:6px 6px 0 0; margin:4px 18% 6px; min-height:3px; }
+  .sit .graphe div { flex:1; text-align:center; font-size:14px; color:#E3F5EC; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
+  .sit .graphe i { display:block; background:#FCD116; border-radius:6px 6px 0 0; margin:4px 18% 6px; min-height:3px; }
   .sit .graphe em { font-style:normal; color:#fff; font-weight:700; }
-  .sit .total { text-align:right; color:#BBF7D0; font-size:13px; margin-top:8px; }
+  .sit .total { text-align:right; color:#CDEBDC; font-size:13px; margin-top:8px; }
   .sit table { width:100%; border-collapse:collapse; font-size:15px; }
   .sit th { text-align:left; font-size:12.5px; color:var(--doux); font-weight:700; padding:6px 8px; border-bottom:1px solid var(--ligne); }
   .sit td { padding:9px 8px; } .sit tbody tr:nth-child(even) td { background:#F9FAFB; }
@@ -117,10 +117,10 @@
   .sit .piste i { display:block; height:100%; border-radius:7px; background:var(--vert); }
   .sit .piste.long i, .sit .piste.repos i { background:var(--terre); } .sit .piste.conge i { background:var(--violet); }
   .sit .piste.retard i { background:var(--rouge); } .sit .retard-txt { color:var(--rouge); font-weight:700; }
-  .sit .ok-txt { color:var(--vert); font-weight:700; } .sit .att-txt { color:var(--terre); font-weight:700; }
+  .sit .ok-txt { color:var(--vert); font-weight:700; } .sit .att-txt { color:var(--terre-t); font-weight:700; }
   .sit td.signale { font-size:13px; white-space:nowrap; line-height:1.35; } .sit .gps { font-weight:600; font-size:12px; }
   .sit .pied { font-size:12px; color:var(--doux); margin-top:12px; display:flex; justify-content:space-between; }
-  .sit .couv .pied { color:#BBF7D0; }
+  .sit .couv .pied { color:#CDEBDC; }
   .sit .vide { color:var(--doux); font-style:italic; padding:10px 0; }
   @media (max-width: 760px) {
     .sit .diapo { padding:18px 14px; } .sit h2 { font-size:24px; } .sit .couv h2 { font-size:28px; }

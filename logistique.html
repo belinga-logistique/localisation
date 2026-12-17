@@ -10,7 +10,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#14532D">
+<meta name="theme-color" content="#00593A">
 <meta name="robots" content="noindex, nofollow">
 <title>Belinga Localisation — Logistique</title>
 <link rel="icon" href="icones/icone-192.png">
@@ -25,9 +25,12 @@
    VERSION 2.0 « Belinga seulement » — page logistique :
    1. Situation des chauffeurs (tableau type diapositives, imprimable en PDF)
    2. Chauffeurs (comptes, PIN provisoire, déblocage)
+   Version 2.10 : couleurs du drapeau gabonais (comme l'espace chauffeur depuis la 2.9).
    ========================================================================= */
-:root { --fond:#EEF1EC; --carte:#fff; --texte:#141A16; --doux:#5B645D; --bord:#D9DED6; --foret:#14532D; --vert:#15803D;
-        --vert-p:#E7F4EA; --terre:#B45309; --terre-p:#FEF3C7; --rouge:#B91C1C; --rouge-p:#FCEBEA; --violet:#6D28D9; }
+:root { --fond:#EEF2EE; --carte:#fff; --texte:#141A16; --doux:#5B645D; --bord:#D9DED6; --foret:#00593A; --vert:#007A4D;
+        --vert-p:#E3F5EC; --vert-t:#00593A; --terre:#A88700; --terre-p:#FFF6CC; --terre-t:#5C4A00; --rouge:#B91C1C; --rouge-p:#FCEBEA;
+        --violet:#2F64AE; --violet-p:#E6EEF9; --violet-t:#1E3F73; --gab-jaune:#FCD116;
+        --drapeau: linear-gradient(90deg, #009E60 0 33.34%, #FCD116 33.34% 66.67%, #3A75C4 66.67% 100%); }
 * { box-sizing: border-box; }
 body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--fond); color:var(--texte); font-size:15px; }
 [hidden] { display:none !important; }
@@ -39,21 +42,24 @@ body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans
 .btn:disabled { opacity:.55; cursor:default; }
 label.champ { display:block; font-weight:700; margin:12px 0 5px; font-size:14px; }
 input, select { width:100%; font-size:16px; padding:10px 11px; border:1px solid var(--bord); border-radius:10px; background:#fff; font-family:inherit; color:var(--texte); }
-input:focus, select:focus { outline:3px solid #93C5FD; border-color:#2563EB; }
+input:focus, select:focus { outline:3px solid var(--gab-jaune); border-color:var(--violet); }
 .message { border-radius:10px; padding:10px 12px; margin:10px 0; font-weight:600; }
-.message.ko { background:var(--rouge-p); color:var(--rouge); } .message.ok { background:var(--vert-p); color:#166534; }
-.message.att { background:var(--terre-p); color:#7C2D12; }
+.message.ko { background:var(--rouge-p); color:var(--rouge); } .message.ok { background:var(--vert-p); color:var(--vert-t); }
+.message.att { background:var(--terre-p); color:var(--terre-t); }
 .doux { color:var(--doux); }
 /* Connexion */
-.connexion { max-width:420px; margin:8vh auto; background:#fff; border-radius:16px; padding:26px 24px; box-shadow:0 4px 24px rgba(0,0,0,.08); }
+.connexion { max-width:420px; margin:8vh auto; background:#fff; border-radius:16px; padding:26px 24px; box-shadow:0 4px 24px rgba(0,0,0,.08);
+             border-top:6px solid #009E60; border-image:var(--drapeau) 1; border-radius:0 0 16px 16px; }
 .connexion .logo { display:flex; gap:12px; align-items:center; margin-bottom:12px; }
 .connexion .logo img { width:52px; height:52px; border-radius:12px; }
 .connexion h1 { font-size:21px; margin:0; color:var(--foret); } .connexion .sous-titre { margin:2px 0 0; color:var(--doux); font-size:14px; }
 .connexion form .btn { width:100%; justify-content:center; margin-top:14px; }
 .pied-cx { font-size:12px; color:var(--doux); text-align:center; margin-top:18px; } .pied-cx a { color:var(--doux); }
 /* Application */
-.barre { position:sticky; top:0; z-index:20; background:var(--foret); color:#fff; display:flex; align-items:center; gap:10px; padding:10px 16px; flex-wrap:wrap; }
-.barre h1 { font-size:18px; margin:0 12px 0 0; white-space:nowrap; }
+.barre { position:sticky; top:0; z-index:20; background:var(--foret); color:#fff; display:flex; align-items:center; gap:10px; padding:10px 16px; flex-wrap:wrap;
+        border-bottom:6px solid var(--gab-jaune); border-image:var(--drapeau) 1; }
+.barre h1 { font-size:18px; margin:0 12px 0 0; white-space:nowrap; display:flex; align-items:center; gap:9px; }
+.logo-barre { width:30px; height:30px; border-radius:8px; flex:none; box-shadow:0 0 0 2px rgba(255,255,255,.85); }
 .onglets { display:flex; gap:6px; }
 .onglets button { background:rgba(255,255,255,.12); color:#fff; border:0; border-radius:9px; padding:9px 14px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; }
 .onglets button[aria-selected="true"] { background:#fff; color:var(--foret); }
@@ -76,16 +82,16 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .tab .actions { white-space:nowrap; text-align:right; }
 .defile { overflow-x:auto; }
 .puce { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:999px; background:#F1F5F9; color:#334155; white-space:nowrap; }
-.puce.vert { background:var(--vert-p); color:#166534; } .puce.terre { background:var(--terre-p); color:#7C2D12; }
-.puce.rouge { background:var(--rouge-p); color:var(--rouge); } .puce.violet { background:#EDE9FE; color:#4C1D95; }
+.puce.vert { background:var(--vert-p); color:var(--vert-t); } .puce.terre { background:var(--terre-p); color:var(--terre-t); }
+.puce.rouge { background:var(--rouge-p); color:var(--rouge); } .puce.violet { background:var(--violet-p); color:var(--violet-t); }
 .vide { color:var(--doux); font-style:italic; text-align:center; padding:18px; }
 .btn.wa { background:#128C7E; } .btn.wa.fait { background:#fff; color:#128C7E; border:1px solid #128C7E; }
 .relance-info { display:block; font-size:11px; color:var(--doux); margin-top:3px; text-align:right; }
 .bandeau-relance { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#fff; border-radius:12px; padding:10px 14px; margin-bottom:14px;
                    box-shadow:0 1px 3px rgba(0,0,0,.06); font-weight:600; }
 .bandeau-relance .compte { display:inline-flex; gap:6px; align-items:center; }
-.calcul { margin-top:12px; border-radius:10px; padding:10px 12px; background:var(--vert-p); color:#166534; font-weight:600; }
-.calcul.repos { background:var(--terre-p); color:#7C2D12; } .calcul.conge { background:#EDE9FE; color:#4C1D95; } .calcul.erreur { background:var(--rouge-p); color:var(--rouge); }
+.calcul { margin-top:12px; border-radius:10px; padding:10px 12px; background:var(--vert-p); color:var(--vert-t); font-weight:600; }
+.calcul.repos { background:var(--terre-p); color:var(--terre-t); } .calcul.conge { background:var(--violet-p); color:var(--violet-t); } .calcul.erreur { background:var(--rouge-p); color:var(--rouge); }
 .corrige { font-size:11px; color:var(--violet); font-weight:700; }
 .grille2 { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
 .ligne { display:flex; gap:8px; align-items:center; }
@@ -95,16 +101,16 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .fenetre h3 { margin:0 0 8px; }
 .actions-modale { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; }
 .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:18px; z-index:60; background:#1F2937; color:#fff; padding:12px 16px; border-radius:10px; font-weight:600; max-width:92vw; }
-.toast.ok { background:#166534; }
+.toast.ok { background:var(--foret); }
 /* Version 2.3 : bip + fil des signalements + installation */
 .btn.bip-off { opacity:.75; }
 .signalements { position:fixed; right:16px; bottom:16px; z-index:55; display:flex; flex-direction:column-reverse; gap:8px; max-width:min(380px, 92vw); }
-.signal { background:#fff; border:1px solid #BBF7D0; border-left-width:1px; box-shadow:0 8px 24px rgba(0,0,0,.16); border-radius:12px; padding:10px 14px; font-size:14px; animation:arrive .35s ease-out; }
+.signal { background:#fff; border:1px solid #A7DCC2; border-left-width:1px; box-shadow:0 8px 24px rgba(0,0,0,.16); border-radius:12px; padding:10px 14px; font-size:14px; animation:arrive .35s ease-out; }
 .signal b { color:var(--foret); }
 .signal .q { color:#6B7280; font-size:12px; margin-top:2px; }
-.signal.hl { border-color:#FDE68A; }
+.signal.hl { border-color:var(--gab-jaune); }
 @keyframes arrive { from { transform:translateY(20px); opacity:0; } to { transform:none; opacity:1; } }
-.btn-installer-cnx { margin-top:16px; width:100%; } .toast.ko { background:var(--rouge); } .toast.att { background:#92400E; }
+.btn-installer-cnx { margin-top:16px; width:100%; } .toast.ko { background:var(--rouge); } .toast.att { background:var(--terre-t); }
 @media (max-width: 700px) {
   .barre h1 { font-size:16px; } .barre .droite span { display:none; }
   .grille2 { grid-template-columns:1fr; }
@@ -155,7 +161,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 <!-- APPLICATION -->
 <div id="app" hidden>
   <header class="barre">
-    <h1>📍 Belinga Localisation</h1>
+    <h1><img class="logo-barre" src="icones/icone-192.png" alt="">Belinga Localisation</h1>
     <nav class="onglets" role="tablist">
       <button type="button" role="tab" data-vue="situation" aria-selected="true">📊 Situation</button>
       <button type="button" role="tab" data-vue="chauffeurs" aria-selected="false">👥 Chauffeurs</button>
