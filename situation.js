@@ -1,6 +1,7 @@
 /* Belinga Localisation 2.0 — situation des chauffeurs (calculs + tableau web imprimable en PDF).
    Fonctionne dans le navigateur (window.LocSituation) et dans Node (module.exports).
-   Repos : 7 jours si moins de 21 jours sur site, 14 jours à partir de 21 jours (3 semaines). */
+   Repos (version 2.5) : 7 jours jusqu'à 14 jours sur site, puis 1 jour de repos en plus par jour au-delà
+   (15 j → 8 j, 21 j → 14 j, 28 j → 21 j…). */
 (function (racine) {
   'use strict';
 
@@ -14,14 +15,14 @@
     conge:      { nom: 'En congé',       groupe: 'conge' },
   };
   const SITES = ['belinga', 'makokou', 'ikei', 'booue'];
-  const SEUIL_LONG = 21, REPOS_COURT = 7, REPOS_LONG = 14;
+  const SEUIL_LONG = 21, REPOS_COURT = 7, REPOS_LONG = 14, SEUIL_MAJORE = 14;
 
   const jour = (s) => { const [a, m, j] = String(s).slice(0, 10).split('-').map(Number); return Date.UTC(a, m - 1, j); };
   const joursEntre = (a, b) => Math.round((jour(b) - jour(a)) / 864e5);
   const ajouter = (s, n) => new Date(jour(s) + n * 864e5).toISOString().slice(0, 10);
   const fr = (s) => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '—';
   const frCourt = (s) => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : '—';
-  const reposDu = (joursSite) => (joursSite >= SEUIL_LONG ? REPOS_LONG : REPOS_COURT);
+  const reposDu = (joursSite) => (joursSite > SEUIL_MAJORE ? joursSite - SEUIL_MAJORE + REPOS_COURT : REPOS_COURT);
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /** Situation calculée d'un chauffeur à la date « aujourdhui » (AAAA-MM-JJ). */
@@ -43,10 +44,13 @@
     if (lieu.groupe === 'repos') {
       const travailles = c.debut_site && c.arrivee ? Math.max(0, joursEntre(c.debut_site, c.arrivee)) : null;
       const repos = travailles == null ? null : reposDu(travailles);
-      const reprise = repos == null ? null : ajouter(c.arrivee, repos);
+      // Version 2.5 : départ sur site proposé = arrivée + repos dû (7 jours + 1 par jour au-delà de 14 jours sur site) ; une date choisie (depart_site) l'emporte
+      const propose = repos == null ? null : ajouter(c.arrivee, repos);
+      const reprise = c.depart_site || propose;
+      const reel = reprise && c.arrivee ? joursEntre(c.arrivee, reprise) : null;
       const reste = reprise ? joursEntre(aujourdhui, reprise) : null;
-      return { groupe: 'repos', travailles, repos, reprise, reste, disponible: reste != null && reste <= 0,
-               part: repos ? Math.min(1, Math.max(0, (repos - reste) / repos)) : 0 };
+      return { groupe: 'repos', travailles, repos, propose, reprise, reel, reste, disponible: reste != null && reste <= 0,
+               part: reel ? Math.min(1, Math.max(0, (reel - reste) / reel)) : 0 };
     }
     const total = c.debut_conge && c.fin_conge ? Math.max(1, joursEntre(c.debut_conge, c.fin_conge)) : null;
     const reste = c.fin_conge ? joursEntre(aujourdhui, c.fin_conge) : null;
@@ -171,7 +175,7 @@
         ['Nom et prénom', 'Matr.', 'Entré le', 'Sortie prévue', 'Jours', 'Décompte jusqu\'à la sortie', 'Repos prévu', 'Signalé'],
         l.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${fr(x.c.debut_site)}</td>
           <td class="${x.s.depasse ? 'retard-txt' : ''}">${x.s.sortie ? `${fr(x.s.sortie)}<br><small>${x.s.reste > 0 ? 'J-' + x.s.reste : x.s.reste === 0 ? "aujourd'hui" : 'dépassée'}</small>` : '<span class="att-txt">non indiquée</span>'}</td>
-          <td>${x.s.jours ?? '—'}${x.s.duree ? ' / ' + x.s.duree : ''}</td><td>${barre(x.s.part, x.s.depasse ? 'retard' : x.s.repos === REPOS_LONG ? 'long' : '')}</td>
+          <td>${x.s.jours ?? '—'}${x.s.duree ? ' / ' + x.s.duree : ''}</td><td>${barre(x.s.part, x.s.depasse ? 'retard' : x.s.repos > REPOS_COURT ? 'long' : '')}</td>
           <td>${x.s.repos == null ? '—' : x.s.repos + ' jours'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`));
     });
 
@@ -184,11 +188,11 @@
         <td class="signale">${signale(x.c, auj)}</td></tr>`), 'dispo');
 
     const repos = liste.filter(x => x.s.groupe === 'repos' && !x.s.disponible).sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
-    diapo('Repos et Libreville', `${pluriel(repos.length, 'chauffeur')} en repos · repos de 7 jours (moins de 3 semaines sur site) ou 14 jours (3 semaines et plus)`,
-      ['Nom et prénom', 'Lieu', 'Arrivé le', 'Jours sur site', 'Repos', 'Décompte du repos', 'Reprise'],
+    diapo('Repos et Libreville', `${pluriel(repos.length, 'chauffeur')} en repos · repos de 7 jours jusqu'à 14 jours sur site, puis 1 jour de plus par jour au-delà`,
+      ['Nom et prénom', 'Lieu', 'Arrivé à Libreville', 'Jours sur site', 'Repos', 'Décompte du repos', 'Départ sur site'],
       repos.map(x => { const r = x.s.reste != null && x.s.reste < 0;
         return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(LIEUX[x.c.lieu].nom)}</td><td>${fr(x.c.arrivee)}</td>
-          <td>${x.s.travailles ?? '—'}</td><td>${x.s.repos == null ? '—' : x.s.repos + ' j'}</td><td>${barre(x.s.part, r ? 'retard' : 'repos')}</td>
+          <td>${x.s.travailles ?? '—'}</td><td>${x.s.repos == null ? '—' : x.s.reel != null && x.s.reel !== x.s.repos ? `${x.s.reel} j <small>(dû : ${x.s.repos})</small>` : x.s.repos + ' j'}</td><td>${barre(x.s.part, r ? 'retard' : 'repos')}</td>
           <td class="${r ? 'retard-txt' : ''}">${x.s.reprise ? `${frCourt(x.s.reprise)} · ${x.s.reste > 0 ? 'J-' + x.s.reste : x.s.reste === 0 ? "aujourd'hui" : 'dépassée'}` : '—'}</td></tr>`; }));
 
     const conges = liste.filter(x => x.s.groupe === 'conge' && !x.s.disponible).sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
@@ -208,7 +212,7 @@
     return `<div class="sit">${out.join('\n')}</div>`;
   }
 
-  const api = { LIEUX, SITES, SEUIL_LONG, REPOS_COURT, REPOS_LONG, situation, reposDu, joursEntre, ajouter, fr, esc, tableau, nomComplet, gabon, CSS };
+  const api = { LIEUX, SITES, SEUIL_LONG, SEUIL_MAJORE, REPOS_COURT, REPOS_LONG, situation, reposDu, joursEntre, ajouter, fr, esc, tableau, nomComplet, gabon, CSS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.LocSituation = api;
 })(typeof window !== 'undefined' ? window : globalThis);

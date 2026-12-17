@@ -480,7 +480,7 @@ function texteSignalement(x) {
   const L = S.LIEUX[x.lieu] || { nom: x.lieu }, g = L.groupe;
   let detail = '';
   if (g === 'site') detail = `entré le ${S.fr(x.debut_site)}` + (x.fin_site ? `, sortie le ${S.fr(x.fin_site)}` : '');
-  else if (g === 'repos') detail = `arrivé le ${S.fr(x.arrivee)}`;
+  else if (g === 'repos') detail = `arrivé le ${S.fr(x.arrivee)}` + (x.depart_site ? `, départ sur site le ${S.fr(x.depart_site)}` : '');
   else if (g === 'conge') detail = `du ${S.fr(x.debut_conge)} au ${S.fr(x.fin_conge)}`;
   return { titre: `${S.nomComplet(x)} a signalé : ${L.nom}`, detail };
 }
@@ -574,7 +574,7 @@ $('#btn-actualiser').addEventListener('click', charger);
 function aPlat(c) {
   const d = c.decl || {};
   return { ...c, lieu: d.lieu || null, debut_site: d.debut_site || null, arrivee: d.arrivee || null,
-           fin_site: d.fin_site || null, debut_conge: d.debut_conge || null, fin_conge: d.fin_conge || null, horodatage: d.horodatage || null,
+           fin_site: d.fin_site || null, depart_site: d.depart_site || null, debut_conge: d.debut_conge || null, fin_conge: d.fin_conge || null, horodatage: d.horodatage || null,
            gps: !!d.gps, distance_km: d.distance_km ?? null, rayon_km: d.rayon_km ?? null,
            corrige_le: d.corrige_le || null, corrige_motif: d.corrige_motif || null, saisie_logistique: !!d.saisie_logistique };
 }
@@ -796,7 +796,11 @@ function lirePosition() {
   $('#cp-site').hidden = g !== 'site' && g !== 'repos'; $('#cp-sortie').hidden = g !== 'site'; $('#cp-repos').hidden = g !== 'repos'; $('#cp-conge').hidden = g !== 'conge';
   if (!g) return null;
   if (g === 'site') return { lieu, debut_site: $('#cp-d-site').value, fin_site: $('#cp-d-sortie').value };
-  if (g === 'repos') return { lieu, debut_site: $('#cp-d-site').value, arrivee: $('#cp-d-arrivee').value };
+  if (g === 'repos') {
+    const site = $('#cp-d-site').value, arr = $('#cp-d-arrivee').value;
+    if (!etat.cpDepartManuel && site && arr && arr >= site) $('#cp-d-depart').value = S.ajouter(arr, S.reposDu(S.joursEntre(site, arr)));
+    return { lieu, debut_site: site, arrivee: arr, depart_site: $('#cp-d-depart').value };
+  }
   return { lieu, debut_conge: $('#cp-d-conge1').value, fin_conge: $('#cp-d-conge2').value };
 }
 function erreurPosition(c, auj) {
@@ -812,6 +816,9 @@ function erreurPosition(c, auj) {
     if (!c.debut_site || !c.arrivee) return "Indiquez la date d'entrée sur site et la date d'arrivée à Libreville.";
     if (c.arrivee > auj) return "La date d'arrivée ne peut pas être dans le futur.";
     if (c.arrivee < c.debut_site) return "L'arrivée à Libreville doit être après l'entrée sur site.";
+    if (!c.depart_site) return 'Indiquez la date du prochain départ sur site.';
+    if (c.depart_site <= c.arrivee) return "Le départ sur site doit être après l'arrivée à Libreville.";
+    if (S.joursEntre(c.arrivee, c.depart_site) > 60) return 'Repos trop long (60 jours au maximum).';
   }
   if (g === 'conge') { if (!c.debut_conge || !c.fin_conge) return 'Indiquez le début et la fin du congé.'; if (c.fin_conge <= c.debut_conge) return 'La fin du congé doit être après le début.'; }
   return null;
@@ -826,7 +833,9 @@ function majCalculPosition() {
   if (s.groupe === 'site') { bloc.className = s.depasse ? 'calcul erreur' : 'calcul';
     bloc.textContent = `${s.jours} jour${s.jours > 1 ? 's' : ''} sur site · séjour de ${s.duree} jours · repos prévu : ${s.repos} jours`
       + (s.depasse ? ' · ⚠️ date de sortie déjà passée' : ` · sortie ${s.reste === 0 ? "aujourd'hui" : 'dans ' + s.reste + ' j'}`); }
-  else if (s.groupe === 'repos') { bloc.className = 'calcul repos'; bloc.textContent = `${s.travailles} jours sur site → ${s.repos} jours de repos · reprise le ${S.fr(s.reprise)}`; }
+  else if (s.groupe === 'repos') { bloc.className = 'calcul repos';
+    bloc.textContent = `${s.travailles} jours sur site → repos dû : ${s.repos} jours · départ sur site le ${S.fr(s.reprise)}`
+      + (s.reel !== s.repos ? ` (${s.reel} jours de repos avec cette date)` : ''); }
   else { bloc.className = 'calcul conge'; bloc.textContent = `Congé de ${s.total} jours · reprise le ${S.fr(c.fin_conge)}`; }
 }
 async function corrigerPosition(id) {
@@ -838,7 +847,9 @@ async function corrigerPosition(id) {
       <label class="champ" for="cp-lieu">Position</label><select id="cp-lieu">${OPTIONS_LIEUX}</select>
       <div id="cp-site" hidden><label class="champ" for="cp-d-site">Date d'entrée sur site</label><input id="cp-d-site" type="date" max="${auj}"></div>
       <div id="cp-sortie" hidden><label class="champ" for="cp-d-sortie">Date de sortie du site (prévue)</label><input id="cp-d-sortie" type="date"></div>
-      <div id="cp-repos" hidden><label class="champ" for="cp-d-arrivee">Date d'arrivée à Libreville</label><input id="cp-d-arrivee" type="date" max="${auj}"></div>
+      <div id="cp-repos" hidden><label class="champ" for="cp-d-arrivee">Date d'arrivée à Libreville</label><input id="cp-d-arrivee" type="date" max="${auj}">
+        <label class="champ" for="cp-d-depart">Date du prochain départ sur site</label><input id="cp-d-depart" type="date">
+        <div class="doux" style="font-size:12.5px">Proposée : arrivée + repos dû (7 jours jusqu'à 14 jours sur site, puis 1 jour de plus par jour au-delà). Modifiable.</div></div>
       <div id="cp-conge" class="grille2" hidden>
         <div><label class="champ" for="cp-d-conge1">Début du congé</label><input id="cp-d-conge1" type="date"></div>
         <div><label class="champ" for="cp-d-conge2">Fin du congé</label><input id="cp-d-conge2" type="date"></div></div>
@@ -854,7 +865,7 @@ async function corrigerPosition(id) {
       const motif = $('#cp-motif').value.trim();
       if (motif.length < 3) throw new Error('Indiquez le motif de la correction.');
       const r = await rpc('loc_corriger_position', { p_chauffeur: id, p_lieu: p.lieu, p_debut_site: p.debut_site || null, p_arrivee: p.arrivee || null,
-        p_debut_conge: p.debut_conge || null, p_fin_conge: p.fin_conge || null, p_motif: motif, p_fin_site: p.fin_site || null });
+        p_debut_conge: p.debut_conge || null, p_fin_conge: p.fin_conge || null, p_motif: motif, p_fin_site: p.fin_site || null, p_depart_site: p.depart_site || null });
       if (!r.ok) throw new Error(r.message);
       return true;
     });
@@ -862,14 +873,20 @@ async function corrigerPosition(id) {
   $('#cp-lieu').value = x.lieu || '';
   $('#cp-d-site').value = x.debut_site || '';
   $('#cp-d-sortie').value = x.fin_site || '';
-  $('#cp-d-arrivee').value = x.arrivee || '';
+  $('#cp-d-arrivee').value = x.arrivee || (S.LIEUX[x.lieu] && S.LIEUX[x.lieu].groupe === 'site' && x.fin_site && x.fin_site <= auj ? x.fin_site : '');
+  if (!x.debut_site) $('#cp-d-site').value = '';
+  etat.cpDepartManuel = !!x.depart_site;
+  $('#cp-d-depart').value = x.depart_site || '';
   $('#cp-d-conge1').value = x.debut_conge || '';
   $('#cp-d-conge2').value = x.fin_conge || '';
   majCalculPosition();
   const choix = await attente;
   if (choix === 'ok') { toast('Position enregistrée ✓', 'ok'); charger(); }
 }
-document.addEventListener('input', (e) => { if (e.target.closest && e.target.closest('#modale') && e.target.id.startsWith('cp-') && e.target.id !== 'cp-motif') majCalculPosition(); });
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'cp-d-depart') etat.cpDepartManuel = !!e.target.value;
+  if (e.target.closest && e.target.closest('#modale') && e.target.id.startsWith('cp-') && e.target.id !== 'cp-motif') majCalculPosition();
+});
 document.addEventListener('change', (e) => { if (e.target.closest && e.target.closest('#modale') && e.target.id.startsWith('cp-')) majCalculPosition(); });
 async function debloquer(id) {
   try { await rpc('loc_debloquer', { p_chauffeur: id }); toast('Compte débloqué ✓', 'ok'); charger(); }
