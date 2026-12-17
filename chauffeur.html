@@ -218,6 +218,9 @@ select:focus, input:focus { outline: 3px solid #93C5FD; border-color: #2563EB; }
         <label for="d-site">Date d'entrée sur site</label>
         <input type="date" id="d-site">
         <div class="aide">Le jour où vous êtes arrivé sur site pour cette rotation.</div>
+        <label for="d-sortie">Date de sortie du site (prévue)</label>
+        <input type="date" id="d-sortie">
+        <div class="aide">Le jour où vous devez quitter le site.</div>
       </div>
       <div id="bloc-repos" hidden>
         <label for="d-site2">Date d'entrée sur site (début de la rotation)</label>
@@ -572,6 +575,12 @@ function texteSituation(c) {
   const auj = aujourdhui(), s = S.situation(c, auj), L = S.LIEUX[c.lieu];
   const quand = (c.horodatage ? `<div class="aide">Signalée le ${S.fr(aujourdhui(new Date(c.horodatage).getTime()))} à ${heureGabon(c.horodatage)}</div>` : '')
     + (c.corrige_le ? `<div class="aide" style="color:var(--violet);font-weight:700">✏️ ${c.saisie_logistique ? 'Saisie' : 'Corrigée'} par la logistique le ${S.fr(aujourdhui(new Date(c.corrige_le).getTime()))}</div>` : '');
+  if (s.groupe === 'site' && s.sortie) {
+    return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)}</div>
+      <div class="detail">Du ${S.fr(c.debut_site)} au ${S.fr(s.sortie)} · <b>${s.jours} jour${s.jours > 1 ? 's' : ''}</b> sur ${s.duree}</div>
+      <div class="piste ${s.depasse ? 'retard' : s.repos === S.REPOS_LONG ? 'long' : ''}"><i style="width:${Math.round(s.part * 100)}%"></i></div>
+      <div class="legende"><span><b>${s.reste > 0 ? 'Sortie dans ' + s.reste + ' jour' + (s.reste > 1 ? 's' : '') : s.reste === 0 ? "Sortie aujourd'hui" : 'Date de sortie dépassée'}</b></span><span>Repos prévu : <b>${s.repos} jours</b></span></div>${quand}`;
+  }
   if (s.groupe === 'site') {
     const long = s.jours >= S.SEUIL_LONG;
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)}</div>
@@ -605,7 +614,7 @@ function lireFormulaire() {
   const lieu = $('#lieu').value, g = S.LIEUX[lieu] && S.LIEUX[lieu].groupe;
   $('#bloc-site').hidden = g !== 'site'; $('#bloc-repos').hidden = g !== 'repos'; $('#bloc-conge').hidden = g !== 'conge';
   if (!g) return null;
-  if (g === 'site') return { lieu, debut_site: $('#d-site').value };
+  if (g === 'site') return { lieu, debut_site: $('#d-site').value, fin_site: $('#d-sortie').value };
   if (g === 'repos') return { lieu, debut_site: $('#d-site2').value, arrivee: $('#d-arrivee').value };
   return { lieu, debut_conge: $('#d-conge1').value, fin_conge: $('#d-conge2').value };
 }
@@ -616,6 +625,10 @@ function erreurFormulaire(c, auj = aujourdhui()) {
     if (!c.debut_site) return "Indiquez la date d'entrée sur site.";
     if (c.debut_site > auj) return "La date d'entrée sur site ne peut pas être dans le futur.";
     if (S.joursEntre(c.debut_site, auj) > 180) return "Date d'entrée sur site trop ancienne.";
+    if (!c.fin_site) return 'Indiquez la date de sortie du site.';
+    if (c.fin_site <= c.debut_site) return "La date de sortie doit être après la date d'entrée.";
+    if (c.fin_site < auj) return 'La date de sortie est déjà passée : indiquez votre nouvelle date de sortie.';
+    if (S.joursEntre(c.debut_site, c.fin_site) > 90) return 'Séjour trop long (90 jours au maximum).';
   }
   if (g === 'repos') {
     if (!c.debut_site || !c.arrivee) return "Indiquez la date d'entrée sur site et la date d'arrivée à Libreville.";
@@ -640,8 +653,8 @@ function majCalcul() {
   const s = S.situation(c, aujourdhui());
   if (s.groupe === 'site') {
     bloc.className = 'calcul';
-    bloc.innerHTML = `<b>${s.jours} jour${s.jours > 1 ? 's' : ''} sur site</b><br>Repos dû si vous sortez aujourd'hui : <b>${s.repos} jours</b>`
-      + (s.jours < S.SEUIL_LONG ? `<br>14 jours de repos à partir du ${S.fr(s.long_le)} (3 semaines).` : '');
+    bloc.innerHTML = `<b>${s.jours} jour${s.jours > 1 ? 's' : ''} sur site</b> · sortie le <b>${S.fr(s.sortie)}</b> (${s.reste > 0 ? 'dans ' + s.reste + ' jour' + (s.reste > 1 ? 's' : '') : "aujourd'hui"})`
+      + `<br>Séjour de ${s.duree} jours → <b>repos prévu : ${s.repos} jours</b>`;
   } else if (s.groupe === 'repos') {
     bloc.className = 'calcul repos';
     bloc.innerHTML = `${s.travailles} jours travaillés sur site<br><b>Repos : ${s.repos} jours</b> · reprise le <b>${S.fr(s.reprise)}</b>`;
@@ -655,11 +668,13 @@ function ouvrirFormulaire() {
   $('#lieu').value = '';
   // Dates proposées : même rotation tant que le chauffeur reste sur site
   $('#d-site').value = g === 'site' && m.debut_site ? m.debut_site : auj;
+  $('#d-sortie').value = g === 'site' && m.fin_site && m.fin_site >= auj ? m.fin_site : '';
   $('#d-site2').value = (g === 'site' || g === 'repos') && m.debut_site ? m.debut_site : '';
-  $('#d-arrivee').value = g === 'repos' && m.arrivee ? m.arrivee : auj;
+  $('#d-arrivee').value = g === 'repos' && m.arrivee ? m.arrivee : g === 'site' && m.fin_site && m.fin_site <= auj ? m.fin_site : auj;
   $('#d-conge1').value = g === 'conge' ? m.debut_conge : auj;
   $('#d-conge2').value = g === 'conge' ? m.fin_conge : '';
   ['#d-site', '#d-site2', '#d-arrivee'].forEach(s => { $(s).max = auj; });
+  $('#d-sortie').min = auj;
   majCalcul();
   afficher('formulaire');
   $('#lieu').focus();
@@ -667,7 +682,7 @@ function ouvrirFormulaire() {
 $('#btn-signaler').addEventListener('click', ouvrirFormulaire);
 $('#btn-annuler').addEventListener('click', () => afficher('accueil'));
 $('#btn-retour').addEventListener('click', () => afficher('accueil'));
-['#lieu', '#d-site', '#d-site2', '#d-arrivee', '#d-conge1', '#d-conge2'].forEach(s => {
+['#lieu', '#d-site', '#d-sortie', '#d-site2', '#d-arrivee', '#d-conge1', '#d-conge2'].forEach(s => {
   $(s).addEventListener('input', majCalcul); $(s).addEventListener('change', majCalcul);
 });
 
@@ -707,7 +722,7 @@ $('#btn-confirmer').addEventListener('click', async () => {
 });
 
 /* ------------------------------------------------- Envoi de la file */
-const versServeur = (d) => ({ id: d.id, lieu: d.lieu, debut_site: d.debut_site || null, arrivee: d.arrivee || null,
+const versServeur = (d) => ({ id: d.id, lieu: d.lieu, debut_site: d.debut_site || null, fin_site: d.fin_site || null, arrivee: d.arrivee || null,
   debut_conge: d.debut_conge || null, fin_conge: d.fin_conge || null, latitude: d.latitude ?? null, longitude: d.longitude ?? null,
   precision_m: d.precision_m ?? null, horodatage: d.horodatage, hors_ligne: !!d.hors_ligne });
 async function envoyerFile() {

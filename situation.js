@@ -30,7 +30,13 @@
     if (!lieu) return { groupe: 'inconnu' };
     if (lieu.groupe === 'site') {
       const jours = c.debut_site ? Math.max(0, joursEntre(c.debut_site, aujourdhui)) : null;
-      return { groupe: 'site', jours, repos: jours == null ? null : reposDu(jours),
+      // Version 2.2 : date de sortie prévue -> durée du séjour, repos prévu et décompte jusqu'à la sortie
+      if (c.debut_site && c.fin_site) {
+        const duree = Math.max(1, joursEntre(c.debut_site, c.fin_site)), reste = joursEntre(aujourdhui, c.fin_site);
+        return { groupe: 'site', jours, duree, sortie: c.fin_site, reste, depasse: reste < 0, repos: reposDu(duree),
+                 long_le: ajouter(c.debut_site, SEUIL_LONG), part: Math.min(1, Math.max(0, jours / duree)) };
+      }
+      return { groupe: 'site', jours, duree: null, sortie: null, reste: null, depasse: false, repos: jours == null ? null : reposDu(jours),
                long_le: c.debut_site ? ajouter(c.debut_site, SEUIL_LONG) : null,
                part: jours == null ? 0 : Math.min(1, jours / SEUIL_LONG) };
     }
@@ -150,14 +156,18 @@
     }
 
     SITES.forEach(k => {
-      const l = parLieu(k).sort((a, b) => (b.s.jours ?? -1) - (a.s.jours ?? -1));
-      const longs = l.filter(x => x.s.jours >= SEUIL_LONG).length;
+      // Sorties les plus proches en premier (sans date de sortie : à la fin)
+      const l = parLieu(k).sort((a, b) => (a.s.reste ?? 999) - (b.s.reste ?? 999) || (b.s.jours ?? -1) - (a.s.jours ?? -1));
+      const sorties3 = l.filter(x => x.s.reste != null && x.s.reste >= 0 && x.s.reste <= 3).length;
+      const depasses = l.filter(x => x.s.depasse).length;
       const pasAuj = l.filter(x => !x.c.horodatage || gabon(x.c.horodatage).jour !== auj).length;
-    diapo(LIEUX[k].nom, `${pluriel(l.length, 'chauffeur')} en activité · ${longs} à 3 semaines ou plus (14 jours de repos)`
+    diapo(LIEUX[k].nom, `${pluriel(l.length, 'chauffeur')} en activité · ${sorties3} sortie${sorties3 > 1 ? 's' : ''} dans les 3 jours`
+      + (depasses ? ` · <span class="retard-txt">${depasses} date${depasses > 1 ? 's' : ''} de sortie dépassée${depasses > 1 ? 's' : ''}</span>` : '')
       + (pasAuj ? ` · <span class="att-txt">${pasAuj} pas encore signalé${pasAuj > 1 ? 's' : ''} aujourd'hui</span>` : ''),
-        ['Nom et prénom', 'Matr.', 'Entré le', 'Jours', 'Décompte vers 3 semaines (21 jours)', 'Repos dû', 'Signalé'],
+        ['Nom et prénom', 'Matr.', 'Entré le', 'Sortie prévue', 'Jours', 'Décompte jusqu\'à la sortie', 'Repos prévu', 'Signalé'],
         l.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${fr(x.c.debut_site)}</td>
-          <td>${x.s.jours ?? '—'}</td><td>${barre(x.s.part, x.s.jours >= SEUIL_LONG ? 'long' : '')}</td>
+          <td class="${x.s.depasse ? 'retard-txt' : ''}">${x.s.sortie ? `${fr(x.s.sortie)}<br><small>${x.s.reste > 0 ? 'J-' + x.s.reste : x.s.reste === 0 ? "aujourd'hui" : 'dépassée'}</small>` : '<span class="att-txt">non indiquée</span>'}</td>
+          <td>${x.s.jours ?? '—'}${x.s.duree ? ' / ' + x.s.duree : ''}</td><td>${barre(x.s.part, x.s.depasse ? 'retard' : x.s.repos === REPOS_LONG ? 'long' : '')}</td>
           <td>${x.s.repos == null ? '—' : x.s.repos + ' jours'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`));
     });
 
