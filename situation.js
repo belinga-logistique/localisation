@@ -11,7 +11,7 @@
     ikei:       { nom: 'Ikei Boka Boka', groupe: 'site' },
     booue:      { nom: 'Booué',          groupe: 'site' },
     batouala:   { nom: 'Batouala',       groupe: 'site' },
-    libreville: { nom: 'Libreville',     groupe: 'repos' },
+    libreville: { nom: 'Libreville',     groupe: 'poste' },   // 2.13 : en poste à Libreville, sans dates
     repos:      { nom: 'En repos',       groupe: 'repos' },
     conge:      { nom: 'En congé',       groupe: 'conge' },
   };
@@ -72,6 +72,7 @@
                long_le: c.debut_site ? ajouter(c.debut_site, SEUIL_LONG) : null,
                part: jours == null ? 0 : Math.min(1, jours / SEUIL_LONG) };
     }
+    if (lieu.groupe === 'poste') return { groupe: 'poste', disponible: false };
     if (lieu.groupe === 'repos') {
       const travailles = c.debut_site && c.arrivee ? Math.max(0, joursEntre(c.debut_site, c.arrivee)) : null;
       const repos = travailles == null ? null : reposDu(travailles);
@@ -99,12 +100,12 @@
   .sit .couv h2 { color:#fff; font-size:40px; }
   .sit .sous { font-size:16px; color:var(--doux); margin:6px 0 20px; }
   .sit .couv .sous { color:#CDEBDC; font-size:18px; }
-  .sit .chiffres { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; }
+  .sit .chiffres { display:grid; grid-template-columns:repeat(6,1fr); gap:14px; }
   .sit .chiffre { border-radius:12px; padding:14px 18px; }
   .sit .chiffre b { display:block; font-size:50px; line-height:1.05; }
   .sit .chiffre span { font-size:15px; }
   .sit .c-site { background:#D9F2E6; color:#00593A; } .sit .c-repos { background:#FFF4BF; color:#5C4A00; }
-  .sit .c-conge { background:#E6EEF9; color:#1E3F73; } .sit .c-dispo { background:#CCFBF1; color:#134E4A; outline:3px solid #5EEAD4; }
+  .sit .c-conge { background:#E6EEF9; color:#1E3F73; } .sit .c-poste { background:#E0F2FE; color:#075985; } .sit .c-dispo { background:#CCFBF1; color:#134E4A; outline:3px solid #5EEAD4; }
   .sit .dispo-txt { color:#0F766E; font-weight:700; } .sit .h-dispo { color:#0F766E; } .sit .c-inconnu { background:#FEE2E2; color:#7F1D1D; }
   .sit .graphe { display:flex; align-items:flex-end; gap:14px; height:170px; margin-top:24px; }
   .sit .graphe div { flex:1; text-align:center; font-size:14px; color:#E3F5EC; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
@@ -178,7 +179,8 @@
       <div class="sous">Site de Belinga et sous-sites · ${esc(quand)}</div>
       <div class="chiffres">
         <div class="chiffre c-site"><b>${nb('site')}</b><span>En activité sur site</span></div>
-        <div class="chiffre c-repos"><b>${nb('repos')}</b><span>En repos / Libreville</span></div>
+        <div class="chiffre c-poste"><b>${nb('poste')}</b><span>En poste à Libreville</span></div>
+        <div class="chiffre c-repos"><b>${nb('repos')}</b><span>En repos</span></div>
         <div class="chiffre c-conge"><b>${nb('conge')}</b><span>En congé</span></div>
         <div class="chiffre c-dispo"><b>${nbDispo}</b><span>Disponibles pour le travail</span></div>
         <div class="chiffre c-inconnu"><b>${nb('inconnu')}</b><span>Sans pointage</span></div>
@@ -210,6 +212,12 @@
           <td>${x.s.repos == null ? '—' : x.s.repos + ' jours'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`));
     });
 
+    const poste = parLieu('libreville').sort((a, b) => nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
+    diapo('En poste à Libreville', `${pluriel(poste.length, 'chauffeur')} en poste en ville`,
+      ['Nom et prénom', 'Matr.', 'Téléphone', 'Signalé'],
+      poste.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
+        <td class="signale">${signale(x.c, auj)}</td></tr>`));
+
     const dispo = liste.filter(x => x.s.disponible).sort((a, b) => a.s.reste - b.s.reste || nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
     diapo('✅ Disponibles pour le travail', `${pluriel(dispo.length, 'chauffeur')} ${dispo.length > 1 ? 'ont' : 'a'} fini ${dispo.length > 1 ? 'leur' : 'son'} repos ou ${dispo.length > 1 ? 'leur' : 'son'} congé · à affecter sur site`,
       ['Nom et prénom', 'Matr.', 'Téléphone', 'Revient de', 'Fin prévue le', 'Disponible depuis', 'Signalé'],
@@ -219,10 +227,10 @@
         <td class="signale">${signale(x.c, auj)}</td></tr>`), 'dispo');
 
     const repos = liste.filter(x => x.s.groupe === 'repos' && !x.s.disponible).sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
-    diapo('Repos et Libreville', `${pluriel(repos.length, 'chauffeur')} en repos · repos de 7 jours jusqu'à 14 jours sur site, puis 1 jour de plus par jour au-delà`,
-      ['Nom et prénom', 'Lieu', 'Arrivé à Libreville', 'Jours sur site', 'Repos', 'Décompte du repos', 'Départ sur site'],
+    diapo('Repos', `${pluriel(repos.length, 'chauffeur')} en repos · repos de 7 jours jusqu'à 14 jours sur site, puis 1 jour de plus par jour au-delà`,
+      ['Nom et prénom', 'Type', 'Arrivé à Libreville', 'Jours sur site', 'Repos', 'Décompte du repos', 'Départ sur site'],
       repos.map(x => { const r = x.s.reste != null && x.s.reste < 0;
-        return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(LIEUX[x.c.lieu].nom)}${x.s.ville ? '<br><small>chauffeur de ville</small>' : ''}</td><td>${fr(x.c.arrivee)}</td>
+        return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${x.s.ville ? 'Chauffeur de ville' : 'Chauffeur de site'}</td><td>${fr(x.c.arrivee)}</td>
           <td>${x.s.ville ? '—' : x.s.travailles ?? '—'}</td><td>${x.s.ville ? (x.s.reel != null ? x.s.reel + ' j' : '—') : x.s.repos == null ? '—' : x.s.reel != null && x.s.reel !== x.s.repos ? `${x.s.reel} j <small>(dû : ${x.s.repos})</small>` : x.s.repos + ' j'}</td><td>${barre(x.s.part, r ? 'retard' : 'repos')}</td>
           <td class="${r ? 'retard-txt' : ''}">${x.s.reprise ? `${frCourt(x.s.reprise)} · ${x.s.reste > 0 ? 'J-' + x.s.reste : x.s.reste === 0 ? "aujourd'hui" : 'dépassée'}` : '—'}</td></tr>`; }));
 

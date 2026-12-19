@@ -486,6 +486,7 @@ function texteSignalement(x) {
   const L = S.LIEUX[x.lieu] || { nom: x.lieu }, g = L.groupe;
   let detail = '';
   if (g === 'site') detail = `entré le ${S.fr(x.debut_site)}` + (x.fin_site ? `, sortie le ${S.fr(x.fin_site)}` : '');
+  else if (g === 'poste') detail = 'en poste';
   else if (g === 'repos') detail = `arrivé le ${S.fr(x.arrivee)}` + (x.depart_site ? `, départ sur site le ${S.fr(x.depart_site)}` : '');
   else if (g === 'conge') detail = `du ${S.fr(x.debut_conge)} au ${S.fr(x.fin_conge)}`;
   return { titre: `${S.nomComplet(x)} a signalé : ${L.nom}`, detail };
@@ -644,8 +645,8 @@ $('#btn-imprimer').addEventListener('click', () => {
 function positionTexte(c) {
   const x = aPlat(c);
   if (!x.lieu || !S.LIEUX[x.lieu]) return '<span class="puce rouge">Sans pointage</span>';
-  const g = S.LIEUX[x.lieu].groupe, classe = g === 'site' ? 'vert' : g === 'repos' ? 'terre' : 'violet';
-  return `<span class="puce ${classe}">${esc(S.LIEUX[x.lieu].nom)}${x.chauffeur_ville ? ' · ville' : ''}</span> <span class="doux" style="font-size:12px">${esc(dateHeure(x.horodatage))}</span>`
+  const g = S.LIEUX[x.lieu].groupe, classe = g === 'site' || g === 'poste' ? 'vert' : g === 'repos' ? 'terre' : 'violet';
+  return `<span class="puce ${classe}">${esc(S.LIEUX[x.lieu].nom)}${g === 'poste' ? ' · en poste' : x.chauffeur_ville ? ' · ville' : ''}</span> <span class="doux" style="font-size:12px">${esc(dateHeure(x.horodatage))}</span>`
     + (x.corrige_le ? `<br><span class="corrige" title="${esc(x.corrige_motif || '')}">✏️ ${x.corrige_chauffeur ? 'corrigée par le chauffeur' : x.saisie_logistique ? 'saisie par la logistique' : 'corrigée par la logistique'} le ${esc(dateHeure(x.corrige_le))}</span>` : '');
 }
 
@@ -806,11 +807,13 @@ document.addEventListener('click', (e) => {
 const OPTIONS_LIEUX = `<option value="">— Choisissez la position —</option>
   <optgroup label="En activité (sur site)"><option value="belinga">Site Belinga</option><option value="makokou">Makokou</option>
   <option value="ikei">Ikei Boka Boka</option><option value="booue">Booué</option><option value="batouala">Batouala</option></optgroup>
-  <optgroup label="Hors site"><option value="libreville">Libreville</option><option value="repos">En repos</option><option value="conge">En congé</option></optgroup>`;
+  <optgroup label="En poste en ville"><option value="libreville">Libreville (en poste)</option></optgroup>
+  <optgroup label="Hors activité"><option value="repos">En repos</option><option value="conge">En congé</option></optgroup>`;
 function lirePosition() {
   const lieu = $('#cp-lieu').value, g = S.LIEUX[lieu] && S.LIEUX[lieu].groupe;
   $('#cp-site').hidden = g !== 'site' && g !== 'repos'; $('#cp-sortie').hidden = g !== 'site'; $('#cp-repos').hidden = g !== 'repos'; $('#cp-conge').hidden = g !== 'conge';
   if (!g) return null;
+  if (g === 'poste') return { lieu };
   if (g === 'site') return { lieu, debut_site: $('#cp-d-site').value, fin_site: $('#cp-d-sortie').value };
   if (g === 'repos') {
     const site = $('#cp-d-site').value, arr = $('#cp-d-arrivee').value;
@@ -849,6 +852,7 @@ function majCalculPosition() {
   if (s.groupe === 'site') { bloc.className = s.depasse ? 'calcul erreur' : 'calcul';
     bloc.textContent = `${s.jours} jour${s.jours > 1 ? 's' : ''} sur site · séjour de ${s.duree} jours · repos prévu : ${s.repos} jours`
       + (s.depasse ? ' · ⚠️ date de sortie déjà passée' : ` · sortie ${s.reste === 0 ? "aujourd'hui" : 'dans ' + s.reste + ' j'}`); }
+  else if (s.groupe === 'poste') { bloc.className = 'calcul'; bloc.textContent = 'En poste à Libreville · aucune date'; }
   else if (s.groupe === 'repos') { bloc.className = 'calcul repos';
     bloc.textContent = `${s.travailles} jours sur site → repos dû : ${s.repos} jours · départ sur site le ${S.fr(s.reprise)}`
       + (s.reel !== s.repos ? ` (${s.reel} jours de repos avec cette date)` : ''); }

@@ -240,8 +240,10 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
           <option value="booue">Booué</option>
           <option value="batouala">Batouala</option>
         </optgroup>
-        <optgroup label="Hors site">
-          <option value="libreville">Libreville</option>
+        <optgroup label="En poste en ville">
+          <option value="libreville">Libreville (en poste)</option>
+        </optgroup>
+        <optgroup label="Hors activité">
           <option value="repos">En repos</option>
           <option value="conge">En congé</option>
         </optgroup>
@@ -249,7 +251,7 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
       <div id="bloc-type" hidden>
         <label id="type-question">Vous êtes :</label>
         <div class="choix-type" role="group" aria-labelledby="type-question">
-          <button type="button" class="type-btn" data-type="site" aria-pressed="false">🏗️ Chauffeur de site<small>en repos après une rotation</small></button>
+          <button type="button" class="type-btn" data-type="site" aria-pressed="false">🏗️ Chauffeur de site<small>repos après une rotation</small></button>
           <button type="button" class="type-btn" data-type="ville" aria-pressed="false">🏙️ Chauffeur de ville<small>basé à Libreville</small></button>
         </div>
       </div>
@@ -635,6 +637,10 @@ function texteSituation(c) {
       <div class="piste ${long ? 'long' : ''}"><i style="width:${Math.round(s.part * 100)}%"></i></div>
       <div class="legende"><span>${long ? `+${s.jours - S.SEUIL_MAJORE} j de repos en plus` : `Repos augmenté à partir du 15e jour`}</span><span>Repos dû : <b>${s.repos} jours</b></span></div>${quand}`;
   }
+  if (s.groupe === 'poste') {
+    return `<div class="etiquette">Ma position actuelle</div><div class="lieu">Libreville · en poste</div>
+      <div class="detail">Chauffeur en poste à Libreville</div>${quand}`;
+  }
   if (s.groupe === 'repos' && c.chauffeur_ville) {
     const r = s.reste < 0;
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)} · chauffeur de ville</div>
@@ -676,15 +682,17 @@ async function majBoutonCorriger() {
 /* ------------------------------------------------------ Formulaire */
 function lireFormulaire() {
   const lieu = $('#lieu').value, g = S.LIEUX[lieu] && S.LIEUX[lieu].groupe;
-  // 2.11 : à Libreville, le chauffeur dit d'abord s'il est chauffeur de site ou chauffeur de ville
-  const libreville = lieu === 'libreville', type = libreville ? etat.typeChauffeur : 'site';
-  document.querySelectorAll('.type-btn').forEach(b => b.setAttribute('aria-pressed', String(libreville && b.dataset.type === type)));
-  $('#bloc-type').hidden = !libreville;
-  $('#bloc-ville').hidden = !(libreville && type === 'ville');
-  $('#bloc-site').hidden = g !== 'site'; $('#bloc-repos').hidden = g !== 'repos' || (libreville && type !== 'site'); $('#bloc-conge').hidden = g !== 'conge';
+  // 2.13 : en repos, le chauffeur dit d'abord s'il est chauffeur de site (dates de rotation) ou chauffeur de ville (jours de repos).
+  // En poste à Libreville : aucune date.
+  const enRepos = g === 'repos', type = enRepos ? etat.typeChauffeur : null;
+  document.querySelectorAll('.type-btn').forEach(b => b.setAttribute('aria-pressed', String(enRepos && b.dataset.type === type)));
+  $('#bloc-type').hidden = !enRepos;
+  $('#bloc-ville').hidden = !(enRepos && type === 'ville');
+  $('#bloc-site').hidden = g !== 'site'; $('#bloc-repos').hidden = !(enRepos && type === 'site'); $('#bloc-conge').hidden = g !== 'conge';
   if (!g) return null;
-  if (libreville && !type) return { lieu, type_manquant: true };
-  if (libreville && type === 'ville') {
+  if (g === 'poste') return { lieu };
+  if (enRepos && !type) return { lieu, type_manquant: true };
+  if (enRepos && type === 'ville') {
     const auj = aujourdhui(), brut = $('#d-jours').value.trim(), n = Number(brut);
     return { lieu, chauffeur_ville: true, jours_repos: brut === '' ? null : n, arrivee: auj,
              depart_site: brut !== '' && Number.isInteger(n) && n >= 1 && n <= 60 ? S.ajouter(auj, n) : null };
@@ -745,6 +753,9 @@ function majCalcul() {
     bloc.className = 'calcul';
     bloc.innerHTML = `<b>${s.jours} jour${s.jours > 1 ? 's' : ''} sur site</b> · sortie le <b>${S.fr(s.sortie)}</b> (${s.reste > 0 ? 'dans ' + s.reste + ' jour' + (s.reste > 1 ? 's' : '') : "aujourd'hui"})`
       + `<br>Séjour de ${s.duree} jours → <b>repos prévu : ${s.repos} jours</b>`;
+  } else if (s.groupe === 'poste') {
+    bloc.className = 'calcul';
+    bloc.innerHTML = `🏙️ <b>En poste à Libreville</b> · aucune date à indiquer`;
   } else if (c.chauffeur_ville) {
     bloc.className = 'calcul repos';
     bloc.innerHTML = `🏙️ Chauffeur de ville · <b>repos de ${c.jours_repos} jour${c.jours_repos > 1 ? 's' : ''}</b>`
@@ -776,7 +787,7 @@ function ouvrirCorrection() {
   const auj = aujourdhui();
   modeFormulaire(m);
   $('#lieu').value = m.lieu;
-  etat.typeChauffeur = m.lieu === 'libreville' ? (m.chauffeur_ville ? 'ville' : 'site') : typeRetenu();
+  etat.typeChauffeur = m.lieu === 'repos' ? (m.chauffeur_ville ? 'ville' : 'site') : typeRetenu();
   $('#d-jours').value = m.chauffeur_ville && m.arrivee && m.depart_site ? S.joursEntre(m.arrivee, m.depart_site) : '';
   $('#d-site').value = m.debut_site || ''; $('#d-sortie').value = m.fin_site || '';
   $('#d-site2').value = m.debut_site || ''; $('#d-arrivee').value = m.arrivee || '';
@@ -792,7 +803,7 @@ function ouvrirFormulaire() {
   const auj = aujourdhui(), m = maSituation(), g = m && S.LIEUX[m.lieu] ? S.LIEUX[m.lieu].groupe : null;
   modeFormulaire(null);
   $('#lieu').value = '';
-  etat.typeChauffeur = m && m.lieu === 'libreville' ? (m.chauffeur_ville ? 'ville' : 'site') : typeRetenu();
+  etat.typeChauffeur = m && m.lieu === 'repos' ? (m.chauffeur_ville ? 'ville' : 'site') : typeRetenu();
   $('#d-jours').value = '';
   // Dates proposées : même rotation tant que le chauffeur reste sur site
   $('#d-site').value = g === 'site' && m.debut_site ? m.debut_site : auj;
