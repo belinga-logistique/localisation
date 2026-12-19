@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d47a1">
+<title>TranspoGest - Gestion du Transport du Personnel</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<style>
+  :root{
+    --bg:#f0f4f8; --card:#ffffff; --primary:#1565c0; --primary-d:#0d47a1;
+    --accent:#2e7d32; --danger:#c62828; --text:#1a2733; --muted:#5f6f7e; --border:#dde5ec;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',Roboto,Arial,sans-serif;}
+  body{background:var(--bg); color:var(--text); min-height:100vh;}
+  header{background:linear-gradient(135deg,var(--primary),var(--primary-d)); color:#fff; padding:18px 16px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,.2); position:sticky; top:0; z-index:10;}
+  header h1{font-size:1.25rem; letter-spacing:.5px;}
+  header p{font-size:.8rem; opacity:.85; margin-top:2px;}
+  .tabs{display:flex; background:var(--card); border-bottom:1px solid var(--border);}
+  .tabs button{flex:1; padding:14px; border:none; background:none; font-size:.95rem; font-weight:600; color:var(--muted); cursor:pointer; border-bottom:3px solid transparent;}
+  .tabs button.active{color:var(--primary); border-bottom-color:var(--primary);}
+  main{max-width:560px; margin:0 auto; padding:16px;}
+  .card{background:var(--card); border-radius:14px; padding:18px; box-shadow:0 2px 10px rgba(0,0,0,.06); margin-bottom:16px;}
+  label{display:block; font-size:.85rem; font-weight:600; margin:14px 0 6px; color:var(--text);}
+  label:first-child{margin-top:0;}
+  input,select{width:100%; padding:12px; border:1.5px solid var(--border); border-radius:10px; font-size:1rem; background:#fbfdff; color:var(--text);}
+  input:focus,select:focus{outline:none; border-color:var(--primary);}
+  .row{display:flex; gap:10px;}
+  .row > div{flex:1;}
+  .photo-box{display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:6px;}
+  .photo-preview{width:130px; height:130px; border-radius:50%; border:3px dashed var(--border); background:#f7fafc; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:2.2rem; color:var(--muted);}
+  .photo-preview img{width:100%; height:100%; object-fit:cover;}
+  .photo-btns{display:flex; gap:8px; flex-wrap:wrap; justify-content:center;}
+  .btn{border:none; border-radius:10px; padding:14px 18px; font-size:1rem; font-weight:700; cursor:pointer; transition:opacity .15s;}
+  .btn:active{opacity:.8;}
+  .btn:disabled{opacity:.6; cursor:wait;}
+  .btn-primary{background:var(--primary); color:#fff; width:100%; margin-top:20px;}
+  .btn-secondary{background:#e3ecf5; color:var(--primary);}
+  .btn-green{background:var(--accent); color:#fff; width:100%;}
+  .btn-lien{background:none; border:none; color:var(--danger); font-size:.8rem; font-weight:600; cursor:pointer; padding:6px; text-decoration:underline;}
+  .status{margin-top:14px; padding:12px; border-radius:10px; font-size:.9rem; text-align:center; display:none;}
+  .ok{background:#e8f5e9; color:var(--accent); display:block;}
+  .err{background:#ffebee; color:var(--danger); display:block;}
+  .info{background:#e3f2fd; color:var(--primary-d); display:block;}
+  .entry{display:flex; gap:12px; align-items:center; padding:12px; border:1px solid var(--border); border-radius:12px; margin-bottom:10px; background:#fbfdff;}
+  .entry img,.entry .sans-photo{width:52px; height:52px; border-radius:50%; object-fit:cover; flex:none;}
+  .entry .sans-photo{background:#eef3f8; display:flex; align-items:center; justify-content:center; font-size:1.4rem;}
+  .entry .einfo{flex:1; min-width:0;}
+  .entry .ename{font-weight:700; font-size:.95rem;}
+  .entry .edet{font-size:.8rem; color:var(--muted);}
+  .entry .epass{font-weight:800; font-size:1.1rem; color:var(--primary-d); text-align:center; min-width:46px;}
+  .entry .epass small{display:block; font-size:.65rem; font-weight:600; color:var(--muted);}
+  .total-bar{display:flex; justify-content:space-around; background:linear-gradient(135deg,var(--accent),#1b5e20); color:#fff; border-radius:14px; padding:16px; margin-bottom:16px; text-align:center;}
+  .total-bar .num{font-size:1.6rem; font-weight:800;}
+  .total-bar .lbl{font-size:.75rem; opacity:.9;}
+  .empty{text-align:center; color:var(--muted); padding:30px 10px; font-size:.9rem;}
+  .hint{font-size:.8rem; color:var(--muted); margin-top:6px; line-height:1.4;}
+  .hidden{display:none !important;}
+
+  /* ===== Rapport imprimable (PDF) ===== */
+  #rapport{display:none;}
+  @media print{
+    @page{size:A4; margin:14mm;}
+    body{background:#fff;}
+    header,.tabs,main{display:none !important;}
+    #rapport{display:block; color:#000; font-size:10.5pt;}
+    #rapport h1{font-size:16pt; color:#0d47a1; margin-bottom:2pt;}
+    #rapport .sous{color:#444; margin-bottom:10pt;}
+    #rapport .chiffres{display:flex; gap:10pt; margin:8pt 0 12pt;}
+    #rapport .chiffres div{flex:1; border:1px solid #bbb; border-radius:6pt; padding:6pt; text-align:center;}
+    #rapport .chiffres b{display:block; font-size:16pt;}
+    #rapport h2{font-size:12pt; margin:14pt 0 6pt; color:#1b5e20;}
+    #rapport table{width:100%; border-collapse:collapse;}
+    #rapport th,#rapport td{border:1px solid #999; padding:3pt 5pt; text-align:left; vertical-align:middle;}
+    #rapport th{background:#e8eef5; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    #rapport td.n,#rapport th.n{text-align:right;}
+    #rapport tr{break-inside:avoid;}
+    #rapport img{width:28pt; height:28pt; object-fit:cover; border-radius:50%;}
+    #rapport .total td{font-weight:bold; background:#f3f6f9; -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    #rapport .pied{margin-top:14pt; font-size:8.5pt; color:#555;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚌 TranspoGest</h1>
+  <p>Gestion du transport du personnel</p>
+</header>
+
+<div class="tabs">
+  <button id="tab-form" class="active" type="button" onclick="showTab('form')">📝 Déclaration</button>
+  <button id="tab-history" type="button" onclick="showTab('history')">📋 Historique</button>
+  <button id="tab-print" type="button" onclick="showTab('print')">🖨️ PDF</button>
+</div>
+
+<main>
+
+  <!-- ===== FORMULAIRE ===== -->
+  <section id="view-form">
+    <div class="card">
+      <div class="photo-box">
+        <div class="photo-preview" id="photoPreview">📷</div>
+        <input type="file" id="photoCamera" accept="image/*" capture="user" class="hidden">
+        <input type="file" id="photoGalerie" accept="image/*" class="hidden">
+        <div class="photo-btns">
+          <button class="btn btn-secondary" type="button" onclick="document.getElementById('photoCamera').click()">📸 Prendre une photo</button>
+          <button class="btn btn-secondary" type="button" onclick="document.getElementById('photoGalerie').click()">🖼️ Galerie</button>
+        </div>
+      </div>
+
+      <label for="nom">Nom du chauffeur *</label>
+      <input type="text" id="nom" list="listeChauffeurs" placeholder="Ex : Jean Mba" autocomplete="name" maxlength="80">
+      <datalist id="listeChauffeurs"></datalist>
+
+      <div class="row">
+        <div>
+          <label for="date">Date *</label>
+          <input type="date" id="date">
+        </div>
+        <div>
+          <label for="heure">Heure *</label>
+          <input type="time" id="heure">
+        </div>
+      </div>
+
+      <label for="tel">Numéro de téléphone *</label>
+      <input type="tel" id="tel" placeholder="Ex : 077 12 34 56" autocomplete="tel" maxlength="20">
+
+      <label for="entreprise">Entreprise *</label>
+      <input type="text" id="entreprise" list="listeEntreprises" placeholder="Ex : LOGISTIK SARL" maxlength="80">
+      <datalist id="listeEntreprises"></datalist>
+
+      <label for="passagers">Nombre de passagers transportés *</label>
+      <input type="number" id="passagers" min="0" max="500" step="1" placeholder="Ex : 25" inputmode="numeric">
+
+      <button class="btn btn-primary" id="btnSend" type="button" onclick="enregistrer()">💾 Enregistrer la déclaration</button>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ===== HISTORIQUE ===== -->
+  <section id="view-history" class="hidden">
+    <div class="total-bar">
+      <div><div class="num" id="tPass">0</div><div class="lbl">Passagers (aujourd'hui)</div></div>
+      <div><div class="num" id="tCourses">0</div><div class="lbl">Déclarations (aujourd'hui)</div></div>
+      <div><div class="num" id="tTotal">0</div><div class="lbl">Total général</div></div>
+    </div>
+    <div id="historyList"></div>
+  </section>
+
+  <!-- ===== IMPRESSION PDF ===== -->
+  <section id="view-print" class="hidden">
+    <div class="card">
+      <b>🖨️ Rapport à imprimer ou enregistrer en PDF</b>
+      <label for="periode">Période</label>
+      <select id="periode" onchange="majPeriode()">
+        <option value="jour">Aujourd'hui</option>
+        <option value="semaine">Cette semaine (depuis lundi)</option>
+        <option value="mois">Ce mois-ci</option>
+        <option value="perso">Choisir les dates…</option>
+        <option value="tout">Tout l'historique</option>
+      </select>
+      <div class="row" id="datesPerso">
+        <div><label for="du">Du</label><input type="date" id="du" onchange="majApercu()"></div>
+        <div><label for="au">Au</label><input type="date" id="au" onchange="majApercu()"></div>
+      </div>
+      <label for="filtreChauffeur">Chauffeur</label>
+      <select id="filtreChauffeur" onchange="majApercu()"><option value="">Tous les chauffeurs</option></select>
+      <label style="display:flex; gap:8px; align-items:center; font-weight:500;"><input type="checkbox" id="avecPhotos" checked style="width:auto"> Mettre les photos dans le rapport</label>
+      <p class="hint" id="apercu"></p>
+      <button class="btn btn-green" type="button" style="margin-top:14px;" onclick="imprimer()">🖨️ Imprimer / Enregistrer en PDF</button>
+      <p class="hint">Dans la fenêtre qui s'ouvre, choisissez <b>« Enregistrer au format PDF »</b> comme imprimante pour obtenir le fichier, puis partagez-le (WhatsApp, e-mail…).</p>
+    </div>
+    <div class="card">
+      <b>💡 À savoir</b>
+      <p class="hint">Les déclarations sont enregistrées <b>sur ce téléphone uniquement</b>. Le rapport PDF est le moyen de les transmettre. Faites-le régulièrement (par exemple chaque soir ou chaque semaine).</p>
+      <button class="btn btn-lien" type="button" style="margin-top:8px;" onclick="toutEffacer()">Effacer tout l'historique du téléphone</button>
+    </div>
+  </section>
+
+</main>
+
+<div id="rapport" aria-hidden="true"></div>
+
+<script>
+'use strict';
+/* ================== STOCKAGE SUR LE TÉLÉPHONE (IndexedDB) ================== */
+const DB_NOM = 'transpogest', STORE = 'declarations', LS_ENT = 'tg_entreprises', LS_CHAUF = 'tg_chauffeurs';
+let photoB64 = null, enregistrementEnCours = false, cache = [];
+
+function ouvrirDB() {
+  return new Promise((ok, ko) => {
+    const r = indexedDB.open(DB_NOM, 1);
+    r.onupgradeneeded = () => { const s = r.result.createObjectStore(STORE, { keyPath: 'id' }); s.createIndex('date', 'date'); };
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ko(r.error);
+  });
+}
+const dbPromise = ouvrirDB();
+async function tx(mode, fn) {
+  const db = await dbPromise;
+  return new Promise((ok, ko) => {
+    const t = db.transaction(STORE, mode), s = t.objectStore(STORE);
+    const res = fn(s);
+    t.oncomplete = () => ok(res && 'result' in res ? res.result : undefined);
+    t.onerror = () => ko(t.error); t.onabort = () => ko(t.error);
+  });
+}
+const toutes = () => tx('readonly', s => s.getAll());
+const ajouter = (e) => tx('readwrite', s => s.put(e));
+const supprimer = (id) => tx('readwrite', s => s.delete(id));
+const viderTout = () => tx('readwrite', s => s.clear());
+async function recharger() {
+  cache = (await toutes()).sort((a, b) => (b.date + b.heure).localeCompare(a.date + a.heure) || b.ts - a.ts);
+  return cache;
+}
+
+/* Ancienne version : récupère les déclarations gardées dans le navigateur (localStorage) */
+async function migrerAncien() {
+  try {
+    const anciens = JSON.parse(localStorage.getItem('tg_entries') || '[]');
+    if (!Array.isArray(anciens) || !anciens.length) return;
+    for (const e of anciens) await ajouter({ id: e.id || uuid(), nom: e.nom, date: e.date, heure: e.heure, tel: e.tel, entreprise: e.entreprise, passagers: Number(e.passagers) || 0, photo: e.photo || null, ts: e.ts || Date.now() });
+    localStorage.removeItem('tg_entries'); localStorage.removeItem('tg_sheet_url'); localStorage.removeItem('tg_cle');
+  } catch (e) { /* rien à migrer */ }
+}
+
+function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* mémoire pleine : sans gravité */ } }
+function uuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+}
+const p2 = n => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+function aujourdhui() { return iso(new Date()); }
+const fr = (s) => s ? s.split('-').reverse().join('/') : '';
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const photoSure = (p) => typeof p === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
+
+/* ================== UI ================== */
+function showTab(v) {
+  ['form', 'history', 'print'].forEach(t => {
+    document.getElementById('view-' + t).classList.toggle('hidden', t !== v);
+    document.getElementById('tab-' + t).classList.toggle('active', t === v);
+  });
+  if (v === 'history') renderHistory();
+  if (v === 'print') preparerImpression();
+}
+function setStatus(el, msg, cls) { el.className = 'status ' + cls; el.textContent = msg; }
+function stampNow() {
+  const d = new Date();
+  document.getElementById('date').value = aujourdhui();
+  document.getElementById('heure').value = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+}
+stampNow();
+
+/* ================== PHOTO ================== */
+function lirePhoto(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      // Photo réduite (320 px) : assez nette pour reconnaître le chauffeur, légère pour le téléphone
+      const c = document.createElement('canvas');
+      const s = Math.min(1, 320 / Math.max(img.width, img.height));
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      photoB64 = c.toDataURL('image/jpeg', 0.72);
+      const prev = document.getElementById('photoPreview');
+      prev.textContent = '';
+      const im = document.createElement('img'); im.src = photoB64; im.alt = 'Photo du chauffeur'; prev.appendChild(im);
+    };
+    img.onerror = () => setStatus(document.getElementById('status'), '⚠️ Cette image ne peut pas être lue. Choisissez une autre photo.', 'err');
+    img.src = ev.target.result;
+  };
+  r.readAsDataURL(f);
+}
+document.getElementById('photoCamera').addEventListener('change', lirePhoto);
+document.getElementById('photoGalerie').addEventListener('change', lirePhoto);
+
+/* ================== ENREGISTREMENT ================== */
+async function enregistrer() {
+  if (enregistrementEnCours) return;                 // pas de double enregistrement
+  const nom = document.getElementById('nom').value.trim();
+  const date = document.getElementById('date').value;
+  const heure = document.getElementById('heure').value;
+  const tel = document.getElementById('tel').value.trim();
+  const ent = document.getElementById('entreprise').value.trim();
+  const brut = document.getElementById('passagers').value.trim();
+  const nb = Number(brut);
+  const st = document.getElementById('status');
+
+  if (!nom || !date || !heure || !tel || !ent || brut === '') { setStatus(st, '⚠️ Veuillez remplir tous les champs obligatoires.', 'err'); return; }
+  if (!Number.isInteger(nb) || nb < 0 || nb > 500) { setStatus(st, '⚠️ Le nombre de passagers doit être un nombre entier entre 0 et 500.', 'err'); return; }
+  if (tel.replace(/\D/g, '').length < 8) { setStatus(st, '⚠️ Numéro de téléphone incomplet.', 'err'); return; }
+  if (date > aujourdhui()) { setStatus(st, '⚠️ La date ne peut pas être dans le futur.', 'err'); return; }
+
+  const btn = document.getElementById('btnSend');
+  enregistrementEnCours = true; btn.disabled = true;
+  try {
+    await ajouter({ id: uuid(), nom, date, heure, tel, entreprise: ent, passagers: nb, photo: photoB64, ts: Date.now() });
+    memoriser(LS_ENT, ent);
+    memoriserChauffeur(nom, tel);
+    setStatus(st, `✅ Déclaration enregistrée : ${nom}, ${nb} passager(s).`, 'ok');
+    resetForm();
+  } catch (e) {
+    setStatus(st, '❌ Enregistrement impossible (mémoire du téléphone pleine ?). Faites un PDF puis effacez l\'historique.', 'err');
+  } finally { enregistrementEnCours = false; btn.disabled = false; }
+}
+function memoriser(cle, valeur) {
+  const l = load(cle, []).filter(x => x !== valeur); l.push(valeur); save(cle, l.slice(-50));
+  remplirListes();
+}
+/* Le nom choisi dans la liste remplit aussi le téléphone */
+function memoriserChauffeur(nom, tel) {
+  const m = load(LS_CHAUF, {}); m[nom] = tel; save(LS_CHAUF, m); remplirListes();
+}
+document.getElementById('nom').addEventListener('input', e => {   // dès que le nom choisi dans la liste est reconnu
+  const tel = load(LS_CHAUF, {})[e.target.value.trim()];
+  if (tel && !document.getElementById('tel').value) document.getElementById('tel').value = tel;
+});
+function resetForm() {
+  ['nom', 'tel', 'entreprise', 'passagers'].forEach(id => document.getElementById(id).value = '');
+  photoB64 = null;
+  document.getElementById('photoPreview').textContent = '📷';
+  document.getElementById('photoCamera').value = '';
+  document.getElementById('photoGalerie').value = '';
+  stampNow();
+}
+function remplirListes() {
+  document.getElementById('listeEntreprises').innerHTML = load(LS_ENT, []).map(e => `<option value="${esc(e)}">`).join('');
+  document.getElementById('listeChauffeurs').innerHTML = Object.keys(load(LS_CHAUF, {})).map(e => `<option value="${esc(e)}">`).join('');
+}
+remplirListes();
+
+/* ================== HISTORIQUE ================== */
+async function renderHistory() {
+  const entries = await recharger();
+  const today = aujourdhui();
+  const duJour = entries.filter(e => e.date === today);
+  document.getElementById('tPass').textContent = duJour.reduce((a, e) => a + (Number(e.passagers) || 0), 0);
+  document.getElementById('tCourses').textContent = duJour.length;
+  document.getElementById('tTotal').textContent = entries.reduce((a, e) => a + (Number(e.passagers) || 0), 0);
+  const list = document.getElementById('historyList');
+  if (!entries.length) { list.innerHTML = '<div class="empty">Aucune déclaration pour le moment.</div>'; return; }
+  list.innerHTML = entries.map(e => `
+    <div class="entry">
+      ${photoSure(e.photo) ? `<img src="${e.photo}" alt="">` : '<div class="sans-photo" aria-hidden="true">👤</div>'}
+      <div class="einfo">
+        <div class="ename">${esc(e.nom)}</div>
+        <div class="edet">${fr(e.date)} à ${esc(e.heure)} • ${esc(e.entreprise)}<br>${esc(e.tel)}</div>
+        <button class="btn-lien" type="button" data-suppr="${esc(e.id)}">Supprimer</button>
+      </div>
+      <div class="epass">${esc(e.passagers)}<small>passagers</small></div>
+    </div>`).join('');
+}
+document.getElementById('historyList').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-suppr]'); if (!b) return;
+  const e = cache.find(x => x.id === b.dataset.suppr);
+  if (e && confirm(`Supprimer la déclaration de ${e.nom} du ${fr(e.date)} à ${e.heure} (${e.passagers} passagers) ?`)) { await supprimer(e.id); renderHistory(); }
+});
+
+/* ================== IMPRESSION / PDF ================== */
+function bornes() {
+  const p = document.getElementById('periode').value, d = new Date(), auj = aujourdhui();
+  if (p === 'jour') return [auj, auj];
+  if (p === 'semaine') { const l = new Date(d); l.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return [iso(l), auj]; }
+  if (p === 'mois') return [`${d.getFullYear()}-${p2(d.getMonth() + 1)}-01`, auj];
+  if (p === 'perso') { const du = document.getElementById('du').value, au = document.getElementById('au').value; return [du || '0000-01-01', au || '9999-12-31']; }
+  return ['0000-01-01', '9999-12-31'];
+}
+function selection() {
+  const [du, au] = bornes(), ch = document.getElementById('filtreChauffeur').value;
+  return cache.filter(e => e.date >= du && e.date <= au && (!ch || e.nom === ch))
+              .sort((a, b) => (a.date + a.heure).localeCompare(b.date + b.heure));
+}
+async function preparerImpression() {
+  await recharger();
+  const sel = document.getElementById('filtreChauffeur'), garde = sel.value;
+  const noms = [...new Set(cache.map(e => e.nom))].sort((a, b) => a.localeCompare(b, 'fr'));
+  sel.innerHTML = '<option value="">Tous les chauffeurs</option>' + noms.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  if (noms.includes(garde)) sel.value = garde;
+  if (!document.getElementById('du').value) { document.getElementById('du').value = aujourdhui(); document.getElementById('au').value = aujourdhui(); }
+  majPeriode();
+}
+function majPeriode() {
+  document.getElementById('datesPerso').classList.toggle('hidden', document.getElementById('periode').value !== 'perso');
+  majApercu();
+}
+function majApercu() {
+  const s = selection();
+  document.getElementById('apercu').textContent = s.length
+    ? `${s.length} déclaration(s), ${s.reduce((a, e) => a + e.passagers, 0)} passager(s) au total.`
+    : 'Aucune déclaration sur cette période.';
+}
+function libellePeriode() {
+  const [du, au] = bornes(), p = document.getElementById('periode').value;
+  if (p === 'tout') return 'Tout l\'historique';
+  if (p === 'perso' && du === '0000-01-01' && au === '9999-12-31') return 'Tout l\'historique';
+  return du === au ? `Journée du ${fr(du)}` : `Du ${fr(du === '0000-01-01' ? '' : du) || '…'} au ${fr(au === '9999-12-31' ? '' : au) || '…'}`;
+}
+function imprimer() {
+  const s = selection();
+  if (!s.length) { alert('Aucune déclaration sur cette période.'); return; }
+  const photos = document.getElementById('avecPhotos').checked, ch = document.getElementById('filtreChauffeur').value;
+  const total = s.reduce((a, e) => a + e.passagers, 0);
+  const jours = new Set(s.map(e => e.date)).size, chauffeurs = new Set(s.map(e => e.nom)).size;
+  // Totaux par jour et par chauffeur (remplace l'onglet « Totaux par jour » du Google Sheet)
+  const tot = new Map();
+  s.forEach(e => { const k = e.date + '|' + e.nom; const t = tot.get(k) || { date: e.date, nom: e.nom, n: 0, p: 0 }; t.n++; t.p += e.passagers; tot.set(k, t); });
+  const lignesTot = [...tot.values()].sort((a, b) => a.date.localeCompare(b.date) || a.nom.localeCompare(b.nom, 'fr'));
+  const maintenant = new Date();
+  document.getElementById('rapport').innerHTML = `
+    <h1>🚌 TranspoGest — Transport du personnel</h1>
+    <div class="sous">${esc(libellePeriode())}${ch ? ' · Chauffeur : ' + esc(ch) : ''}</div>
+    <div class="chiffres">
+      <div><b>${total}</b>passagers</div><div><b>${s.length}</b>déclarations</div>
+      <div><b>${chauffeurs}</b>chauffeur(s)</div><div><b>${jours}</b>jour(s)</div>
+    </div>
+    <h2>Total des passagers par jour et par chauffeur</h2>
+    <table><thead><tr><th>Date</th><th>Chauffeur</th><th class="n">Déclarations</th><th class="n">Passagers</th></tr></thead><tbody>
+      ${lignesTot.map(t => `<tr><td>${fr(t.date)}</td><td>${esc(t.nom)}</td><td class="n">${t.n}</td><td class="n">${t.p}</td></tr>`).join('')}
+      <tr class="total"><td colspan="2">TOTAL</td><td class="n">${s.length}</td><td class="n">${total}</td></tr>
+    </tbody></table>
+    <h2>Détail des déclarations</h2>
+    <table><thead><tr>${photos ? '<th>Photo</th>' : ''}<th>Date</th><th>Heure</th><th>Chauffeur</th><th>Téléphone</th><th>Entreprise</th><th class="n">Passagers</th></tr></thead><tbody>
+      ${s.map(e => `<tr>${photos ? `<td>${photoSure(e.photo) ? `<img src="${e.photo}" alt="">` : '—'}</td>` : ''}<td>${fr(e.date)}</td><td>${esc(e.heure)}</td><td>${esc(e.nom)}</td><td>${esc(e.tel)}</td><td>${esc(e.entreprise)}</td><td class="n">${e.passagers}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="pied">Rapport généré le ${fr(aujourdhui())} à ${p2(maintenant.getHours())} h ${p2(maintenant.getMinutes())} depuis l'application TranspoGest.</div>`;
+  const titre = document.title;
+  document.title = `TranspoGest ${libellePeriode().replace(/\//g, '-')}`;   // nom proposé pour le fichier PDF
+  // Attendre que les photos soient prêtes avant d'ouvrir l'impression
+  const imgs = [...document.querySelectorAll('#rapport img')];
+  Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => {
+    window.print();
+    setTimeout(() => { document.title = titre; }, 1000);
+  });
+}
+async function toutEffacer() {
+  await recharger();
+  if (!cache.length) { alert('L\'historique est déjà vide.'); return; }
+  if (confirm(`Effacer les ${cache.length} déclarations de ce téléphone ? Faites d'abord un PDF si vous voulez les garder. Cette action est définitive.`)) {
+    await viderTout(); await recharger(); majApercu(); alert('Historique effacé.');
+  }
+}
+
+/* ================== DÉMARRAGE ================== */
+migrerAncien().then(recharger);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
