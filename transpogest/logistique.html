@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d47a1">
+<title>TranspoGest — Logistique</title>
+<link rel="icon" href="icone-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root{ --bg:#f0f4f8; --card:#fff; --primary:#1565c0; --primary-d:#0d47a1; --accent:#2e7d32; --danger:#c62828; --text:#1a2733; --muted:#5f6f7e; --border:#dde5ec; }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',Roboto,Arial,sans-serif;}
+  body{background:var(--bg); color:var(--text); min-height:100vh;}
+  header{background:linear-gradient(135deg,var(--primary),var(--primary-d)); color:#fff; padding:12px 18px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; position:sticky; top:0; z-index:5; box-shadow:0 2px 8px rgba(0,0,0,.2);}
+  header h1{font-size:1.15rem; flex:1; min-width:200px;}
+  header h1 small{display:block; font-size:.75rem; font-weight:400; opacity:.85;}
+  header .qui{font-size:.85rem; opacity:.9;}
+  main{max-width:1200px; margin:0 auto; padding:16px;}
+  .card{background:var(--card); border-radius:14px; padding:16px 18px; box-shadow:0 2px 10px rgba(0,0,0,.06); margin-bottom:16px;}
+  h2{font-size:1.05rem; margin-bottom:10px; color:var(--primary-d);}
+  label{display:block; font-size:.8rem; font-weight:600; margin-bottom:4px; color:var(--muted);}
+  input,select{width:100%; padding:10px; border:1.5px solid var(--border); border-radius:9px; font-size:.95rem; background:#fbfdff; color:var(--text);}
+  .btn{border:none; border-radius:9px; padding:10px 16px; font-size:.95rem; font-weight:700; cursor:pointer; background:var(--primary); color:#fff;}
+  .btn.sec{background:#e3ecf5; color:var(--primary);}
+  .btn.blanc{background:rgba(255,255,255,.18); color:#fff;}
+  .btn.vert{background:var(--accent);}
+  .btn.petit{padding:6px 10px; font-size:.8rem;}
+  .btn.rouge{background:#ffebee; color:var(--danger);}
+  .btn:disabled{opacity:.6; cursor:wait;}
+  .filtres{display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; align-items:end;}
+  .chiffres{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px;}
+  .chiffre{background:var(--card); border-radius:14px; padding:14px; box-shadow:0 2px 10px rgba(0,0,0,.06);}
+  .chiffre b{display:block; font-size:1.9rem; color:var(--primary-d);}
+  .chiffre span{font-size:.8rem; color:var(--muted);}
+  .chiffre.vert b{color:var(--accent);}
+  .grille2{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px;}
+  .tableau{overflow-x:auto;}
+  table{width:100%; border-collapse:collapse; font-size:.9rem;}
+  th,td{padding:8px 8px; border-bottom:1px solid var(--border); text-align:left; vertical-align:middle;}
+  th{font-size:.75rem; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); background:#f7fafc;}
+  td.n,th.n{text-align:right;} td.n{font-weight:700;}
+  tr.total td{font-weight:800; background:#f3f6f9;}
+  img.ph{width:40px; height:40px; border-radius:50%; object-fit:cover; display:block;}
+  .ph-vide{width:40px; height:40px; border-radius:50%; background:#eef3f8; display:flex; align-items:center; justify-content:center;}
+  .doux{color:var(--muted); font-size:.85rem;}
+  .vide{color:var(--muted); text-align:center; padding:20px;}
+  .alerte{background:#fff8e1; border-left:0; border-radius:12px; padding:12px 14px; color:#6b3d00; font-size:.9rem;}
+  .connexion{max-width:400px; margin:60px auto; background:#fff; border-radius:16px; padding:26px; box-shadow:0 4px 18px rgba(0,0,0,.08);}
+  .connexion img{width:64px; height:64px; border-radius:14px;}
+  .connexion h1{font-size:1.3rem; margin:10px 0 4px; color:var(--primary-d);}
+  .connexion .btn{width:100%; margin-top:16px; padding:13px;}
+  .connexion label{margin-top:14px;}
+  .msg{margin-top:12px; padding:10px; border-radius:9px; background:#ffebee; color:var(--danger); font-size:.9rem;}
+  .hidden{display:none !important;}
+  @media print{
+    @page{size:A4 landscape; margin:10mm;}
+    header,.filtres-carte,.no-print,.btn{display:none !important;}
+    body{background:#fff;} main{max-width:none; padding:0;}
+    .card,.chiffre{box-shadow:none; border:1px solid #bbb; break-inside:avoid;}
+    #titre-impression{display:block !important;}
+    th{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== CONNEXION ===== -->
+<section id="e-connexion" class="hidden">
+  <div class="connexion">
+    <img src="icone-192.png" alt="">
+    <h1>TranspoGest — Logistique</h1>
+    <p class="doux">Transport du personnel · accès réservé (mêmes comptes que la logistique de Belinga Localisation)</p>
+    <form id="f-connexion" novalidate>
+      <label for="l-email">E-mail</label>
+      <input id="l-email" type="email" autocomplete="username" required>
+      <label for="l-mdp">Mot de passe</label>
+      <input id="l-mdp" type="password" autocomplete="current-password" required>
+      <button class="btn" id="l-btn" type="submit">Se connecter</button>
+    </form>
+    <div id="l-msg" class="msg hidden" role="alert"></div>
+  </div>
+</section>
+
+<!-- ===== APPLICATION ===== -->
+<div id="app" class="hidden">
+  <header>
+    <h1>🚌 TranspoGest — Logistique<small>Transport du personnel · passagers déclarés par les chauffeurs</small></h1>
+    <span class="qui" id="qui"></span>
+    <button class="btn blanc" type="button" id="btn-actualiser">🔄 Actualiser</button>
+    <button class="btn blanc" type="button" id="btn-imprimer">🖨️ Imprimer / PDF</button>
+    <button class="btn blanc" type="button" id="btn-deconnexion">Se déconnecter</button>
+  </header>
+  <main>
+    <div id="titre-impression" style="display:none; margin-bottom:10px;">
+      <h1 style="color:#0d47a1; font-size:16pt;">🚌 TranspoGest — Transport du personnel</h1>
+      <div id="titre-periode" class="doux"></div>
+    </div>
+
+    <div class="card filtres-carte">
+      <div class="filtres">
+        <div><label for="f-periode">Période</label>
+          <select id="f-periode">
+            <option value="jour">Aujourd'hui</option><option value="hier">Hier</option>
+            <option value="semaine">Cette semaine (depuis lundi)</option><option value="mois">Ce mois-ci</option>
+            <option value="mois_prec">Le mois dernier</option><option value="perso">Choisir les dates…</option>
+          </select></div>
+        <div class="perso hidden"><label for="f-du">Du</label><input type="date" id="f-du"></div>
+        <div class="perso hidden"><label for="f-au">Au</label><input type="date" id="f-au"></div>
+        <div><label for="f-entreprise">Entreprise</label><select id="f-entreprise"><option value="">Toutes</option></select></div>
+        <div><label for="f-recherche">Rechercher un chauffeur</label><input type="search" id="f-recherche" placeholder="Nom ou téléphone"></div>
+      </div>
+      <p class="doux" id="maj" style="margin-top:10px;"></p>
+    </div>
+
+    <div class="chiffres">
+      <div class="chiffre vert"><b id="k-pass">0</b><span>passagers transportés</span></div>
+      <div class="chiffre"><b id="k-decl">0</b><span>déclarations</span></div>
+      <div class="chiffre"><b id="k-chauf">0</b><span>chauffeurs</span></div>
+      <div class="chiffre"><b id="k-ent">0</b><span>entreprises</span></div>
+    </div>
+
+    <div class="card no-print" id="bloc-attente"></div>
+
+    <div class="card">
+      <h2>👤 Par chauffeur</h2>
+      <div class="tableau"><table>
+        <thead><tr><th></th><th>Chauffeur</th><th>Téléphone</th><th>Entreprise(s)</th><th class="n">Déclarations</th><th class="n">Passagers</th><th>Dernière déclaration</th><th class="no-print"></th></tr></thead>
+        <tbody id="t-chauffeurs"></tbody></table></div>
+    </div>
+
+    <div class="grille2">
+      <div class="card">
+        <h2>🏢 Par entreprise</h2>
+        <div class="tableau"><table><thead><tr><th>Entreprise</th><th class="n">Déclarations</th><th class="n">Passagers</th></tr></thead><tbody id="t-entreprises"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h2>📅 Par jour</h2>
+        <div class="tableau"><table><thead><tr><th>Date</th><th class="n">Chauffeurs</th><th class="n">Déclarations</th><th class="n">Passagers</th></tr></thead><tbody id="t-jours"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📋 Détail des déclarations</h2>
+      <div class="tableau"><table>
+        <thead><tr><th>Photo</th><th>Date</th><th>Heure</th><th>Chauffeur</th><th>Téléphone</th><th>Entreprise</th><th class="n">Passagers</th><th class="no-print"></th></tr></thead>
+        <tbody id="t-detail"></tbody></table></div>
+    </div>
+    <p class="doux" style="margin:8px 0 30px;" id="pied"></p>
+  </main>
+</div>
+
+<script>
+'use strict';
+const SB_URL = 'https://pgoesbhdbmnjscmvsflv.supabase.co', SB_CLE = 'sb_publishable_QLqQLvr7DrGwfwXcM3EE2Q_x8vjMojB';
+// Même session que la logistique de Belinga Localisation (même site, même compte)
+const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_CLE, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'loc-logistique-auth' } }) : null;
+const $ = (s) => document.querySelector(s);
+const p2 = n => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const fr = (s) => s ? s.split('-').reverse().join('/') : '';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const photoSure = (p) => typeof p === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
+const photoHtml = (p) => photoSure(p) ? `<img class="ph" src="${p}" alt="">` : '<div class="ph-vide" aria-hidden="true">👤</div>';
+const normal = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function numeroWa(tel) { const t = String(tel || '').replace(/\D/g, ''); return t ? '241' + (t.length === 9 && t.startsWith('0') ? t.slice(1) : t.replace(/^241/, '')) : ''; }
+const etat = { donnees: [], telephones: [], aujourdhui: iso(new Date()), minuteur: null };
+
+/* ----------------------------------------------------------- Connexion */
+function afficherConnexion(msg) {
+  $('#app').classList.add('hidden'); $('#e-connexion').classList.remove('hidden');
+  const m = $('#l-msg'); m.classList.toggle('hidden', !msg); m.textContent = msg || '';
+}
+$('#f-connexion').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const email = $('#l-email').value.trim(), mdp = $('#l-mdp').value;
+  if (!email || !mdp) return afficherConnexion('Saisissez votre e-mail et votre mot de passe.');
+  const b = $('#l-btn'); b.disabled = true; b.textContent = 'Connexion…';
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: mdp });
+    if (error) throw new Error(/Invalid login/i.test(error.message) ? 'E-mail ou mot de passe incorrect.' : error.message);
+    $('#l-mdp').value = '';
+    await ouvrir(data.user);
+  } catch (e) { afficherConnexion(e.message); }
+  finally { b.disabled = false; b.textContent = 'Se connecter'; }
+});
+async function ouvrir(user) {
+  const { data: ok } = await sb.rpc('loc_est_gestionnaire');
+  if (!ok) { await sb.auth.signOut(); return afficherConnexion("Ce compte n'est pas un compte de la logistique."); }
+  $('#qui').textContent = user.email;
+  $('#e-connexion').classList.add('hidden'); $('#app').classList.remove('hidden');
+  await charger();
+  clearInterval(etat.minuteur);
+  etat.minuteur = setInterval(() => { if (!document.hidden) charger(); }, 2 * 60 * 1000);
+}
+$('#btn-deconnexion').addEventListener('click', async () => { clearInterval(etat.minuteur); await sb.auth.signOut(); afficherConnexion(); });
+
+/* ---------------------------------------------------------- Données */
+function bornes() {
+  const p = $('#f-periode').value, d = new Date(), auj = iso(d);
+  if (p === 'jour') return [auj, auj];
+  if (p === 'hier') { const h = new Date(d); h.setDate(d.getDate() - 1); return [iso(h), iso(h)]; }
+  if (p === 'semaine') { const l = new Date(d); l.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return [iso(l), auj]; }
+  if (p === 'mois') return [`${d.getFullYear()}-${p2(d.getMonth() + 1)}-01`, auj];
+  if (p === 'mois_prec') { const deb = new Date(d.getFullYear(), d.getMonth() - 1, 1), fin = new Date(d.getFullYear(), d.getMonth(), 0); return [iso(deb), iso(fin)]; }
+  const du = $('#f-du').value || auj, au = $('#f-au').value || du;
+  return du <= au ? [du, au] : [au, du];
+}
+async function charger() {
+  const [du, au] = bornes(), b = $('#btn-actualiser');
+  b.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('tg_liste', { p_du: du, p_au: au, p_photos: true });
+    if (error) {
+      if (/JWT|token|session/i.test(error.message)) return afficherConnexion('Session expirée : reconnectez-vous.');
+      throw error;
+    }
+    etat.donnees = data.declarations || []; etat.telephones = data.telephones || []; etat.aujourdhui = data.aujourdhui || iso(new Date());
+    const ents = [...new Set(etat.donnees.map(x => x.entreprise))].sort((a, c) => a.localeCompare(c, 'fr')), sel = $('#f-entreprise'), garde = sel.value;
+    sel.innerHTML = '<option value="">Toutes</option>' + ents.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
+    if (ents.includes(garde)) sel.value = garde;
+    const m = new Date();
+    $('#maj').textContent = `Mis à jour à ${p2(m.getHours())} h ${p2(m.getMinutes())} · mise à jour automatique toutes les 2 minutes`;
+    afficher();
+  } catch (e) { $('#maj').textContent = '⚠️ Chargement impossible : ' + (e.message || e); }
+  finally { b.disabled = false; }
+}
+function filtrees() {
+  const ent = $('#f-entreprise').value, q = normal($('#f-recherche').value), qTel = q.replace(/\D/g, '');
+  return etat.donnees.filter(x => (!ent || x.entreprise === ent) && (!q || normal(x.nom).includes(q) || (qTel && String(x.tel).replace(/\D/g, '').includes(qTel))));
+}
+/* Un même chauffeur = même téléphone (sinon même nom) */
+const cleChauffeur = (x) => { const t = String(x.tel).replace(/\D/g, '').replace(/^241/, '').replace(/^0+/, ''); return t.length >= 7 ? 't' + t : 'n' + normal(x.nom); };
+
+function afficher() {
+  const L = filtrees(), [du, au] = bornes();
+  const total = L.reduce((a, x) => a + x.passagers, 0);
+  $('#k-pass').textContent = total; $('#k-decl').textContent = L.length;
+  $('#k-chauf').textContent = new Set(L.map(cleChauffeur)).size; $('#k-ent').textContent = new Set(L.map(x => x.entreprise)).size;
+  $('#titre-periode').textContent = (du === au ? `Journée du ${fr(du)}` : `Du ${fr(du)} au ${fr(au)}`) + ($('#f-entreprise').value ? ` · ${$('#f-entreprise').value}` : '');
+
+  // Téléphones avec l'alarme activée qui n'ont pas déclaré aujourd'hui
+  const sansDecl = etat.telephones.filter(t => !t.dernier_jour || t.dernier_jour < etat.aujourdhui);
+  $('#bloc-attente').innerHTML = sansDecl.length
+    ? `<div class="alerte">⏰ <b>${sansDecl.length} téléphone(s) n'ont pas encore déclaré aujourd'hui</b> (alarme activée) : ${sansDecl.map(t => esc(t.nom || 'chauffeur sans nom')).join(', ')}. Leur alarme sonne toutes les 5 minutes à partir de 18 h 30.</div>`
+    : `<p class="doux">✅ Tous les téléphones avec l'alarme activée (${etat.telephones.length}) ont déclaré aujourd'hui.</p>`;
+
+  // Par chauffeur
+  const parC = new Map();
+  L.forEach(x => { const k = cleChauffeur(x); const c = parC.get(k) || { nom: x.nom, tel: x.tel, photo: null, ents: new Set(), n: 0, p: 0, dernier: '' };
+    c.n++; c.p += x.passagers; c.ents.add(x.entreprise); const quand = x.date + ' ' + x.heure;
+    if (quand > c.dernier) { c.dernier = quand; c.nom = x.nom; c.tel = x.tel; if (photoSure(x.photo)) c.photo = x.photo; }
+    if (!c.photo && photoSure(x.photo)) c.photo = x.photo; parC.set(k, c); });
+  const chauffeurs = [...parC.values()].sort((a, b) => b.p - a.p || a.nom.localeCompare(b.nom, 'fr'));
+  $('#t-chauffeurs').innerHTML = chauffeurs.length ? chauffeurs.map(c => `<tr><td>${photoHtml(c.photo)}</td><td><b>${esc(c.nom)}</b></td><td>${esc(c.tel)}</td>
+      <td>${esc([...c.ents].join(', '))}</td><td class="n">${c.n}</td><td class="n">${c.p}</td><td>${fr(c.dernier.slice(0, 10))} à ${esc(c.dernier.slice(11))}</td>
+      <td class="no-print"><a class="btn sec petit" href="tel:+${numeroWa(c.tel)}">📞</a> <a class="btn sec petit" href="https://wa.me/${numeroWa(c.tel)}" target="_blank" rel="noopener">💬</a></td></tr>`).join('')
+      + `<tr class="total"><td></td><td colspan="3">TOTAL</td><td class="n">${L.length}</td><td class="n">${total}</td><td colspan="2"></td></tr>`
+    : '<tr><td colspan="8" class="vide">Aucune déclaration sur cette période.</td></tr>';
+
+  // Par entreprise
+  const parE = new Map(); L.forEach(x => { const e = parE.get(x.entreprise) || { n: 0, p: 0 }; e.n++; e.p += x.passagers; parE.set(x.entreprise, e); });
+  $('#t-entreprises').innerHTML = parE.size ? [...parE.entries()].sort((a, b) => b[1].p - a[1].p).map(([e, v]) => `<tr><td>${esc(e)}</td><td class="n">${v.n}</td><td class="n">${v.p}</td></tr>`).join('')
+    + `<tr class="total"><td>TOTAL</td><td class="n">${L.length}</td><td class="n">${total}</td></tr>` : '<tr><td colspan="3" class="vide">—</td></tr>';
+
+  // Par jour
+  const parJ = new Map(); L.forEach(x => { const j = parJ.get(x.date) || { c: new Set(), n: 0, p: 0 }; j.c.add(cleChauffeur(x)); j.n++; j.p += x.passagers; parJ.set(x.date, j); });
+  $('#t-jours').innerHTML = parJ.size ? [...parJ.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([d, v]) => `<tr><td>${fr(d)}</td><td class="n">${v.c.size}</td><td class="n">${v.n}</td><td class="n">${v.p}</td></tr>`).join('')
+    : '<tr><td colspan="4" class="vide">—</td></tr>';
+
+  // Détail
+  $('#t-detail').innerHTML = L.length ? L.map(x => `<tr><td>${photoHtml(x.photo)}</td><td>${fr(x.date)}</td><td>${esc(x.heure)}</td><td><b>${esc(x.nom)}</b></td><td>${esc(x.tel)}</td>
+      <td>${esc(x.entreprise)}</td><td class="n">${x.passagers}</td><td class="no-print"><button class="btn rouge petit" type="button" data-suppr="${esc(x.id)}" title="Supprimer une déclaration erronée">🗑</button></td></tr>`).join('')
+    : '<tr><td colspan="8" class="vide">Aucune déclaration sur cette période.</td></tr>';
+  const m = new Date();
+  $('#pied').textContent = `Rapport du ${fr(iso(m))} à ${p2(m.getHours())} h ${p2(m.getMinutes())} · TranspoGest`;
+}
+$('#t-detail').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-suppr]'); if (!b) return;
+  const x = etat.donnees.find(d => d.id === b.dataset.suppr);
+  if (!x || !confirm(`Supprimer la déclaration de ${x.nom} du ${fr(x.date)} à ${x.heure} (${x.passagers} passagers) ? Cette action est définitive.`)) return;
+  const { error } = await sb.rpc('tg_supprimer_logistique', { p_id: x.id });
+  if (error) alert('Suppression impossible : ' + error.message); else charger();
+});
+$('#f-periode').addEventListener('change', () => {
+  const perso = $('#f-periode').value === 'perso';
+  document.querySelectorAll('.perso').forEach(e => e.classList.toggle('hidden', !perso));
+  if (perso && !$('#f-du').value) { $('#f-du').value = iso(new Date()); $('#f-au').value = iso(new Date()); }
+  charger();
+});
+['#f-du', '#f-au'].forEach(s => $(s).addEventListener('change', charger));
+$('#f-entreprise').addEventListener('change', afficher);
+$('#f-recherche').addEventListener('input', afficher);
+$('#btn-actualiser').addEventListener('click', charger);
+$('#btn-imprimer').addEventListener('click', () => {
+  const t = document.title, [du, au] = bornes();
+  document.title = `TranspoGest ${du === au ? fr(du) : fr(du) + ' au ' + fr(au)}`.replace(/\//g, '-');
+  window.print(); setTimeout(() => { document.title = t; }, 1000);
+});
+
+/* ---------------------------------------------------------- Démarrage */
+(async () => {
+  if (!sb) return afficherConnexion('Connexion impossible : vérifiez le réseau puis rechargez la page.');
+  const { data } = await sb.auth.getSession();
+  if (data && data.session) ouvrir(data.session.user); else afficherConnexion();
+})();
+</script>
+</body>
+</html>

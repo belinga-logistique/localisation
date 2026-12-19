@@ -55,6 +55,8 @@
   .entry .edet{font-size:.8rem; color:var(--muted);}
   .entry .epass{font-weight:800; font-size:1.1rem; color:var(--primary-d); text-align:center; min-width:46px;}
   .entry .epass small{display:block; font-size:.65rem; font-weight:600; color:var(--muted);}
+  .ebadge{display:inline-block; font-size:.7rem; padding:3px 8px; border-radius:20px; font-weight:700; margin-top:4px;}
+  .b-ok{background:#e8f5e9; color:var(--accent);} .b-att{background:#fff8e1; color:#8a4b00;} .b-err{background:#ffebee; color:var(--danger);}
   .total-bar{display:flex; justify-content:space-around; background:linear-gradient(135deg,var(--accent),#1b5e20); color:#fff; border-radius:14px; padding:16px; margin-bottom:16px; text-align:center;}
   .total-bar .num{font-size:1.6rem; font-weight:800;}
   .total-bar .lbl{font-size:.75rem; opacity:.9;}
@@ -212,7 +214,7 @@
     </div>
     <div class="card">
       <b>💡 À savoir</b>
-      <p class="hint">Les déclarations sont enregistrées <b>sur ce téléphone uniquement</b>. Le rapport PDF est le moyen de les transmettre. Faites-le régulièrement (par exemple chaque soir ou chaque semaine).</p>
+      <p class="hint">Chaque déclaration est gardée sur ce téléphone et <b>envoyée automatiquement à la logistique</b> dès qu'il y a du réseau (même si elle a été faite hors connexion). Le PDF reste disponible pour imprimer ou partager.</p>
       <button class="btn btn-secondary" type="button" style="margin-top:10px; width:100%;" data-installer>📲 Télécharger l'application</button>
       <button class="btn btn-lien" type="button" style="margin-top:8px;" onclick="toutEffacer()">Effacer tout l'historique du téléphone</button>
     </div>
@@ -350,10 +352,14 @@ async function enregistrer() {
   const btn = document.getElementById('btnSend');
   enregistrementEnCours = true; btn.disabled = true;
   try {
-    await ajouter({ id: uuid(), nom, date, heure, tel, entreprise: ent, passagers: nb, photo: photoB64, ts: Date.now() });
+    await ajouter({ id: uuid(), nom, date, heure, tel, entreprise: ent, passagers: nb, photo: photoB64, ts: Date.now(), envoye: false });
     memoriser(LS_ENT, ent);
     memoriserChauffeur(nom, tel);
-    setStatus(st, `✅ Déclaration enregistrée : ${nom}, ${nb} passager(s).`, 'ok');
+    setStatus(st, `✅ Déclaration enregistrée : ${nom}, ${nb} passager(s). Envoi à la logistique…`, 'ok');
+    synchroniser().then(r => {
+      if (r.envoyes) setStatus(st, `✅ Déclaration enregistrée et envoyée à la logistique : ${nom}, ${nb} passager(s).`, 'ok');
+      else if (!r.refuses) setStatus(st, `✅ Déclaration enregistrée : ${nom}, ${nb} passager(s). 📶 Pas de réseau : elle partira à la logistique dès le retour du réseau.`, 'ok');
+    });
     if (date === aujourdhui()) { arreterAlarme(); signalerJour(date); }
     resetForm();
   } catch (e) {
@@ -402,6 +408,7 @@ async function renderHistory() {
       <div class="einfo">
         <div class="ename">${esc(e.nom)}</div>
         <div class="edet">${fr(e.date)} à ${esc(e.heure)} • ${esc(e.entreprise)}<br>${esc(e.tel)}</div>
+        ${e.envoye ? '<span class="ebadge b-ok">✓ Envoyée à la logistique</span>' : e.erreur ? `<span class="ebadge b-err">✗ Refusée : ${esc(e.erreur)}</span>` : '<span class="ebadge b-att">⏳ En attente de réseau</span>'}
         <button class="btn-lien" type="button" data-suppr="${esc(e.id)}">Supprimer</button>
       </div>
       <div class="epass">${esc(e.passagers)}<small>passagers</small></div>
@@ -410,7 +417,10 @@ async function renderHistory() {
 document.getElementById('historyList').addEventListener('click', async ev => {
   const b = ev.target.closest('[data-suppr]'); if (!b) return;
   const e = cache.find(x => x.id === b.dataset.suppr);
-  if (e && confirm(`Supprimer la déclaration de ${e.nom} du ${fr(e.date)} à ${e.heure} (${e.passagers} passagers) ?`)) { await supprimer(e.id); renderHistory(); }
+  if (e && confirm(`Supprimer la déclaration de ${e.nom} du ${fr(e.date)} à ${e.heure} (${e.passagers} passagers) ?${e.envoye ? ' Elle sera aussi retirée chez la logistique.' : ''}`)) {
+    if (e.envoye) { const l = load('tg_a_supprimer', []); l.push(e.id); save('tg_a_supprimer', l); }
+    await supprimer(e.id); renderHistory(); synchroniser();
+  }
 });
 
 /* ================== IMPRESSION / PDF ================== */
@@ -634,15 +644,48 @@ document.getElementById('alarmeRepos').addEventListener('click', async () => {
   arreterAlarme(); await signalerJour(aujourdhui());
 });
 
+/* ================== ENVOI À LA LOGISTIQUE ================== */
+let syncEnCours = false;
+/** Envoie les déclarations pas encore envoyées (et les suppressions) à la base. Renvoie {envoyes, refuses}. */
+async function synchroniser() {
+  const res = { envoyes: 0, refuses: 0 };
+  if (syncEnCours || !navigator.onLine) return res;
+  syncEnCours = true;
+  try {
+    for (const id of load('tg_a_supprimer', [])) {
+      await rpcSb('tg_supprimer_declaration', { p_appareil: appareil(), p_id: id });
+      save('tg_a_supprimer', load('tg_a_supprimer', []).filter(x => x !== id));
+    }
+    const a_envoyer = (await toutes()).filter(e => !e.envoye && !e.erreur).sort((a, b) => a.ts - b.ts);
+    for (let i = 0; i < a_envoyer.length; i += 20) {
+      const lot = a_envoyer.slice(i, i + 20);
+      const r = await rpcSb('tg_declarer', { p_appareil: appareil(), p_declarations: lot.map(e => ({
+        id: e.id, nom: e.nom, date: e.date, heure: e.heure, tel: e.tel, entreprise: e.entreprise, passagers: e.passagers,
+        photo: photoSure(e.photo) ? e.photo : null, ts: e.ts })) });
+      if (!r.ok) break;
+      for (const e of lot) {
+        if (r.acceptes.includes(e.id)) { e.envoye = true; e.erreur = null; res.envoyes++; }
+        else { const rj = r.rejetes.find(x => x.id === e.id); if (rj) { e.erreur = rj.message; res.refuses++; } }
+        await ajouter(e);
+      }
+    }
+  } catch { /* pas de réseau : réessayé plus tard */ }
+  finally { syncEnCours = false; }
+  if (res.envoyes || res.refuses) { await recharger(); if (!document.getElementById('view-history').classList.contains('hidden')) renderHistory(); }
+  return res;
+}
+addEventListener('online', () => synchroniser());
+setInterval(() => synchroniser(), 120000);
+
 /* ================== DÉMARRAGE ================== */
 migrerAncien().then(recharger).then(() => {
   majCarteAlarme();
   if (new URLSearchParams(location.search).has('alarme')) { history.replaceState(null, '', location.pathname); }
-  verifierAlarme(); envoyerJour();
+  verifierAlarme(); envoyerJour(); synchroniser();
   if (alarmeActive() && jourFait()) { localStorage.setItem('tg_jour_a_envoyer', aujourdhui()); envoyerJour(); }
 });
 setInterval(verifierAlarme, 20000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { recharger().then(verifierAlarme); envoyerJour(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { recharger().then(verifierAlarme); envoyerJour(); synchroniser(); } });
 addEventListener('online', envoyerJour);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
