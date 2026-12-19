@@ -8,6 +8,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-192.png">
+<!-- L'invitation d'installation de Chrome est gardée dès l'ouverture (elle peut arriver avant le script principal) -->
+<script>addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__invitation = e; });</script>
 <style>
   :root{
     --bg:#f0f4f8; --card:#ffffff; --primary:#1565c0; --primary-d:#0d47a1;
@@ -58,6 +60,26 @@
   .empty{text-align:center; color:var(--muted); padding:30px 10px; font-size:.9rem;}
   .hint{font-size:.8rem; color:var(--muted); margin-top:6px; line-height:1.4;}
   .hidden{display:none !important;}
+  .carte-action{display:flex; gap:12px; align-items:center;}
+  .carte-action img{width:52px; height:52px; border-radius:12px; flex:none;}
+  .carte-action .btn{padding:10px 14px; font-size:.95rem; margin-top:8px;}
+  .badge-ok{display:inline-block; background:#e8f5e9; color:var(--accent); font-weight:700; font-size:.8rem; padding:4px 10px; border-radius:20px;}
+  /* Alarme plein écran */
+  #alarme{position:fixed; inset:0; z-index:9999; background:#b71c1c; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; animation:clignote 1s ease-in-out infinite alternate;}
+  #alarme[hidden]{display:none;}
+  @keyframes clignote{from{background:#b71c1c} to{background:#7f0000}}
+  #alarme .cloche{font-size:4.5rem; animation:sonne .4s ease-in-out infinite alternate;}
+  @keyframes sonne{from{transform:rotate(-14deg)} to{transform:rotate(14deg)}}
+  #alarme h2{font-size:1.6rem; margin:12px 0 8px; text-transform:uppercase; line-height:1.2;}
+  #alarme p{max-width:420px; line-height:1.45;}
+  #alarme .btn{width:100%; max-width:420px; margin-top:16px;}
+  #alarme .a-oui{background:#FCD116; color:#3b2f00; font-size:1.15rem; padding:18px;}
+  #alarme .a-non{background:transparent; color:#fff; border:2px solid #fff;}
+  @media (prefers-reduced-motion: reduce){ #alarme, #alarme .cloche{animation:none;} }
+  dialog{border:none; border-radius:14px; padding:20px; max-width:440px; width:calc(100% - 32px);}
+  dialog::backdrop{background:rgba(0,0,0,.45);}
+  dialog ol{padding-left:20px; line-height:1.6; margin:8px 0;}
+  dialog .btn{width:100%; margin-top:12px;}
 
   /* ===== Rapport imprimable (PDF) ===== */
   #rapport{display:none;}
@@ -100,6 +122,17 @@
 
   <!-- ===== FORMULAIRE ===== -->
   <section id="view-form">
+    <div class="card carte-action" id="carteInstaller">
+      <img src="icone-192.png" alt="">
+      <div style="flex:1"><b>📲 Installez l'application</b>
+        <div class="hint" style="margin-top:2px">Une icône sur l'écran d'accueil : elle s'ouvre d'un geste, même sans réseau.</div>
+        <button class="btn btn-secondary" type="button" data-installer>📲 Télécharger l'application</button></div>
+    </div>
+    <div class="card" id="carteAlarme">
+      <b>🔔 Alarme de 18 h 30</b>
+      <p class="hint" id="alarmeTexte">Si la déclaration des passagers du jour n'est pas faite à 18 h 30, le téléphone sonne toutes les 5 minutes jusqu'à ce qu'elle soit faite.</p>
+      <button class="btn btn-green" type="button" id="btnAlarme" style="margin-top:10px;">🔔 Activer l'alarme</button>
+    </div>
     <div class="card">
       <div class="photo-box">
         <div class="photo-preview" id="photoPreview">📷</div>
@@ -177,6 +210,7 @@
     <div class="card">
       <b>💡 À savoir</b>
       <p class="hint">Les déclarations sont enregistrées <b>sur ce téléphone uniquement</b>. Le rapport PDF est le moyen de les transmettre. Faites-le régulièrement (par exemple chaque soir ou chaque semaine).</p>
+      <button class="btn btn-secondary" type="button" style="margin-top:10px; width:100%;" data-installer>📲 Télécharger l'application</button>
       <button class="btn btn-lien" type="button" style="margin-top:8px;" onclick="toutEffacer()">Effacer tout l'historique du téléphone</button>
     </div>
   </section>
@@ -184,6 +218,16 @@
 </main>
 
 <div id="rapport" aria-hidden="true"></div>
+
+<div id="alarme" role="alertdialog" aria-modal="true" aria-labelledby="alarmeTitre" hidden>
+  <div class="cloche" aria-hidden="true">⏰</div>
+  <h2 id="alarmeTitre">Déclarez vos passagers</h2>
+  <p>Il est plus de 18 h 30 et la déclaration des passagers transportés <b>aujourd'hui</b> n'est pas faite. L'alarme sonnera toutes les 5 minutes tant qu'elle n'est pas faite.</p>
+  <button class="btn a-oui" type="button" id="alarmeDeclarer">📝 FAIRE MA DÉCLARATION</button>
+  <button class="btn a-non" type="button" id="alarmeRepos">Je n'ai pas transporté de passagers aujourd'hui</button>
+</div>
+
+<dialog id="dialogue"><div id="dialogueContenu"></div><button class="btn btn-primary" type="button" onclick="document.getElementById('dialogue').close()">J'ai compris</button></dialog>
 
 <script>
 'use strict';
@@ -307,6 +351,7 @@ async function enregistrer() {
     memoriser(LS_ENT, ent);
     memoriserChauffeur(nom, tel);
     setStatus(st, `✅ Déclaration enregistrée : ${nom}, ${nb} passager(s).`, 'ok');
+    if (date === aujourdhui()) { arreterAlarme(); signalerJour(date); }
     resetForm();
   } catch (e) {
     setStatus(st, '❌ Enregistrement impossible (mémoire du téléphone pleine ?). Faites un PDF puis effacez l\'historique.', 'err');
@@ -449,8 +494,146 @@ async function toutEffacer() {
   }
 }
 
+/* ================== TÉLÉCHARGER (INSTALLER) L'APPLICATION ================== */
+let invitation = window.__invitation || null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); invitation = e; });
+addEventListener('appinstalled', () => { invitation = null; majInstaller(); });
+const UA = navigator.userAgent, estIos = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), estAndroid = /Android/i.test(UA);
+const integre = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|Telegram/i.test(UA) || (estAndroid && /; wv\)/.test(UA));
+const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function majInstaller() { document.getElementById('carteInstaller').classList.toggle('hidden', installee()); document.querySelectorAll('[data-installer]').forEach(b => b.classList.toggle('hidden', installee())); }
+function montrer(html) { document.getElementById('dialogueContenu').innerHTML = html; document.getElementById('dialogue').showModal(); }
+async function installer(ev) {
+  const btn = ev.currentTarget, texte = btn.textContent;
+  if (integre) {
+    if (estAndroid) { location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`; return; }
+    montrer('<b>📲 Ouvrez d\'abord dans Safari</b><p class="hint">Le lien est ouvert dans WhatsApp : touchez ⋯ puis « Ouvrir dans Safari », puis « Télécharger l\'application ».</p>'); return;
+  }
+  if (!invitation && !estIos) {               // l'invitation de Chrome peut arriver quelques secondes après l'ouverture
+    btn.disabled = true; btn.textContent = '⏳ Préparation…';
+    for (let i = 0; i < 30 && !invitation; i++) await new Promise(r => setTimeout(r, 200));
+    btn.disabled = false; btn.textContent = texte;
+  }
+  if (invitation) {
+    const inv = invitation;
+    try { await inv.prompt(); const r = await inv.userChoice; if (r && r.outcome === 'accepted') invitation = null; return; }
+    catch { invitation = null; }
+  }
+  montrer(estIos
+    ? '<b>📲 iPhone (Safari)</b><ol class="hint"><li>Touchez <b>Partager</b> ⬆️.</li><li>Touchez <b>« Sur l\'écran d\'accueil »</b>.</li><li>Touchez <b>« Ajouter »</b>.</li></ol>'
+    : '<b>📲 Android (Chrome)</b><ol class="hint"><li>Touchez le menu <b>⋮</b> en haut à droite.</li><li>Touchez <b>« Ajouter à l\'écran d\'accueil »</b> ou <b>« Installer l\'application »</b>.</li><li>Confirmez avec <b>« Installer »</b>.</li></ol><p class="hint">Si le menu affiche « Ouvrir dans l\'application », elle est déjà installée : utilisez l\'icône TranspoGest 🚌.</p>');
+}
+document.querySelectorAll('[data-installer]').forEach(b => b.addEventListener('click', installer));
+majInstaller();
+
+/* ================== ALARME DE 18 H 30 ================== */
+/* Le serveur (Supabase) ne reçoit qu'un numéro de téléphone anonyme, l'abonnement aux notifications et le dernier jour déclaré.
+   Il fait sonner le téléphone toutes les 5 minutes à partir de 18 h 30, même appli fermée, tant que la déclaration du jour n'est pas faite. */
+const SB_URL = 'https://pgoesbhdbmnjscmvsflv.supabase.co', SB_CLE = 'sb_publishable_QLqQLvr7DrGwfwXcM3EE2Q_x8vjMojB';
+const VAPID = 'BEhwh0QM8sdje8uNO-ZKXwILDsRNrROQpXSSS_GcbuhCAgEbgNs3RLVnJzAJkrN7V0ACDS9ZuF9RZ0Ooydkv4KU';
+const HEURE_ALARME = 18 * 60 + 30;
+function appareil() { let id = localStorage.getItem('tg_appareil'); if (!id) { id = uuid(); localStorage.setItem('tg_appareil', id); } return id; }
+async function rpcSb(nom, params) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${nom}`, { method: 'POST', headers: { apikey: SB_CLE, 'Content-Type': 'application/json' }, body: JSON.stringify(params) });
+  if (!r.ok) throw new Error('serveur ' + r.status);
+  return r.json();
+}
+const vapidOctets = () => { const b = atob(VAPID.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((VAPID.length + 3) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const alarmeActive = () => localStorage.getItem('tg_alarme') === 'oui';
+function jourFait() {                     // déclaration du jour faite (ou « pas de transport aujourd'hui »)
+  const auj = aujourdhui();
+  return localStorage.getItem('tg_jour_fait') === auj || cache.some(e => e.date === auj);
+}
+async function signalerJour(jour) {
+  localStorage.setItem('tg_jour_fait', jour);
+  localStorage.setItem('tg_jour_a_envoyer', jour);
+  await envoyerJour();
+}
+async function envoyerJour() {
+  const jour = localStorage.getItem('tg_jour_a_envoyer');
+  if (!jour || !alarmeActive() || !navigator.onLine) return;
+  try { await rpcSb('tg_signaler', { p_appareil: appareil(), p_jour: jour }); localStorage.removeItem('tg_jour_a_envoyer'); } catch { /* réessayé au retour du réseau */ }
+}
+async function activerAlarme() {
+  const btn = document.getElementById('btnAlarme'); btn.disabled = true;
+  try {
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      montrer('<b>🔔 Alarme</b><p class="hint">Ce navigateur ne permet pas les alarmes appli fermée. Ouvrez le lien dans <b>Chrome</b> (Android) ou installez l\'application. L\'alarme sonnera quand même si l\'appli est ouverte.</p>');
+      localStorage.setItem('tg_alarme', 'locale'); return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      montrer('<b>🔔 Notifications bloquées</b><p class="hint">Pour recevoir l\'alarme : touchez le cadenas 🔒 à gauche de l\'adresse › <b>Notifications</b> › <b>Autoriser</b>, puis touchez à nouveau « Activer l\'alarme ».</p>'); return;
+    }
+    const reg = await navigator.serviceWorker.ready;
+    let ab = await reg.pushManager.getSubscription();
+    if (!ab) ab = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidOctets() });
+    const j = ab.toJSON(), noms = Object.keys(load(LS_CHAUF, {}));
+    const r = await rpcSb('tg_abonner', { p_appareil: appareil(), p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth,
+      p_nom: noms[noms.length - 1] || null, p_dernier_jour: jourFait() ? aujourdhui() : null });
+    if (!r.ok) throw new Error('refusé');
+    localStorage.setItem('tg_alarme', 'oui');
+    montrer('<b>✅ Alarme activée</b><p class="hint">À partir de <b>18 h 30</b>, si la déclaration du jour n\'est pas faite, le téléphone sonnera <b>toutes les 5 minutes</b>, même appli fermée, jusqu\'à ce qu\'elle soit faite.</p><p class="hint">Gardez le son des notifications activé et n\'activez pas le mode « Ne pas déranger ».</p>');
+  } catch (e) {
+    montrer('<b>🔔 Activation impossible</b><p class="hint">Il faut du réseau pour activer l\'alarme. Réessayez quand le téléphone est connecté.</p>');
+  } finally { btn.disabled = false; majCarteAlarme(); }
+}
+function majCarteAlarme() {
+  const etat = localStorage.getItem('tg_alarme'), refus = 'Notification' in window && Notification.permission === 'denied';
+  const b = document.getElementById('btnAlarme'), t = document.getElementById('alarmeTexte');
+  if (etat === 'oui' && !refus) {
+    t.innerHTML = '<span class="badge-ok">✓ Alarme activée</span> Le téléphone sonnera à partir de 18 h 30 tant que la déclaration du jour n\'est pas faite.';
+    b.classList.add('hidden');
+  } else {
+    b.classList.remove('hidden');
+    if (refus) t.textContent = 'Les notifications sont bloquées sur ce téléphone : touchez le cadenas 🔒 › Notifications › Autoriser, puis activez l\'alarme.';
+  }
+}
+document.getElementById('btnAlarme').addEventListener('click', activerAlarme);
+
+/* Alarme dans l'appli ouverte : plein écran + son + vibration, toutes les 5 minutes */
+let son = null, minuterieSon = null;
+function bip() {
+  try {
+    son = son || new (window.AudioContext || window.webkitAudioContext)();
+    const t = son.currentTime;
+    [0, 0.35, 0.7].forEach(d => { const o = son.createOscillator(), g = son.createGain(); o.type = 'square'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.25, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.3); o.connect(g).connect(son.destination); o.start(t + d); o.stop(t + d + 0.3); });
+  } catch { /* son bloqué : la vibration et l'écran rouge restent */ }
+  if (navigator.vibrate) navigator.vibrate([600, 300, 600, 300, 600]);
+}
+function sonnerAlarme() {
+  const a = document.getElementById('alarme');
+  if (!a.hidden) return;
+  a.hidden = false; bip(); clearInterval(minuterieSon); minuterieSon = setInterval(bip, 4000);
+}
+function arreterAlarme() { document.getElementById('alarme').hidden = true; clearInterval(minuterieSon); minuterieSon = null; if (navigator.vibrate) navigator.vibrate(0); }
+function verifierAlarme() {
+  const m = new Date(), minutes = m.getHours() * 60 + m.getMinutes();
+  if (minutes < HEURE_ALARME || jourFait()) { arreterAlarme(); return; }
+  const repos = Number(localStorage.getItem('tg_alarme_pause') || 0);
+  if (Date.now() < repos) return;
+  sonnerAlarme();
+}
+document.getElementById('alarmeDeclarer').addEventListener('click', () => {
+  localStorage.setItem('tg_alarme_pause', String(Date.now() + 5 * 60 * 1000));   // revient dans 5 min si rien n'est fait
+  arreterAlarme(); showTab('form'); document.getElementById('nom').focus();
+});
+document.getElementById('alarmeRepos').addEventListener('click', async () => {
+  if (!confirm('Confirmer : vous n\'avez transporté aucun passager aujourd\'hui ? L\'alarme s\'arrêtera jusqu\'à demain.')) return;
+  arreterAlarme(); await signalerJour(aujourdhui());
+});
+
 /* ================== DÉMARRAGE ================== */
-migrerAncien().then(recharger);
+migrerAncien().then(recharger).then(() => {
+  majCarteAlarme();
+  if (new URLSearchParams(location.search).has('alarme')) { history.replaceState(null, '', location.pathname); }
+  verifierAlarme(); envoyerJour();
+  if (alarmeActive() && jourFait()) { localStorage.setItem('tg_jour_a_envoyer', aujourdhui()); envoyerJour(); }
+});
+setInterval(verifierAlarme, 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { recharger().then(verifierAlarme); envoyerJour(); } });
+addEventListener('online', envoyerJour);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
