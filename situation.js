@@ -10,11 +10,12 @@
     makokou:    { nom: 'Makokou',        groupe: 'site' },
     ikei:       { nom: 'Ikei Boka Boka', groupe: 'site' },
     booue:      { nom: 'Booué',          groupe: 'site' },
+    batouala:   { nom: 'Batouala',       groupe: 'site' },
     libreville: { nom: 'Libreville',     groupe: 'repos' },
     repos:      { nom: 'En repos',       groupe: 'repos' },
     conge:      { nom: 'En congé',       groupe: 'conge' },
   };
-  const SITES = ['belinga', 'makokou', 'ikei', 'booue'];
+  const SITES = ['belinga', 'makokou', 'ikei', 'booue', 'batouala'];
   /* Version 2.7 : lieux où le chauffeur doit ÊTRE sur place pour signaler sa position (mêmes valeurs que
      loc_parametres 'v2_sites' et 'v2_precision_max_m' dans la base, qui fait foi). Repos et congé : pas de contrôle. */
   const ZONES_GPS = {
@@ -22,6 +23,7 @@
     makokou:    { lat: 0.56191,  lng: 12.8525,  rayon_km: 20 },
     ikei:       { lat: 0.91817,  lng: 13.69665, rayon_km: 20 },
     booue:      { lat: -0.10157, lng: 11.94815, rayon_km: 20 },
+    batouala:   { lat: 0.81,     lng: 13.4311,  rayon_km: 20 },
     libreville: { lat: 0.3901,   lng: 9.4544,   rayon_km: 20 },
   };
   const PRECISION_MAX_M = 2000;
