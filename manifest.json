@@ -11,6 +11,8 @@
   "orientation": "portrait",
   "background_color": "#F4F7F3",
   "theme_color": "#00593A",
+  "related_applications": [{ "platform": "webapp", "url": "https://belinga-logistique.github.io/localisation/manifest.json" }],
+  "prefer_related_applications": false,
   "categories": ["business", "productivity", "navigation"],
   "icons": [
     { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

@@ -78,7 +78,7 @@
       const reprise = c.depart_site || propose;
       const reel = reprise && c.arrivee ? joursEntre(c.arrivee, reprise) : null;
       const reste = reprise ? joursEntre(aujourdhui, reprise) : null;
-      return { groupe: 'repos', travailles, repos, propose, reprise, reel, reste, disponible: reste != null && reste <= 0,
+      return { groupe: 'repos', ville: !!c.chauffeur_ville, travailles, repos, propose, reprise, reel, reste, disponible: reste != null && reste <= 0,
                part: reel ? Math.min(1, Math.max(0, (reel - reste) / reel)) : 0 };
     }
     const total = c.debut_conge && c.fin_conge ? Math.max(1, joursEntre(c.debut_conge, c.fin_conge)) : null;
@@ -212,7 +212,7 @@
     diapo('✅ Disponibles pour le travail', `${pluriel(dispo.length, 'chauffeur')} ${dispo.length > 1 ? 'ont' : 'a'} fini ${dispo.length > 1 ? 'leur' : 'son'} repos ou ${dispo.length > 1 ? 'leur' : 'son'} congé · à affecter sur site`,
       ['Nom et prénom', 'Matr.', 'Téléphone', 'Revient de', 'Fin prévue le', 'Disponible depuis', 'Signalé'],
       dispo.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
-        <td>${x.s.groupe === 'conge' ? 'Congé' : `Repos de ${x.s.repos} jours`}</td><td>${fr(x.s.reprise)}</td>
+        <td>${x.s.groupe === 'conge' ? 'Congé' : x.s.ville ? `Repos ville (${x.s.reel} j)` : `Repos de ${x.s.repos} jours`}</td><td>${fr(x.s.reprise)}</td>
         <td class="dispo-txt">${x.s.reste === 0 ? "aujourd'hui" : `${-x.s.reste} jour${x.s.reste < -1 ? 's' : ''}`}</td>
         <td class="signale">${signale(x.c, auj)}</td></tr>`), 'dispo');
 
@@ -220,8 +220,8 @@
     diapo('Repos et Libreville', `${pluriel(repos.length, 'chauffeur')} en repos · repos de 7 jours jusqu'à 14 jours sur site, puis 1 jour de plus par jour au-delà`,
       ['Nom et prénom', 'Lieu', 'Arrivé à Libreville', 'Jours sur site', 'Repos', 'Décompte du repos', 'Départ sur site'],
       repos.map(x => { const r = x.s.reste != null && x.s.reste < 0;
-        return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(LIEUX[x.c.lieu].nom)}</td><td>${fr(x.c.arrivee)}</td>
-          <td>${x.s.travailles ?? '—'}</td><td>${x.s.repos == null ? '—' : x.s.reel != null && x.s.reel !== x.s.repos ? `${x.s.reel} j <small>(dû : ${x.s.repos})</small>` : x.s.repos + ' j'}</td><td>${barre(x.s.part, r ? 'retard' : 'repos')}</td>
+        return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(LIEUX[x.c.lieu].nom)}${x.s.ville ? '<br><small>chauffeur de ville</small>' : ''}</td><td>${fr(x.c.arrivee)}</td>
+          <td>${x.s.ville ? '—' : x.s.travailles ?? '—'}</td><td>${x.s.ville ? (x.s.reel != null ? x.s.reel + ' j' : '—') : x.s.repos == null ? '—' : x.s.reel != null && x.s.reel !== x.s.repos ? `${x.s.reel} j <small>(dû : ${x.s.repos})</small>` : x.s.repos + ' j'}</td><td>${barre(x.s.part, r ? 'retard' : 'repos')}</td>
           <td class="${r ? 'retard-txt' : ''}">${x.s.reprise ? `${frCourt(x.s.reprise)} · ${x.s.reste > 0 ? 'J-' + x.s.reste : x.s.reste === 0 ? "aujourd'hui" : 'dépassée'}` : '—'}</td></tr>`; }));
 
     const conges = liste.filter(x => x.s.groupe === 'conge' && !x.s.disponible).sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));

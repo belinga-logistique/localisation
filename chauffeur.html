@@ -14,6 +14,8 @@
 <meta name="description" content="Belinga Localisation — position des chauffeurs (Site Belinga et sous-sites)">
 <title>Belinga Localisation — Chauffeur</title>
 <link rel="manifest" href="manifest.json">
+<!-- 2.11 : l'invitation d'installation de Chrome est gardée dès l'ouverture de la page (elle peut arriver avant le script principal) -->
+<script>addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__invitationInstallation = e; });</script>
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <!-- Configuration Supabase (URL + clé publishable) : uniquement dans config.js -->
@@ -79,6 +81,11 @@ input, select { width: 100%; font-size: 18px; padding: 14px 12px; border: 2px so
 input.pin { letter-spacing: .4em; text-align: center; font-size: 24px; }
 select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: var(--bleu); }
 .aide { font-size: 14px; color: var(--doux); margin-top: 4px; }
+/* 2.11 : chauffeur de site / chauffeur de ville (Libreville) */
+.choix-type { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.type-btn { border: 2px solid #CBD5D1; background: #fff; color: var(--texte, #1F2937); border-radius: 12px; padding: 14px 8px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; line-height: 1.25; }
+.type-btn[aria-pressed="true"] { border-color: var(--vert); background: var(--vert-p); color: var(--vert-f); box-shadow: inset 0 0 0 1px var(--vert); }
+.type-btn small { display: block; font-weight: 400; font-size: 12.5px; color: var(--doux); margin-top: 3px; }
 .calcul { margin-top: 16px; border-radius: 14px; padding: 14px; background: var(--vert-p); color: var(--vert-f); font-weight: 600; }
 .calcul.repos { background: var(--terre-p); color: var(--terre-t); } .calcul.conge { background: var(--violet-p); color: var(--violet-t); }
 .calcul.erreur { background: var(--rouge-p); color: var(--rouge); }
@@ -238,6 +245,18 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
           <option value="conge">En congé</option>
         </optgroup>
       </select>
+      <div id="bloc-type" hidden>
+        <label id="type-question">Vous êtes :</label>
+        <div class="choix-type" role="group" aria-labelledby="type-question">
+          <button type="button" class="type-btn" data-type="site" aria-pressed="false">🏗️ Chauffeur de site<small>en repos après une rotation</small></button>
+          <button type="button" class="type-btn" data-type="ville" aria-pressed="false">🏙️ Chauffeur de ville<small>basé à Libreville</small></button>
+        </div>
+      </div>
+      <div id="bloc-ville" hidden>
+        <label for="d-jours">Nombre de jours de repos</label>
+        <input type="number" id="d-jours" inputmode="numeric" min="1" max="60" step="1" placeholder="Ex. : 3">
+        <div class="aide">Comptés à partir d'aujourd'hui (1 à 60 jours). Pas de date d'entrée ni de sortie du site à indiquer.</div>
+      </div>
       <div id="bloc-site" hidden>
         <label for="d-site">Date d'entrée sur site</label>
         <input type="date" id="d-site">
@@ -615,6 +634,13 @@ function texteSituation(c) {
       <div class="piste ${long ? 'long' : ''}"><i style="width:${Math.round(s.part * 100)}%"></i></div>
       <div class="legende"><span>${long ? `+${s.jours - S.SEUIL_MAJORE} j de repos en plus` : `Repos augmenté à partir du 15e jour`}</span><span>Repos dû : <b>${s.repos} jours</b></span></div>${quand}`;
   }
+  if (s.groupe === 'repos' && c.chauffeur_ville) {
+    const r = s.reste < 0;
+    return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)} · chauffeur de ville</div>
+      <div class="detail">Depuis le ${S.fr(c.arrivee)} · <b>${s.reel} jour${s.reel > 1 ? 's' : ''} de repos</b></div>
+      <div class="piste ${r ? 'retard' : 'repos'}"><i style="width:${Math.round(s.part * 100)}%"></i></div>
+      <div class="legende"><span>Reprise le <b>${S.fr(s.reprise)}</b></span><span><b>${s.reste > 0 ? 'J-' + s.reste : s.reste === 0 ? "aujourd'hui" : 'date dépassée'}</b></span></div>${quand}`;
+  }
   if (s.groupe === 'repos') {
     const r = s.reste < 0;
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)}</div>
@@ -649,8 +675,19 @@ async function majBoutonCorriger() {
 /* ------------------------------------------------------ Formulaire */
 function lireFormulaire() {
   const lieu = $('#lieu').value, g = S.LIEUX[lieu] && S.LIEUX[lieu].groupe;
-  $('#bloc-site').hidden = g !== 'site'; $('#bloc-repos').hidden = g !== 'repos'; $('#bloc-conge').hidden = g !== 'conge';
+  // 2.11 : à Libreville, le chauffeur dit d'abord s'il est chauffeur de site ou chauffeur de ville
+  const libreville = lieu === 'libreville', type = libreville ? etat.typeChauffeur : 'site';
+  document.querySelectorAll('.type-btn').forEach(b => b.setAttribute('aria-pressed', String(libreville && b.dataset.type === type)));
+  $('#bloc-type').hidden = !libreville;
+  $('#bloc-ville').hidden = !(libreville && type === 'ville');
+  $('#bloc-site').hidden = g !== 'site'; $('#bloc-repos').hidden = g !== 'repos' || (libreville && type !== 'site'); $('#bloc-conge').hidden = g !== 'conge';
   if (!g) return null;
+  if (libreville && !type) return { lieu, type_manquant: true };
+  if (libreville && type === 'ville') {
+    const auj = aujourdhui(), brut = $('#d-jours').value.trim(), n = Number(brut);
+    return { lieu, chauffeur_ville: true, jours_repos: brut === '' ? null : n, arrivee: auj,
+             depart_site: brut !== '' && Number.isInteger(n) && n >= 1 && n <= 60 ? S.ajouter(auj, n) : null };
+  }
   if (g === 'site') return { lieu, debut_site: $('#d-site').value, fin_site: $('#d-sortie').value };
   if (g === 'repos') {
     // Date de départ proposée (arrivée + repos dû) tant que le chauffeur ne l'a pas changée lui-même
@@ -663,6 +700,13 @@ function lireFormulaire() {
 /** Mêmes contrôles que la base (loc_declarer). */
 function erreurFormulaire(c, auj = aujourdhui()) {
   const g = S.LIEUX[c.lieu].groupe;
+  if (c.type_manquant) return 'Touchez « Chauffeur de site » ou « Chauffeur de ville ».';
+  if (c.chauffeur_ville) {
+    if (c.jours_repos == null) return 'Indiquez le nombre de jours de repos.';
+    if (!Number.isInteger(c.jours_repos) || c.jours_repos < 1) return 'Le nombre de jours de repos doit être un nombre entier, au moins 1.';
+    if (c.jours_repos > 60) return 'Repos trop long (60 jours au maximum).';
+    return null;
+  }
   if (g === 'site') {
     if (!c.debut_site) return "Indiquez la date d'entrée sur site.";
     if (c.debut_site > auj) return "La date d'entrée sur site ne peut pas être dans le futur.";
@@ -700,6 +744,10 @@ function majCalcul() {
     bloc.className = 'calcul';
     bloc.innerHTML = `<b>${s.jours} jour${s.jours > 1 ? 's' : ''} sur site</b> · sortie le <b>${S.fr(s.sortie)}</b> (${s.reste > 0 ? 'dans ' + s.reste + ' jour' + (s.reste > 1 ? 's' : '') : "aujourd'hui"})`
       + `<br>Séjour de ${s.duree} jours → <b>repos prévu : ${s.repos} jours</b>`;
+  } else if (c.chauffeur_ville) {
+    bloc.className = 'calcul repos';
+    bloc.innerHTML = `🏙️ Chauffeur de ville · <b>repos de ${c.jours_repos} jour${c.jours_repos > 1 ? 's' : ''}</b>`
+      + `<br>Reprise du travail le <b>${S.fr(c.depart_site)}</b>`;
   } else if (s.groupe === 'repos') {
     bloc.className = 'calcul repos';
     const sem = s.travailles > S.SEUIL_MAJORE ? `7 j + ${s.travailles - S.SEUIL_MAJORE} j au-delà de 14 jours` : '14 jours ou moins';
@@ -727,6 +775,8 @@ function ouvrirCorrection() {
   const auj = aujourdhui();
   modeFormulaire(m);
   $('#lieu').value = m.lieu;
+  etat.typeChauffeur = m.lieu === 'libreville' ? (m.chauffeur_ville ? 'ville' : 'site') : typeRetenu();
+  $('#d-jours').value = m.chauffeur_ville && m.arrivee && m.depart_site ? S.joursEntre(m.arrivee, m.depart_site) : '';
   $('#d-site').value = m.debut_site || ''; $('#d-sortie').value = m.fin_site || '';
   $('#d-site2').value = m.debut_site || ''; $('#d-arrivee').value = m.arrivee || '';
   etat.departManuel = !!m.depart_site; $('#d-depart').value = m.depart_site || '';
@@ -741,6 +791,8 @@ function ouvrirFormulaire() {
   const auj = aujourdhui(), m = maSituation(), g = m && S.LIEUX[m.lieu] ? S.LIEUX[m.lieu].groupe : null;
   modeFormulaire(null);
   $('#lieu').value = '';
+  etat.typeChauffeur = m && m.lieu === 'libreville' ? (m.chauffeur_ville ? 'ville' : 'site') : typeRetenu();
+  $('#d-jours').value = '';
   // Dates proposées : même rotation tant que le chauffeur reste sur site
   $('#d-site').value = g === 'site' && m.debut_site ? m.debut_site : auj;
   $('#d-sortie').value = g === 'site' && m.fin_site && m.fin_site >= auj ? m.fin_site : '';
@@ -762,7 +814,14 @@ $('#btn-corriger').addEventListener('click', ouvrirCorrection);
 $('#btn-annuler').addEventListener('click', () => afficher('accueil'));
 $('#btn-retour').addEventListener('click', () => afficher('accueil'));
 $('#d-depart').addEventListener('input', () => { etat.departManuel = !!$('#d-depart').value; });
-['#lieu', '#d-site', '#d-sortie', '#d-site2', '#d-arrivee', '#d-depart', '#d-conge1', '#d-conge2'].forEach(s => {
+/* 2.11 : choix chauffeur de site / chauffeur de ville (retenu sur le téléphone pour la prochaine fois) */
+function typeRetenu() { const t = lsGet('loc.typeChauffeur'); return t === 'site' || t === 'ville' ? t : null; }
+document.querySelectorAll('.type-btn').forEach(b => b.addEventListener('click', () => {
+  etat.typeChauffeur = b.dataset.type; lsSet('loc.typeChauffeur', b.dataset.type);
+  majCalcul();
+  if (b.dataset.type === 'ville' && !$('#d-jours').value) $('#d-jours').focus();
+}));
+['#lieu', '#d-site', '#d-sortie', '#d-site2', '#d-arrivee', '#d-depart', '#d-conge1', '#d-conge2', '#d-jours'].forEach(s => {
   $(s).addEventListener('input', majCalcul); $(s).addEventListener('change', majCalcul);
 });
 
@@ -804,7 +863,7 @@ $('#btn-confirmer').addEventListener('click', async () => {
                 ...(orig ? { corrige: orig.id } : {}) };
     await DB.put('decl', d);
     if (orig) {
-      const vide = { debut_site: null, fin_site: null, arrivee: null, depart_site: null, debut_conge: null, fin_conge: null };
+      const vide = { debut_site: null, fin_site: null, arrivee: null, depart_site: null, debut_conge: null, fin_conge: null, chauffeur_ville: false };
       lsSet('loc.v2.situation', { cid: etat.profil.chauffeur.id, d: { ...orig, ...vide, ...c, corrige_le: d.horodatage, corrige_chauffeur: true, saisie_logistique: false } });
     } else {
       retenirSituation({ ...c, horodatage: d.horodatage, gps: !!gps });
@@ -824,7 +883,7 @@ $('#btn-confirmer').addEventListener('click', async () => {
 /* ------------------------------------------------- Envoi de la file */
 const versServeur = (d) => ({ id: d.id, lieu: d.lieu, debut_site: d.debut_site || null, fin_site: d.fin_site || null, arrivee: d.arrivee || null, depart_site: d.depart_site || null,
   debut_conge: d.debut_conge || null, fin_conge: d.fin_conge || null, latitude: d.latitude ?? null, longitude: d.longitude ?? null,
-  precision_m: d.precision_m ?? null, horodatage: d.horodatage, hors_ligne: !!d.hors_ligne, corrige: d.corrige || null });
+  precision_m: d.precision_m ?? null, horodatage: d.horodatage, hors_ligne: !!d.hors_ligne, corrige: d.corrige || null, chauffeur_ville: !!d.chauffeur_ville });
 async function envoyerFile() {
   const res = { envoyes: 0, rejet: null, rejetIds: [] };
   if (!etat.jeton || !etat.profil || etat.envoiEnCours) return res;
@@ -984,7 +1043,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { ve
 
 /* ---------------------------------------------------------------- Menu */
 /* Télécharger (installer) l'application : bouton visible tant qu'elle n'est pas ouverte depuis l'écran d'accueil */
-let invitationInstallation = null;
+let invitationInstallation = window.__invitationInstallation || null;
 const appliInstallee = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
 function majBoutonsInstaller() {
   const cacher = appliInstallee();
@@ -994,33 +1053,84 @@ function majBoutonsInstaller() {
 }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitationInstallation = e; majBoutonsInstaller(); });
 window.addEventListener('appinstalled', () => { invitationInstallation = null; toast("✅ Application installée : ouvrez-la depuis l'icône Belinga Loc de votre écran d'accueil.", 'ok', 7000); });
+/* 2.11 : bouton « Télécharger » réparé.
+   - l'invitation d'installation de Chrome arrive parfois quelques secondes après l'ouverture : on l'attend (6 s max) ;
+   - application déjà installée sur le téléphone (Chrome n'affiche alors plus « Installer ») : on le dit ;
+   - lien ouvert dans WhatsApp / Facebook (navigateur intégré qui ne sait pas installer) : bouton « Ouvrir dans Chrome » ;
+   - une invitation refusée ou en erreur est gardée pour un nouvel essai. */
+const UA = navigator.userAgent;
+const estIos = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const estAndroid = /Android/i.test(UA);
+const navigateurIntegre = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|Telegram/i.test(UA) || (estAndroid && /; wv\)/.test(UA));
+const iosAutreQueSafari = estIos && /CriOS|FxiOS|EdgiOS|OPiOS/.test(UA);
+const lienChrome = () => `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+async function dejaInstallee() {
+  try { if (navigator.getInstalledRelatedApps) return (await navigator.getInstalledRelatedApps()).length > 0; } catch { /* non pris en charge */ }
+  return false;
+}
+function attendreInvitation(ms) {
+  if (invitationInstallation) return Promise.resolve(invitationInstallation);
+  return new Promise(resolve => {
+    const fin = () => { window.removeEventListener('beforeinstallprompt', ok); resolve(invitationInstallation); };
+    const ok = () => setTimeout(fin, 0);
+    window.addEventListener('beforeinstallprompt', ok);
+    setTimeout(fin, ms);
+  });
+}
 function modeEmploiInstallation() {
-  const ua = navigator.userAgent;
-  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  const samsung = /SamsungBrowser/.test(ua), appliTierce = /FBAN|FBAV|Instagram|WhatsApp|Line\//.test(ua);
+  const samsung = /SamsungBrowser/.test(UA);
   let etapes;
-  if (ios) etapes = `<p><b>iPhone / iPad</b> (avec <b>Safari</b>) :</p><ol class="etapes-install">
+  if (estIos) etapes = `<p><b>iPhone / iPad</b> (avec <b>Safari</b>) :</p><ol class="etapes-install">
       <li>Touchez le bouton <b>Partager</b> <span aria-hidden="true">⬆️</span> (carré avec une flèche, en bas ou en haut de l'écran).</li>
       <li>Faites défiler et touchez <b>« Sur l'écran d'accueil »</b>.</li>
       <li>Touchez <b>« Ajouter »</b> en haut à droite.</li></ol>
-      <p class="aide">Si l'option n'apparaît pas, ouvrez d'abord ce lien dans <b>Safari</b>.</p>`;
+      <p class="aide">${iosAutreQueSafari ? '⚠️ Vous n\'êtes pas dans Safari : copiez le lien et ouvrez-le dans <b>Safari</b>.' : 'Si l\'option n\'apparaît pas, ouvrez d\'abord ce lien dans <b>Safari</b>.'}</p>`;
   else if (samsung) etapes = `<p><b>Samsung Internet</b> :</p><ol class="etapes-install">
       <li>Touchez le menu <b>≡</b> (en bas à droite).</li>
       <li>Touchez <b>« Ajouter la page à »</b> puis <b>« Écran d'accueil »</b>.</li>
       <li>Confirmez avec <b>« Ajouter »</b>.</li></ol>`;
   else etapes = `<p><b>Android</b> (avec <b>Chrome</b>) :</p><ol class="etapes-install">
       <li>Touchez le menu <b>⋮</b> (en haut à droite).</li>
-      <li>Touchez <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>.</li>
-      <li>Confirmez avec <b>« Installer »</b>.</li></ol>`;
-  return (appliTierce ? `<p class="message erreur" style="display:block">Vous avez ouvert le lien depuis WhatsApp ou Facebook : touchez d'abord <b>⋮</b> puis <b>« Ouvrir dans Chrome »</b> (ou <b>Safari</b> sur iPhone).</p>` : '')
-    + etapes + `<p class="aide">Ensuite, ouvrez l'application avec l'icône <b>Belinga Loc</b> 📍 de votre écran d'accueil.</p>`;
+      <li>Touchez <b>« Ajouter à l'écran d'accueil »</b> (ou <b>« Installer l'application »</b>).</li>
+      <li>Choisissez <b>« Installer »</b> puis confirmez.</li></ol>
+      <p class="aide">Si le menu affiche <b>« Ouvrir dans l'application »</b>, l'application est déjà installée : utilisez l'icône <b>Belinga Loc</b>.</p>`;
+  return etapes + `<p class="aide">Ensuite, ouvrez l'application avec l'icône <b>Belinga Loc</b> 📍 de votre écran d'accueil.</p>`;
 }
-async function installerAppli() {
-  if (invitationInstallation) {
-    const inv = invitationInstallation; invitationInstallation = null;
-    try { await inv.prompt(); const r = await inv.userChoice; if (r && r.outcome === 'dismissed') invitationInstallation = inv; } catch { /* invitation déjà utilisée */ }
+async function installerAppli(ev) {
+  const btn = ev && ev.currentTarget, texte = btn && btn.textContent;
+  // 1. Navigateur intégré à WhatsApp / Facebook : il ne sait pas installer -> ouvrir dans Chrome (Android) ou Safari (iPhone)
+  if (navigateurIntegre) {
+    const choix = await dialogue({ titre: "📲 Télécharger l'application",
+      html: `<p class="message erreur" style="display:block">Le lien est ouvert dans <b>WhatsApp</b> (ou Facebook) : l'application ne peut pas s'installer d'ici.</p>`
+        + (estAndroid ? `<p>Touchez <b>« Ouvrir dans Chrome »</b>, puis touchez à nouveau <b>« Télécharger l'application »</b>.</p>`
+                      : `<p>Touchez <b>⋯</b> puis <b>« Ouvrir dans Safari »</b>, puis touchez à nouveau <b>« Télécharger l'application »</b>.</p>`),
+      boutons: estAndroid ? [{ libelle: '🌐 Ouvrir dans Chrome', valeur: 'chrome' }, { libelle: 'Fermer', valeur: 'non', classe: 'secondaire' }]
+                          : [{ libelle: "J'ai compris", valeur: 'ok' }] });
+    if (choix === 'chrome') location.href = lienChrome();
     return;
   }
+  // 2. Invitation de Chrome (Android, ordinateur) : on l'attend un peu si elle n'est pas encore arrivée
+  if (!invitationInstallation && !estIos) {
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Préparation…'; }
+    await attendreInvitation(6000);
+    if (btn) { btn.disabled = false; btn.textContent = texte; }
+  }
+  if (invitationInstallation) {
+    const inv = invitationInstallation;
+    try {
+      await inv.prompt();
+      const r = await inv.userChoice;
+      if (r && r.outcome === 'accepted') { invitationInstallation = null; return; }
+      return;   // refusée : Chrome en donnera une nouvelle au prochain chargement
+    } catch { invitationInstallation = null; /* invitation déjà utilisée : on montre le mode d'emploi */ }
+  }
+  // 3. Déjà installée ?
+  if (await dejaInstallee()) {
+    await dialogue({ titre: '✅ Application déjà installée', html: `<p>Belinga Loc est déjà sur ce téléphone. Fermez cette page et ouvrez l'application avec l'icône <b>Belinga Loc</b> 📍 de votre écran d'accueil (ou de la liste des applications).</p>`,
+      boutons: [{ libelle: "J'ai compris", valeur: 'ok' }] });
+    return;
+  }
+  // 4. Mode d'emploi selon le téléphone
   await dialogue({ titre: "📲 Télécharger l'application", html: modeEmploiInstallation(), boutons: [{ libelle: "J'ai compris", valeur: 'ok' }] });
 }
 document.querySelectorAll('[data-installer]').forEach(b => b.addEventListener('click', installerAppli));

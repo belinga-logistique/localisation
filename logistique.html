@@ -582,7 +582,7 @@ function aPlat(c) {
   return { ...c, lieu: d.lieu || null, debut_site: d.debut_site || null, arrivee: d.arrivee || null,
            fin_site: d.fin_site || null, depart_site: d.depart_site || null, debut_conge: d.debut_conge || null, fin_conge: d.fin_conge || null, horodatage: d.horodatage || null,
            gps: !!d.gps, distance_km: d.distance_km ?? null, rayon_km: d.rayon_km ?? null,
-           corrige_le: d.corrige_le || null, corrige_motif: d.corrige_motif || null, saisie_logistique: !!d.saisie_logistique, corrige_chauffeur: !!d.corrige_chauffeur };
+           corrige_le: d.corrige_le || null, corrige_motif: d.corrige_motif || null, saisie_logistique: !!d.saisie_logistique, corrige_chauffeur: !!d.corrige_chauffeur, chauffeur_ville: !!d.chauffeur_ville };
 }
 function rendreSituation() {
   const d = etat.donnees; if (!d) return;
@@ -645,7 +645,7 @@ function positionTexte(c) {
   const x = aPlat(c);
   if (!x.lieu || !S.LIEUX[x.lieu]) return '<span class="puce rouge">Sans pointage</span>';
   const g = S.LIEUX[x.lieu].groupe, classe = g === 'site' ? 'vert' : g === 'repos' ? 'terre' : 'violet';
-  return `<span class="puce ${classe}">${esc(S.LIEUX[x.lieu].nom)}</span> <span class="doux" style="font-size:12px">${esc(dateHeure(x.horodatage))}</span>`
+  return `<span class="puce ${classe}">${esc(S.LIEUX[x.lieu].nom)}${x.chauffeur_ville ? ' · ville' : ''}</span> <span class="doux" style="font-size:12px">${esc(dateHeure(x.horodatage))}</span>`
     + (x.corrige_le ? `<br><span class="corrige" title="${esc(x.corrige_motif || '')}">✏️ ${x.corrige_chauffeur ? 'corrigée par le chauffeur' : x.saisie_logistique ? 'saisie par la logistique' : 'corrigée par la logistique'} le ${esc(dateHeure(x.corrige_le))}</span>` : '');
 }
 
