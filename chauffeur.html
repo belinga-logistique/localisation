@@ -81,6 +81,14 @@ input, select { width: 100%; font-size: 18px; padding: 14px 12px; border: 2px so
 input.pin { letter-spacing: .4em; text-align: center; font-size: 24px; }
 select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: var(--bleu); }
 .aide { font-size: 14px; color: var(--doux); margin-top: 4px; }
+/* 2.16 : « Toujours à … » en un geste + statut disponible / en mission */
+.toujours { display: block; width: 100%; border: 0; border-radius: 18px; padding: 18px 16px; margin: 0 0 14px; font-size: 21px; font-weight: 800; color: #fff; background: var(--vert-f); cursor: pointer; font-family: inherit; box-shadow: 0 5px 0 #003D28; }
+.toujours small { display: block; font-size: 14px; font-weight: 500; opacity: .92; margin-top: 4px; }
+.gros.secondaire-gros { background: #fff; color: var(--vert-f); border: 2px solid var(--vert); box-shadow: none; font-size: 17px; padding: 15px 14px; }
+.statut-choix { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.statut-btn { border: 2px solid #CBD5D1; background: #fff; border-radius: 12px; padding: 14px 8px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; color: #1F2937; }
+.statut-btn[aria-pressed="true"][data-statut="disponible"] { border-color: var(--vert); background: var(--vert-p); color: var(--vert-f); }
+.statut-btn[aria-pressed="true"][data-statut="mission"] { border-color: #B45309; background: #FEF3C7; color: #78350F; }
 /* 2.11 : chauffeur de site / chauffeur de ville (Libreville) */
 .choix-type { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .type-btn { border: 2px solid #CBD5D1; background: #fff; color: var(--texte, #1F2937); border-radius: 12px; padding: 14px 8px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; line-height: 1.25; }
@@ -125,6 +133,8 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 #alarme h2 { font-size: 1.7rem; line-height: 1.15; margin: 14px 0 8px; text-transform: uppercase; color: #fff; }
 #alarme p { margin: 4px 0; font-size: 1.05rem; }
 #alarme .gros { max-width: 420px; margin-top: 26px; background: #fff; color: #B91C1C; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+#alarme #alarme-toujours { background: #FCD116; color: #3B2F00; }
+#alarme #alarme-toujours + #alarme-pointer { margin-top: 12px; background: transparent; color: #fff; border: 2px solid #fff; box-shadow: none; font-size: 17px; padding: 14px; }
 #alarme .petit { color: #fff; font-size: .95rem; margin-top: 16px; max-width: 420px; }
 @media (prefers-reduced-motion: reduce) { #alarme, #alarme .cloche { animation: none; } }
 </style>
@@ -187,7 +197,6 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
         <li>Seulement quand <b>vous</b> touchez « Confirmer ma position » : le lieu choisi et les dates que vous indiquez (entrée sur site, arrivée à Libreville, congé).</li>
         <li>Sur un site d'activité (Site Belinga, Makokou, Ikei Boka Boka, Booué, Batouala) et à Libreville : la <b>position GPS</b> du téléphone à ce moment-là, pour vérifier que vous êtes bien sur place. <b>Hors du lieu, la déclaration est refusée.</b> À Libreville, seule la distance est gardée. En repos ou en congé : pas de GPS.</li>
         <li>Libreville, repos, congé : <b>aucune position</b> n'est envoyée.</li>
-        <li>Si vous activez l'<b>empreinte</b> : elle reste dans votre téléphone. Seule une signature prouvant que c'est bien vous qui pointez est envoyée.</li>
         <li><b>Aucun suivi en continu</b>, aucune localisation en arrière-plan.</li>
       </ul>
       <h3>Qui les voit ?</h3>
@@ -211,18 +220,22 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
     <div class="bonjour" id="bonjour">Bonjour 👋</div>
     <div id="info-alarme" class="info-alarme" role="status" hidden></div>
     <div class="carte" id="ma-situation"></div>
+    <button class="toujours" id="btn-toujours" type="button" hidden></button>
     <button class="gros" id="btn-signaler" type="button">📍 SIGNALER MA POSITION ACTUELLE</button>
     <button class="corriger" id="btn-corriger" type="button" hidden>✏️ Corriger une erreur (dates ou position)</button>
+    <div class="carte" id="bloc-statut" style="margin-top:14px" hidden>
+      <b>En ce moment, je suis :</b>
+      <div class="statut-choix" role="group" aria-label="Mon statut">
+        <button type="button" class="statut-btn" data-statut="disponible" aria-pressed="false">🟢 Disponible</button>
+        <button type="button" class="statut-btn" data-statut="mission" aria-pressed="false">🚗 En mission</button>
+      </div>
+      <div class="aide" id="statut-info"></div>
+    </div>
     <div id="attente-envoi" class="attente-envoi" hidden></div>
     <div class="carte" id="carte-notif" style="margin-top:16px" hidden>
       <b>🔔 Activez les alarmes</b>
       <p class="aide" id="notif-texte"></p>
       <button class="btn" id="btn-notif" type="button">🔔 Activer les alarmes</button>
-    </div>
-    <div class="carte" id="carte-empreinte" style="margin-top:16px" hidden>
-      <b>🔐 Sécurisez vos pointages par empreinte</b>
-      <p class="aide">Votre empreinte <b>reste dans votre téléphone</b>. Il confirme seulement à la logistique que c'est bien vous qui pointez. Une seule fois, puis le doigt à chaque pointage.</p>
-      <button class="btn" id="btn-empreinte" type="button">🔐 Activer l'empreinte</button>
     </div>
     <div class="carte carte-installer" id="carte-installer" hidden>
       <img src="icones/icone-192.png" alt="">
@@ -344,6 +357,7 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
   <h2 id="alarme-titre">Signalez votre<br>position</h2>
   <p>Alarme de <b id="alarme-heure">—</b></p>
   <p>Position actuelle : <b id="alarme-lieu">—</b></p>
+  <button id="alarme-toujours" class="gros" type="button" hidden></button>
   <button id="alarme-pointer" class="gros" type="button">📍 SIGNALER MA POSITION</button>
   <div class="petit">Vous n'avez pas encore signalé votre position aujourd'hui. L'alarme s'arrête pour la journée dès que c'est fait.</div>
 </div>
@@ -628,10 +642,7 @@ function texteSituation(c) {
   if (!c || !S.LIEUX[c.lieu]) return `<div class="etiquette">Ma position actuelle</div><div class="lieu">Pas encore signalée</div>
     <div class="detail">Touchez le bouton vert pour indiquer où vous êtes.</div>`;
   const auj = aujourdhui(), s = S.situation(c, auj), L = S.LIEUX[c.lieu];
-  const empr = { verifiee: '<div class="aide" style="color:var(--vert);font-weight:700">🔐 Empreinte vérifiée</div>',
-    a_verifier: '<div class="aide">🔐 Empreinte en cours de vérification…</div>',
-    refusee: '<div class="aide" style="color:var(--rouge);font-weight:700">⚠️ Empreinte refusée : pointez à nouveau ou appelez la logistique</div>' }[c.empreinte] || '';
-  const quand = empr + (c.horodatage ? `<div class="aide">Signalée le ${S.fr(aujourdhui(new Date(c.horodatage).getTime()))} à ${heureGabon(c.horodatage)}</div>` : '')
+  const quand = (c.horodatage ? `<div class="aide">Signalée le ${S.fr(aujourdhui(new Date(c.horodatage).getTime()))} à ${heureGabon(c.horodatage)}</div>` : '')
     + (c.corrige_le ? `<div class="aide" style="color:var(--violet);font-weight:700">✏️ ${c.corrige_chauffeur ? 'Corrigée par vous' : c.saisie_logistique ? 'Saisie par la logistique' : 'Corrigée par la logistique'} le ${S.fr(aujourdhui(new Date(c.corrige_le).getTime()))}</div>` : '');
   if (s.groupe === 'site' && s.sortie) {
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)}</div>
@@ -675,7 +686,8 @@ function rendreAccueil() {
   $('#bonjour').textContent = `Bonjour ${c ? (c.prenom || c.nom) : ''} 👋`;
   $('#ma-situation').innerHTML = texteSituation(maSituation());
   majCarteNotif();
-  majCarteEmpreinte();
+  majBoutonToujours();
+  majStatut();
   majAttente();
   majBoutonCorriger();
 }
@@ -863,65 +875,108 @@ async function positionGps() {
       || (await lireGps({ enableHighAccuracy: false, timeout: 10000, maximumAge: 0 }, 11000));
 }
 
+/** Enregistre une position (formulaire, correction ou « Toujours à… ») : contrôle GPS, file d'attente, envoi. */
+async function enregistrerPosition(c, { orig = null, btn, refusGps }) {
+  let gps = null;
+  // Correction sans changer de lieu : la position déjà vérifiée est gardée (pas de GPS)
+  if (S.ZONES_GPS[c.lieu] && !(orig && orig.lieu === c.lieu)) {
+    btn.textContent = '📡 Vérification de votre position…';
+    gps = await positionGps();
+    const refus = S.controleGps(c.lieu, gps);
+    if (refus) { refusGps(refus); return false; }
+  }
+  const d = { id: uuid(), cid: etat.profil.chauffeur.id, ...c, ...(gps || {}), horodatage: new Date().toISOString(), hors_ligne: !navigator.onLine,
+              ...(orig ? { corrige: orig.id } : {}) };
+  await DB.put('decl', d);
+  if (orig) {
+    const vide = { debut_site: null, fin_site: null, arrivee: null, depart_site: null, debut_conge: null, fin_conge: null, chauffeur_ville: false };
+    lsSet('loc.v2.situation', { cid: etat.profil.chauffeur.id, d: { ...orig, ...vide, ...c, corrige_le: d.horodatage, corrige_chauffeur: true, saisie_logistique: false } });
+  } else {
+    retenirSituation({ ...c, horodatage: d.horodatage, gps: !!gps });
+    lsDel('loc.alarmeMasquee');
+  }
+  $('#ok-lieu').textContent = (orig ? 'Correction enregistrée : ' : 'Position enregistrée : ') + S.LIEUX[c.lieu].nom;
+  $('#ok-detail').textContent = `Le ${S.fr(aujourdhui())} à ${heureGabon(d.horodatage)} (heure du Gabon)`;
+  const okEnvoi = $('#ok-envoi'); okEnvoi.hidden = false; okEnvoi.className = 'message attente'; okEnvoi.textContent = '⏳ Envoi en cours…';
+  afficher('confirme');
+  const r = await envoyerFile();
+  if (!(await DB.get('decl', d.id)) && !r.rejetIds.includes(d.id)) { okEnvoi.className = 'message succes'; okEnvoi.textContent = '✓ Envoyé à la logistique.'; }
+  else if (r.rejet) { okEnvoi.className = 'message erreur'; okEnvoi.textContent = '⚠️ Refusé : ' + r.rejet; }
+  else { okEnvoi.className = 'message attente'; okEnvoi.textContent = '📶 Pas de réseau : enregistré sur le téléphone. Envoi automatique dès que le réseau revient.'; demanderEnvoiArrierePlan(); }
+  return true;
+}
 $('#btn-confirmer').addEventListener('click', async () => {
   const c = lireFormulaire();
   if (!c || erreurFormulaire(c)) return;
   const btn = $('#btn-confirmer'); btn.disabled = true;
-  const orig = etat.correction;
   try {
-    let gps = null;
-    // Correction sans changer de lieu : la position déjà vérifiée est gardée (pas de GPS)
-    if (S.ZONES_GPS[c.lieu] && !(orig && orig.lieu === c.lieu)) {
-      btn.textContent = '📡 Vérification de votre position…';
-      gps = await positionGps();
-      const refus = S.controleGps(c.lieu, gps);
-      if (refus) {
-        const bloc = $('#calcul'); bloc.hidden = false; bloc.className = 'calcul erreur'; bloc.textContent = '📍 ' + refus;
-        bloc.scrollIntoView({ block: 'center' });
-        return;
-      }
-    }
-    const d = { id: uuid(), cid: etat.profil.chauffeur.id, ...c, ...(gps || {}), horodatage: new Date().toISOString(), hors_ligne: !navigator.onLine,
-                ...(orig ? { corrige: orig.id } : {}) };
-    // v2.15 : empreinte activée -> le téléphone signe ce pointage (le doigt ne sort jamais du téléphone)
-    if (empreinteLocale()) {
-      btn.textContent = '🔐 Posez votre doigt…';
-      for (;;) {
-        try { d.empreinte = await signerPointage(d); break; }
-        catch (e) {
-          const choix = await dialogue({ titre: '🔐 Empreinte non validée',
-            html: '<p>Le téléphone n\'a pas confirmé votre empreinte.</p><p class="aide">Si vous avez changé de téléphone ou si l\'empreinte ne marche plus, demandez à la logistique de la réinitialiser. Vous pouvez aussi envoyer sans empreinte : la logistique le verra.</p>',
-            boutons: [{ libelle: '🔐 Réessayer', valeur: 'oui' }, { libelle: 'Envoyer sans empreinte', valeur: 'sans', classe: 'secondaire' }, { libelle: 'Annuler', valeur: 'non', classe: 'secondaire' }] });
-          if (choix === 'oui') continue;
-          if (choix === 'sans') break;
-          return;
-        }
-      }
-    }
-    await DB.put('decl', d);
-    if (orig) {
-      const vide = { debut_site: null, fin_site: null, arrivee: null, depart_site: null, debut_conge: null, fin_conge: null, chauffeur_ville: false };
-      lsSet('loc.v2.situation', { cid: etat.profil.chauffeur.id, d: { ...orig, ...vide, ...c, corrige_le: d.horodatage, corrige_chauffeur: true, saisie_logistique: false } });
-    } else {
-      retenirSituation({ ...c, horodatage: d.horodatage, gps: !!gps });
-      lsDel('loc.alarmeMasquee');
-    }
-    $('#ok-lieu').textContent = (orig ? 'Correction enregistrée : ' : 'Position enregistrée : ') + S.LIEUX[c.lieu].nom;
-    $('#ok-detail').textContent = `Le ${S.fr(aujourdhui())} à ${heureGabon(d.horodatage)} (heure du Gabon)` + (d.empreinte ? ' · 🔐 signé par empreinte' : '');
-    const okEnvoi = $('#ok-envoi'); okEnvoi.hidden = false; okEnvoi.className = 'message attente'; okEnvoi.textContent = '⏳ Envoi en cours…';
-    afficher('confirme');
-    const r = await envoyerFile();
-    if (!(await DB.get('decl', d.id)) && !r.rejetIds.includes(d.id)) { okEnvoi.className = 'message succes'; okEnvoi.textContent = '✓ Envoyé à la logistique.'; }
-    else if (r.rejet) { okEnvoi.className = 'message erreur'; okEnvoi.textContent = '⚠️ Refusé : ' + r.rejet; }
-    else { okEnvoi.className = 'message attente'; okEnvoi.textContent = '📶 Pas de réseau : enregistré sur le téléphone. Envoi automatique dès que le réseau revient.'; demanderEnvoiArrierePlan(); }
+    await enregistrerPosition(c, { orig: etat.correction, btn, refusGps: (refus) => {
+      const bloc = $('#calcul'); bloc.hidden = false; bloc.className = 'calcul erreur'; bloc.textContent = '📍 ' + refus;
+      bloc.scrollIntoView({ block: 'center' });
+    } });
   } finally { btn.textContent = etat.correction ? '✅ ENREGISTRER LA CORRECTION' : '✅ CONFIRMER MA POSITION'; btn.disabled = false; }
 });
+
+/* --------------------------------- v2.16 : « Toujours à … » en un geste */
+/** La dernière position peut être reconfirmée telle quelle : sur site (date de sortie pas encore passée) ou en poste à Libreville. */
+function positionReconfirmable() {
+  const m = maSituation();
+  if (!m || !S.LIEUX[m.lieu]) return null;
+  const g = S.LIEUX[m.lieu].groupe, auj = aujourdhui();
+  if (g === 'poste') return { lieu: m.lieu };
+  if (g === 'site' && m.debut_site && m.fin_site && m.fin_site >= auj) {
+    const c = { lieu: m.lieu, debut_site: m.debut_site, fin_site: m.fin_site };
+    return erreurFormulaire(c) ? null : c;
+  }
+  return null;
+}
+function majBoutonToujours() {
+  const c = positionReconfirmable(), b = $('#btn-toujours');
+  b.hidden = !c;
+  $('#btn-signaler').textContent = c ? "📍 J'AI CHANGÉ DE POSITION" : '📍 SIGNALER MA POSITION ACTUELLE';
+  $('#btn-signaler').classList.toggle('secondaire-gros', !!c);
+  if (!c) return;
+  const m = maSituation(), dejaAuj = m.horodatage && aujourdhui(new Date(m.horodatage).getTime()) === aujourdhui();
+  b.innerHTML = `✅ Toujours à ${esc(S.LIEUX[c.lieu].nom)}<small>${dejaAuj ? 'Déjà signalé aujourd\'hui · touchez pour reconfirmer' : 'Confirmer d\'un geste, mêmes dates'}</small>`;
+}
+$('#btn-toujours').addEventListener('click', async () => {
+  const c = positionReconfirmable(); if (!c) return;
+  const btn = $('#btn-toujours'), avant = btn.innerHTML; btn.disabled = true;
+  try {
+    await enregistrerPosition(c, { btn, refusGps: (refus) => dialogue({ titre: '📍 Position non confirmée',
+      html: `<p>${esc(refus)}</p><p class="aide">Si vous avez changé de lieu, touchez « J'ai changé de position ».</p>` }) });
+  } finally { btn.innerHTML = avant; btn.disabled = false; }
+});
+
+/* ------------------------- v2.16 : statut du moment (disponible / en mission) */
+function statutConcerne() { const m = maSituation(); return !!(m && S.LIEUX[m.lieu] && ['site', 'poste'].includes(S.LIEUX[m.lieu].groupe)); }
+function monStatut() { const s = lsGet('loc.statut'); return s && etat.profil && s.cid === etat.profil.chauffeur.id ? s : null; }
+function majStatut() {
+  const bloc = $('#bloc-statut'); bloc.hidden = !statutConcerne();
+  if (bloc.hidden) return;
+  const s = monStatut(), duJour = s && aujourdhui(new Date(s.le).getTime()) === aujourdhui();
+  document.querySelectorAll('.statut-btn').forEach(b => b.setAttribute('aria-pressed', String(!!(duJour && b.dataset.statut === s.statut))));
+  $('#statut-info').textContent = duJour ? `Indiqué à ${heureGabon(s.le)}${s.attente ? ' · envoi dès le retour du réseau' : ' · la logistique le voit'}`
+    : 'Touchez votre statut : la logistique sait qui peut partir tout de suite.';
+}
+async function envoyerStatut() {
+  const s = monStatut(); if (!s || !s.attente || !etat.jeton) return;
+  try {
+    const r = await rpc('loc_statut', { p_jeton: etat.jeton, p_statut: s.statut, p_le: s.le });
+    if (r.ok) { lsSet('loc.statut', { ...s, attente: false }); majStatut(); }
+  } catch { /* hors ligne : réessayé plus tard */ }
+}
+document.querySelectorAll('.statut-btn').forEach(b => b.addEventListener('click', async () => {
+  lsSet('loc.statut', { cid: etat.profil.chauffeur.id, statut: b.dataset.statut, le: new Date().toISOString(), attente: true });
+  majStatut();
+  await envoyerStatut();
+  toast(b.dataset.statut === 'disponible' ? '🟢 Disponible ✓' : '🚗 En mission ✓', 'succes');
+}));
 
 /* ------------------------------------------------- Envoi de la file */
 const versServeur = (d) => ({ id: d.id, lieu: d.lieu, debut_site: d.debut_site || null, fin_site: d.fin_site || null, arrivee: d.arrivee || null, depart_site: d.depart_site || null,
   debut_conge: d.debut_conge || null, fin_conge: d.fin_conge || null, latitude: d.latitude ?? null, longitude: d.longitude ?? null,
-  precision_m: d.precision_m ?? null, horodatage: d.horodatage, hors_ligne: !!d.hors_ligne, corrige: d.corrige || null, chauffeur_ville: !!d.chauffeur_ville,
-  empreinte: d.empreinte || null });
+  precision_m: d.precision_m ?? null, horodatage: d.horodatage, hors_ligne: !!d.hors_ligne, corrige: d.corrige || null, chauffeur_ville: !!d.chauffeur_ville });
 async function envoyerFile() {
   const res = { envoyes: 0, rejet: null, rejetIds: [] };
   if (!etat.jeton || !etat.profil || etat.envoiEnCours) return res;
@@ -934,7 +989,6 @@ async function envoyerFile() {
     for (const id of r.acceptes) await DB.del('decl', id);
     for (const x of r.rejetes) { if (x.id) { await DB.del('decl', x.id); res.rejetIds.push(x.id); } res.rejet = x.message; }
     res.envoyes = r.acceptes.length;
-    if (items.some(d => d.empreinte && r.acceptes.includes(d.id))) lancerVerificationEmpreinte();
     // La situation affichée suit le serveur (une déclaration refusée ne compte pas)
     if (r.derniere) lsSet('loc.v2.situation', { cid: etat.profil.chauffeur.id, d: r.derniere });
     else if (res.rejetIds.length) lsDel('loc.v2.situation');
@@ -950,75 +1004,6 @@ async function majAttente() {
 }
 async function demanderEnvoiArrierePlan() {
   try { const reg = await navigator.serviceWorker.ready; if (reg.sync) await reg.sync.register('envoi-declarations'); } catch { /* pas de Background Sync */ }
-}
-
-/* ---------------------------------------------- Empreinte (v2.15) */
-/* Norme WebAuthn (clé d'accès) : l'empreinte ne quitte jamais le téléphone ; le serveur (fonction loc-empreinte)
-   vérifie la signature avec la clé publique enregistrée à l'activation. */
-const RP_ID = location.hostname;
-const URL_EMPREINTE = `${CFG.SUPABASE_URL}/functions/v1/loc-empreinte`;
-const b64u = (o) => { const u = new Uint8Array(o); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
-  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-function empreinteLocale() { const e = lsGet('loc.empreinte'); return e && etat.profil && e.cid === etat.profil.chauffeur.id ? e : null; }
-async function empreintePossible() {
-  try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; }
-}
-async function majCarteEmpreinte() {
-  const montrer = !!(etat.profil && etat.profil.consentement && !empreinteLocale() && await empreintePossible());
-  $('#carte-empreinte').hidden = !montrer;
-}
-async function majEmpreinte() {
-  try {
-    const r = await rpc('loc_empreinte_etat', { p_jeton: etat.jeton });
-    if (r.ok && r.active) lsSet('loc.empreinte', { cid: etat.profil.chauffeur.id, cred: r.credential_id });
-    else if (r.ok) lsDel('loc.empreinte');
-  } catch { /* hors ligne : on garde l'état connu */ }
-  if (etat.ecran === 'accueil') majCarteEmpreinte();
-}
-function lancerVerificationEmpreinte() {
-  fetch(URL_EMPREINTE, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.SUPABASE_CLE }, body: '{"action":"verifier"}' })
-    .then(() => setTimeout(chargerSituation, 1500)).catch(() => {});
-}
-async function activerEmpreinte() {
-  const btn = $('#btn-empreinte'); btn.disabled = true; btn.textContent = '⏳ Préparation…';
-  try {
-    const d = await rpc('loc_empreinte_defi', { p_jeton: etat.jeton });
-    if (!d.ok) { toast(d.message, 'erreur', 7000); if (d.erreur === 'deja_active') await majEmpreinte(); return; }
-    const c = etat.profil.chauffeur;
-    btn.textContent = '🔐 Posez votre doigt…';
-    const cred = await navigator.credentials.create({ publicKey: {
-      challenge: octetsB64u(d.defi), rp: { id: RP_ID, name: 'Belinga Localisation' },
-      user: { id: new TextEncoder().encode(d.chauffeur_id), name: c.telephone, displayName: `${c.prenom ? c.prenom + ' ' : ''}${c.nom}` },
-      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
-      timeout: 90000, attestation: 'none' } });
-    const rep = cred.response, cle = rep.getPublicKey ? rep.getPublicKey() : null;
-    if (!cle) throw new Error("ce téléphone est trop ancien pour l'empreinte");
-    let r;
-    try {
-      r = await (await fetch(URL_EMPREINTE, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.SUPABASE_CLE },
-        body: JSON.stringify({ action: 'enregistrer', jeton: etat.jeton, defi: d.defi, credential_id: b64u(cred.rawId), cle_publique: b64u(cle),
-          alg: rep.getPublicKeyAlgorithm(), client_data: b64u(rep.clientDataJSON), appareil: navigator.userAgent.slice(0, 300) }) })).json();
-    } catch { throw new ErreurReseau('Pas de réseau.'); }
-    if (!r.ok) throw new Error(r.message || 'refusée par le serveur');
-    lsSet('loc.empreinte', { cid: c.id, cred: b64u(cred.rawId) });
-    toast('🔐 Empreinte activée ✓ Elle sera demandée à chaque pointage.', 'succes', 6000);
-  } catch (e) {
-    if (e && e.name === 'NotAllowedError') toast('Activation annulée.', 'attente');
-    else if (e instanceof ErreurReseau) toast("Pas de réseau : l'activation de l'empreinte nécessite du réseau.", 'attente', 6000);
-    else toast("Activation impossible : " + (e && e.message ? e.message : e), 'erreur', 8000);
-  } finally { btn.disabled = false; btn.textContent = "🔐 Activer l'empreinte"; majCarteEmpreinte(); }
-}
-$('#btn-empreinte').addEventListener('click', activerEmpreinte);
-/** Le téléphone signe le pointage : défi = SHA-256 de « v1|id|lieu|heure » (v1c pour une correction). Fonctionne hors ligne. */
-async function signerPointage(d) {
-  const e = empreinteLocale();
-  const source = `${d.corrige ? 'v1c' : 'v1'}|${d.corrige || d.id}|${d.lieu}|${Date.parse(d.horodatage)}`;
-  const defi = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
-  const a = await navigator.credentials.get({ publicKey: { challenge: defi, rpId: RP_ID,
-    allowCredentials: [{ type: 'public-key', id: octetsB64u(e.cred) }], userVerification: 'required', timeout: 60000 } });
-  return { credential_id: e.cred, authenticator_data: b64u(a.response.authenticatorData), client_data: b64u(a.response.clientDataJSON),
-           signature: b64u(a.response.signature), source };
 }
 
 /* --------------------------------------------- Notifications (alarmes) */
@@ -1138,9 +1123,21 @@ function verifierAlarme() {
   const masquee = lsGet('loc.alarmeMasquee', 0) > Date.now();
   const montrer = !!(a && a.active && !masquee && etat.ecran !== 'formulaire' && etat.ecran !== 'confirme');
   $('#alarme').hidden = !montrer;
-  if (montrer) { $('#alarme-heure').textContent = `${a.heure} h 00`; $('#alarme-lieu').textContent = a.lieu; sonnerAlarme(); }
+  if (montrer) {
+    $('#alarme-heure').textContent = `${a.heure} h 00`; $('#alarme-lieu').textContent = a.lieu; sonnerAlarme();
+    // 2.16 : même lieu qu'hier ? un seul geste depuis l'alarme
+    const c = positionReconfirmable(), bt = $('#alarme-toujours');
+    bt.hidden = !c; if (c) bt.textContent = `✅ TOUJOURS À ${S.LIEUX[c.lieu].nom.toUpperCase()}`;
+    $('#alarme-pointer').textContent = c ? "📍 J'AI CHANGÉ DE POSITION" : '📍 SIGNALER MA POSITION';
+  }
   else arreterAlarme();
 }
+$('#alarme-toujours').addEventListener('click', () => {
+  lsSet('loc.alarmeMasquee', Date.now() + 5 * 60 * 1000);
+  arreterAlarme(); $('#alarme').hidden = true;
+  if (etat.ecran !== 'accueil') afficher('accueil');
+  $('#btn-toujours').click();
+});
 $('#alarme-pointer').addEventListener('click', () => {
   lsSet('loc.alarmeMasquee', Date.now() + 5 * 60 * 1000);   // revient dans 5 min si rien n'est fait
   arreterAlarme(); $('#alarme').hidden = true;
@@ -1310,8 +1307,8 @@ async function demarrer() {
   router();
   if (etat.jeton) {
     await rafraichirProfil();
-    majEmpreinte();
     await envoyerFile();            // d'abord ce qui attend sur le téléphone
+    envoyerStatut();
     await chargerSituation();
     synchroniserPush();
   }

@@ -157,9 +157,9 @@
     const gps = !c.gps ? '<span class="gps att-txt">sans GPS</span>'
       : c.distance_km != null && c.rayon_km != null && Number(c.distance_km) > Number(c.rayon_km)
         ? `<span class="gps retard-txt">⚠️ à ${Math.round(c.distance_km)} km</span>` : '<span class="gps ok-txt">📍 vérifiée</span>';
-    const empr = { verifiee: '<br><span class="gps ok-txt">🔐 empreinte</span>', a_verifier: '<br><span class="gps att-txt">🔐 en vérification</span>',
-                   refusee: '<br><span class="gps retard-txt">⚠️ empreinte refusée</span>' }[c.empreinte] || '<br><span class="gps att-txt">🔓 sans empreinte</span>';
-    return `${quand}<br>${gps}${empr}${c.corrige_le ? '<br><span class="gps" style="color:#6D28D9">✏️ corrigée</span>' : ''}`;
+    const st = c.statut && c.statut_le && gabon(c.statut_le).jour === auj
+      ? (c.statut === 'disponible' ? `<br><span class="gps ok-txt">🟢 dispo ${gabon(c.statut_le).heure}</span>` : `<br><span class="gps att-txt">🚗 en mission</span>`) : '';
+    return `${quand}<br>${gps}${st}${c.corrige_le ? '<br><span class="gps" style="color:#6D28D9">✏️ corrigée</span>' : ''}`;
   }
 
   /** HTML complet du tableau. donnees = { aujourdhui, heure, chauffeurs:[…] } */

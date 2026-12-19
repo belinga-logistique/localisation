@@ -85,7 +85,10 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .puce.vert { background:var(--vert-p); color:var(--vert-t); } .puce.terre { background:var(--terre-p); color:var(--terre-t); }
 .puce.rouge { background:var(--rouge-p); color:var(--rouge); } .puce.violet { background:var(--violet-p); color:var(--violet-t); }
 .vide { color:var(--doux); font-style:italic; text-align:center; padding:18px; }
-.btn.wa { background:#128C7E; } .btn.wa.fait { background:#fff; color:#128C7E; border:1px solid #128C7E; }
+.btn.wa { background:#128C7E; }
+.btn.appel { background:#fff; color:var(--vert-t); border:1px solid #9CC9B3; padding:6px 9px; } .btn.appel.wa2 { color:#128C7E; border-color:#9FD8CF; }
+.resume-texte { width:100%; min-height:320px; box-sizing:border-box; font:15px/1.55 inherit; font-family:inherit; padding:12px; border:1px solid #CBD5D1; border-radius:10px; white-space:pre-wrap; }
+.puce.dispo { background:#DCFCE7; color:#166534; } .puce.mission { background:#FEF3C7; color:#78350F; } .btn.wa.fait { background:#fff; color:#128C7E; border:1px solid #128C7E; }
 .relance-info { display:block; font-size:11px; color:var(--doux); margin-top:3px; text-align:right; }
 .bandeau-relance { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#fff; border-radius:12px; padding:10px 14px; margin-bottom:14px;
                    box-shadow:0 1px 3px rgba(0,0,0,.06); font-weight:600; }
@@ -181,6 +184,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
         <button class="btn" id="btn-actualiser" type="button">🔄 Actualiser</button>
         <button class="btn sec" id="btn-plein" type="button">⛶ Plein écran</button>
         <button class="btn sec" id="btn-imprimer" type="button">🖨️ Imprimer / PDF</button>
+        <button class="btn wa" id="btn-resume" type="button">📋 Résumé du jour</button>
         <span class="info" id="info-maj"></span>
       </div>
       <div class="bandeau-relance" id="bandeau-relance" hidden></div>
@@ -583,8 +587,7 @@ function aPlat(c) {
   return { ...c, lieu: d.lieu || null, debut_site: d.debut_site || null, arrivee: d.arrivee || null,
            fin_site: d.fin_site || null, depart_site: d.depart_site || null, debut_conge: d.debut_conge || null, fin_conge: d.fin_conge || null, horodatage: d.horodatage || null,
            gps: !!d.gps, distance_km: d.distance_km ?? null, rayon_km: d.rayon_km ?? null,
-           corrige_le: d.corrige_le || null, corrige_motif: d.corrige_motif || null, saisie_logistique: !!d.saisie_logistique, corrige_chauffeur: !!d.corrige_chauffeur, chauffeur_ville: !!d.chauffeur_ville,
-           empreinte: d.empreinte || null, empreinte_motif: d.empreinte_motif || null };
+           corrige_le: d.corrige_le || null, corrige_motif: d.corrige_motif || null, saisie_logistique: !!d.saisie_logistique, corrige_chauffeur: !!d.corrige_chauffeur, chauffeur_ville: !!d.chauffeur_ville };
 }
 function rendreSituation() {
   const d = etat.donnees; if (!d) return;
@@ -603,6 +606,7 @@ function compteurs() {
     alarmes: actifs.filter(c => c.push).length,
     relancer: actifs.filter(c => ['jamais', 'sortie', 'site', 'reprise'].includes(motifRelance(c))).length,
     disponibles: actifs.filter(estDisponible).length,
+    dispoMaintenant: actifs.filter(c => { const st = statutDuJour(c); return st && st.statut === 'disponible'; }).length,
   };
 }
 /** Repos ou congé terminé (aujourd'hui ou avant) : disponible pour le travail */
@@ -615,7 +619,8 @@ function rendreBandeau() {
   b.hidden = false;
   b.innerHTML = `<span class="compte">✅ ${k.aujourdhui} / ${k.actifs} ${k.aujourdhui > 1 ? 'ont' : 'a'} signalé aujourd'hui</span><span class="doux">·</span>
     <span class="compte">🔔 ${k.alarmes} alarmes activées</span><span class="doux">·</span>
-    <span class="compte" style="color:#0F766E">✅ ${k.disponibles} disponible${k.disponibles > 1 ? 's' : ''} pour le travail</span>
+    <span class="compte" style="color:#166534">🟢 ${k.dispoMaintenant} disponible${k.dispoMaintenant > 1 ? 's' : ''} maintenant</span><span class="doux">·</span>
+    <span class="compte" style="color:#0F766E">✅ ${k.disponibles} fin de repos / congé</span>
     ${k.disponibles ? '<button class="btn sec petit" type="button" id="btn-voir-dispo">Voir les disponibles</button>' : ''}<span class="doux">·</span>
     <span class="compte" style="color:${k.relancer ? 'var(--rouge)' : 'var(--vert)'}">📲 ${k.relancer} à relancer</span>
     ${k.relancer ? '<button class="btn wa petit" type="button" id="btn-voir-relancer">Voir la liste à relancer</button>' : ''}`;
@@ -647,11 +652,70 @@ function positionTexte(c) {
   const x = aPlat(c);
   if (!x.lieu || !S.LIEUX[x.lieu]) return '<span class="puce rouge">Sans pointage</span>';
   const g = S.LIEUX[x.lieu].groupe, classe = g === 'site' || g === 'poste' ? 'vert' : g === 'repos' ? 'terre' : 'violet';
+  const st = statutDuJour(c);
   return `<span class="puce ${classe}">${esc(S.LIEUX[x.lieu].nom)}${g === 'poste' ? ' · en poste' : x.chauffeur_ville ? ' · ville' : ''}</span> <span class="doux" style="font-size:12px">${esc(dateHeure(x.horodatage))}</span>`
-    + ({ verifiee: '<br><span class="puce vert" style="font-size:11.5px">🔐 empreinte vérifiée</span>', a_verifier: '<br><span class="puce terre" style="font-size:11.5px">🔐 en vérification</span>',
-         refusee: `<br><span class="puce rouge" style="font-size:11.5px" title="${esc(x.empreinte_motif || '')}">⚠️ empreinte refusée</span>` }[x.empreinte] || '')
+    + (st ? `<br><span class="puce ${st.statut === 'disponible' ? 'dispo' : 'mission'}">${st.statut === 'disponible' ? '🟢 Disponible' : '🚗 En mission'} · ${esc(dateHeure(st.le).slice(-5))}</span>` : '')
     + (x.corrige_le ? `<br><span class="corrige" title="${esc(x.corrige_motif || '')}">✏️ ${x.corrige_chauffeur ? 'corrigée par le chauffeur' : x.saisie_logistique ? 'saisie par la logistique' : 'corrigée par la logistique'} le ${esc(dateHeure(x.corrige_le))}</span>` : '');
 }
+
+/* --------------------------- v2.16 : statut du moment, appel direct, résumé */
+/** Statut « disponible / en mission » indiqué AUJOURD'HUI par un chauffeur sur site ou en poste, sinon null. */
+function statutDuJour(c) {
+  const x = aPlat(c), g = x.lieu && S.LIEUX[x.lieu] ? S.LIEUX[x.lieu].groupe : null;
+  if (!c.statut || !c.statut_le || !['site', 'poste'].includes(g)) return null;
+  return S.gabon(c.statut_le).jour === etat.donnees.aujourdhui ? { statut: c.statut, le: c.statut_le } : null;
+}
+function numeroAppel(tel) { const t = String(tel || '').replace(/\D/g, ''); return t ? '+241' + (t.length === 9 && t.startsWith('0') ? t.slice(1) : t) : null; }
+function appelHtml(c) {
+  const tel = numeroAppel(c.telephone), wa = numeroWhatsApp(c.telephone);
+  return (tel ? `<a class="btn appel petit" href="tel:${esc(tel)}" title="Appeler ${esc(nom(c))}">📞 Appeler</a>` : '')
+    + (wa ? `<a class="btn appel wa2 petit" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener" title="Écrire sur WhatsApp">💬 WhatsApp</a>` : '');
+}
+/** Résumé du jour pour la coordination (texte prêt pour WhatsApp). */
+function texteResume() {
+  const d = etat.donnees, auj = d.aujourdhui;
+  const L = d.chauffeurs.filter(c => c.actif && !c.est_demo).map(c => ({ c, x: aPlat(c) })).map(o => ({ ...o, s: S.situation(o.x, auj) }));
+  const court = (c) => `${(c.nom || '').toUpperCase()} ${c.prenom ? c.prenom.split(' ')[0] : ''}`.trim();
+  const liste = (arr, f = (o) => court(o.c)) => arr.length ? arr.map(f).join(', ') : '—';
+  const heure = new Date().toLocaleTimeString('fr-FR', { timeZone: 'Africa/Libreville', hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+  const site = L.filter(o => o.s.groupe === 'site');
+  const parSite = S.SITES.map(k => `${S.LIEUX[k].nom} ${site.filter(o => o.x.lieu === k).length}`).join(' · ');
+  const poste = L.filter(o => o.s.groupe === 'poste');
+  const dispoMaint = L.filter(o => { const st = statutDuJour(o.c); return st && st.statut === 'disponible'; });
+  const mission = L.filter(o => { const st = statutDuJour(o.c); return st && st.statut === 'mission'; });
+  const finRepos = L.filter(o => o.s.disponible);
+  const sorties = site.filter(o => o.s.reste != null && o.s.reste >= 0 && o.s.reste <= 3).sort((a, b) => a.s.reste - b.s.reste);
+  const repos = L.filter(o => o.s.groupe === 'repos' && !o.s.disponible), conges = L.filter(o => o.s.groupe === 'conge' && !o.s.disponible);
+  const pasSignale = site.concat(poste).filter(o => !o.x.horodatage || S.gabon(o.x.horodatage).jour !== auj);
+  const jamais = L.filter(o => o.s.groupe === 'inconnu');
+  return [
+    `📋 *Belinga Localisation — ${S.fr(auj)} à ${heure}*`,
+    ``,
+    `🏗️ *Sur site : ${site.length}* (${parSite})`,
+    `🏙️ *En poste à Libreville : ${poste.length}*`,
+    `🟢 *Disponibles maintenant : ${dispoMaint.length}* — ${liste(dispoMaint, o => `${court(o.c)} (${S.LIEUX[o.x.lieu].nom})`)}`,
+    `🚗 En mission : ${mission.length}`,
+    `✅ *Fin de repos / congé, à affecter : ${finRepos.length}* — ${liste(finRepos)}`,
+    `🚪 *Sorties de site dans les 3 jours : ${sorties.length}* — ${liste(sorties, o => `${court(o.c)} (${S.LIEUX[o.x.lieu].nom}, ${o.s.reste === 0 ? "aujourd'hui" : S.fr(o.s.sortie).slice(0, 5)})`)}`,
+    `😴 En repos : ${repos.length} · 🌴 En congé : ${conges.length}`,
+    `⚠️ Pas encore signalé aujourd'hui : ${pasSignale.length}${jamais.length ? ` · jamais signalé : ${jamais.length}` : ''}`,
+    ``,
+    `Détail : ${new URL('logistique.html', location.href).href}`,
+  ].join('\n');
+}
+async function ouvrirResume() {
+  if (!etat.donnees) return;
+  const texte = texteResume();
+  const choix = await modale('📋 Résumé du jour pour la coordination',
+    `<p class="doux">Prêt à envoyer. Vous pouvez le modifier avant l'envoi.</p><textarea id="resume-texte" class="resume-texte" aria-label="Texte du résumé">${esc(texte)}</textarea>`,
+    [{ libelle: '💬 Envoyer sur WhatsApp', valeur: 'wa', classe: 'wa' }, { libelle: '📋 Copier', valeur: 'copier', classe: 'sec' }, { libelle: 'Fermer', valeur: 'fermer', classe: 'sec' }],
+    () => { etat.resume = $('#resume-texte').value; return true; });
+  const t = etat.resume || texte;
+  if (choix === 'wa') window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, '_blank', 'noopener');
+  if (choix === 'copier') { try { await navigator.clipboard.writeText(t); toast('Résumé copié ✓', 'ok'); } catch { toast('Copie impossible : sélectionnez le texte.', 'ko'); } }
+  etat.resume = null;
+}
+$('#btn-resume').addEventListener('click', ouvrirResume);
 
 /* ------------------------------------------------- Relance WhatsApp */
 const URL_APPLI = new URL('chauffeur.html', location.href).href;
@@ -709,7 +773,7 @@ function compteTexte(c) {
   if (!c.pin_defini) return '<span class="puce rouge">Pas de PIN</span>';
   if (c.pin_a_changer) return '<span class="puce terre">PIN provisoire</span>';
   if (!c.consentement) return '<span class="puce terre">Accord à donner</span>';
-  return '<span class="puce vert">Prêt</span>' + (c.empreinte_active ? ' <span class="puce vert" title="Empreinte activée sur son téléphone">🔐</span>' : '');
+  return '<span class="puce vert">Prêt</span>';
 }
 function rendreChauffeurs() {
   const d = etat.donnees; if (!d) return;
@@ -734,11 +798,11 @@ function rendreChauffeurs() {
       <td>${positionTexte(c)}</td><td>${compteTexte(c)}</td>
       <td>${c.push ? '<span class="puce vert">🔔 Oui</span>' : '<span class="puce">Non</span>'}</td>
       <td class="actions">
+        ${appelHtml(c)}
         ${relanceHtml(c)}
         <button class="btn sec petit" type="button" data-action="position" data-id="${esc(c.id)}">📝 Position</button>
         <button class="btn sec petit" type="button" data-action="modifier" data-id="${esc(c.id)}">Modifier</button>
         <button class="btn sec petit" type="button" data-action="pin" data-id="${esc(c.id)}">PIN</button>
-        ${c.empreinte_active ? `<button class="btn sec petit" type="button" data-action="empreinte" data-id="${esc(c.id)}" title="Téléphone perdu ou changé">🔐 Réinit. empreinte</button>` : ''}
         ${c.bloque ? `<button class="btn sec petit" type="button" data-action="debloquer" data-id="${esc(c.id)}">Débloquer</button>` : ''}
       </td></tr>`).join('') || `<tr><td colspan="7" class="vide">${filtre === 'relancer' ? 'Personne à relancer 👍' : filtre === 'disponibles' ? 'Aucun chauffeur disponible pour le moment.' : 'Aucun chauffeur.'}</td></tr>`;
 }
@@ -749,7 +813,6 @@ $('#tab-chauffeurs').addEventListener('click', (e) => {
   if (b.dataset.action === 'modifier') editerChauffeur(b.dataset.id);
   if (b.dataset.action === 'pin') definirPin(b.dataset.id);
   if (b.dataset.action === 'debloquer') debloquer(b.dataset.id);
-  if (b.dataset.action === 'empreinte') reinitialiserEmpreinte(b.dataset.id);
   if (b.dataset.action === 'relancer') relancer(b.dataset.id);
   if (b.dataset.action === 'position') corrigerPosition(b.dataset.id);
 });
@@ -913,15 +976,6 @@ document.addEventListener('input', (e) => {
   if (e.target.closest && e.target.closest('#modale') && e.target.id.startsWith('cp-') && e.target.id !== 'cp-motif') majCalculPosition();
 });
 document.addEventListener('change', (e) => { if (e.target.closest && e.target.closest('#modale') && e.target.id.startsWith('cp-')) majCalculPosition(); });
-async function reinitialiserEmpreinte(id) {
-  const c = etat.donnees.chauffeurs.find(x => x.id === id);
-  const choix = await modale(`Empreinte — ${nom(c)}`, `<p>Réinitialiser l'empreinte de ce chauffeur (téléphone perdu, changé ou empreinte qui ne marche plus) ?</p>
-     <p class="doux">Il pourra l'activer à nouveau depuis son téléphone. Ses anciens pointages gardent leur vérification.</p>`,
-    [{ libelle: 'Réinitialiser', valeur: 'ok' }, { libelle: 'Annuler', valeur: 'annuler', classe: 'sec' }]);
-  if (choix !== 'ok') return;
-  try { const r = await rpc('loc_empreinte_reinitialiser', { p_chauffeur: id }); if (!r.ok) throw new Error(r.message); toast('Empreinte réinitialisée ✓', 'ok'); charger(); }
-  catch (e) { toast(e.message, 'ko', 6000); }
-}
 async function debloquer(id) {
   try { await rpc('loc_debloquer', { p_chauffeur: id }); toast('Compte débloqué ✓', 'ok'); charger(); }
   catch (e) { toast(e.message, 'ko', 6000); }
