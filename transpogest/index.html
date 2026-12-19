@@ -20,6 +20,7 @@
   header{background:linear-gradient(135deg,var(--primary),var(--primary-d)); color:#fff; padding:18px 16px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,.2); position:sticky; top:0; z-index:10;}
   header h1{font-size:1.25rem; letter-spacing:.5px;}
   header p{font-size:.8rem; opacity:.85; margin-top:2px;}
+  .btn-entete{margin-top:10px; background:#FCD116; color:#3b2f00; border:none; border-radius:999px; padding:9px 18px; font-size:.95rem; font-weight:800; cursor:pointer;}
   .tabs{display:flex; background:var(--card); border-bottom:1px solid var(--border);}
   .tabs button{flex:1; padding:14px; border:none; background:none; font-size:.95rem; font-weight:600; color:var(--muted); cursor:pointer; border-bottom:3px solid transparent;}
   .tabs button.active{color:var(--primary); border-bottom-color:var(--primary);}
@@ -110,6 +111,7 @@
 <header>
   <h1>🚌 TranspoGest</h1>
   <p>Gestion du transport du personnel</p>
+  <button class="btn-entete" type="button" data-installer>📲 Télécharger l'appli</button>
 </header>
 
 <div class="tabs">
@@ -181,6 +183,7 @@
       <div><div class="num" id="tCourses">0</div><div class="lbl">Déclarations (aujourd'hui)</div></div>
       <div><div class="num" id="tTotal">0</div><div class="lbl">Total général</div></div>
     </div>
+    <button class="btn btn-secondary" type="button" style="width:100%; margin-bottom:12px;" data-installer>📲 Télécharger l'application</button>
     <div id="historyList"></div>
   </section>
 
@@ -501,7 +504,14 @@ addEventListener('appinstalled', () => { invitation = null; majInstaller(); });
 const UA = navigator.userAgent, estIos = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), estAndroid = /Android/i.test(UA);
 const integre = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|Telegram/i.test(UA) || (estAndroid && /; wv\)/.test(UA));
 const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-function majInstaller() { document.getElementById('carteInstaller').classList.toggle('hidden', installee()); document.querySelectorAll('[data-installer]').forEach(b => b.classList.toggle('hidden', installee())); }
+function majInstaller() {
+  const ok = installee();
+  document.getElementById('carteInstaller').classList.toggle('hidden', ok);
+  document.querySelectorAll('[data-installer]').forEach(b => {
+    if (b.classList.contains('btn-entete')) { b.textContent = ok ? '✓ Application installée' : '📲 Télécharger l\'appli'; b.disabled = ok; }
+    else b.classList.toggle('hidden', ok);
+  });
+}
 function montrer(html) { document.getElementById('dialogueContenu').innerHTML = html; document.getElementById('dialogue').showModal(); }
 async function installer(ev) {
   const btn = ev.currentTarget, texte = btn.textContent;

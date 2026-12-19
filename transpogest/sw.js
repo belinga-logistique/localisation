@@ -1,5 +1,5 @@
 // TranspoGest — fonctionnement hors ligne (l'appli s'ouvre sans réseau).
-const VERSION = 'tg-1.1.0';
+const VERSION = 'tg-1.1.1';
 const FICHIERS = ['./', './index.html', './manifest.json', './icone-192.png', './icone-512.png', './icone-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
