@@ -187,6 +187,7 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
         <li>Seulement quand <b>vous</b> touchez « Confirmer ma position » : le lieu choisi et les dates que vous indiquez (entrée sur site, arrivée à Libreville, congé).</li>
         <li>Sur un site d'activité (Site Belinga, Makokou, Ikei Boka Boka, Booué, Batouala) et à Libreville : la <b>position GPS</b> du téléphone à ce moment-là, pour vérifier que vous êtes bien sur place. <b>Hors du lieu, la déclaration est refusée.</b> À Libreville, seule la distance est gardée. En repos ou en congé : pas de GPS.</li>
         <li>Libreville, repos, congé : <b>aucune position</b> n'est envoyée.</li>
+        <li>Si vous activez l'<b>empreinte</b> : elle reste dans votre téléphone. Seule une signature prouvant que c'est bien vous qui pointez est envoyée.</li>
         <li><b>Aucun suivi en continu</b>, aucune localisation en arrière-plan.</li>
       </ul>
       <h3>Qui les voit ?</h3>
@@ -217,6 +218,11 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
       <b>🔔 Activez les alarmes</b>
       <p class="aide" id="notif-texte"></p>
       <button class="btn" id="btn-notif" type="button">🔔 Activer les alarmes</button>
+    </div>
+    <div class="carte" id="carte-empreinte" style="margin-top:16px" hidden>
+      <b>🔐 Sécurisez vos pointages par empreinte</b>
+      <p class="aide">Votre empreinte <b>reste dans votre téléphone</b>. Il confirme seulement à la logistique que c'est bien vous qui pointez. Une seule fois, puis le doigt à chaque pointage.</p>
+      <button class="btn" id="btn-empreinte" type="button">🔐 Activer l'empreinte</button>
     </div>
     <div class="carte carte-installer" id="carte-installer" hidden>
       <img src="icones/icone-192.png" alt="">
@@ -622,7 +628,10 @@ function texteSituation(c) {
   if (!c || !S.LIEUX[c.lieu]) return `<div class="etiquette">Ma position actuelle</div><div class="lieu">Pas encore signalée</div>
     <div class="detail">Touchez le bouton vert pour indiquer où vous êtes.</div>`;
   const auj = aujourdhui(), s = S.situation(c, auj), L = S.LIEUX[c.lieu];
-  const quand = (c.horodatage ? `<div class="aide">Signalée le ${S.fr(aujourdhui(new Date(c.horodatage).getTime()))} à ${heureGabon(c.horodatage)}</div>` : '')
+  const empr = { verifiee: '<div class="aide" style="color:var(--vert);font-weight:700">🔐 Empreinte vérifiée</div>',
+    a_verifier: '<div class="aide">🔐 Empreinte en cours de vérification…</div>',
+    refusee: '<div class="aide" style="color:var(--rouge);font-weight:700">⚠️ Empreinte refusée : pointez à nouveau ou appelez la logistique</div>' }[c.empreinte] || '';
+  const quand = empr + (c.horodatage ? `<div class="aide">Signalée le ${S.fr(aujourdhui(new Date(c.horodatage).getTime()))} à ${heureGabon(c.horodatage)}</div>` : '')
     + (c.corrige_le ? `<div class="aide" style="color:var(--violet);font-weight:700">✏️ ${c.corrige_chauffeur ? 'Corrigée par vous' : c.saisie_logistique ? 'Saisie par la logistique' : 'Corrigée par la logistique'} le ${S.fr(aujourdhui(new Date(c.corrige_le).getTime()))}</div>` : '');
   if (s.groupe === 'site' && s.sortie) {
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)}</div>
@@ -666,6 +675,7 @@ function rendreAccueil() {
   $('#bonjour').textContent = `Bonjour ${c ? (c.prenom || c.nom) : ''} 👋`;
   $('#ma-situation').innerHTML = texteSituation(maSituation());
   majCarteNotif();
+  majCarteEmpreinte();
   majAttente();
   majBoutonCorriger();
 }
@@ -873,6 +883,21 @@ $('#btn-confirmer').addEventListener('click', async () => {
     }
     const d = { id: uuid(), cid: etat.profil.chauffeur.id, ...c, ...(gps || {}), horodatage: new Date().toISOString(), hors_ligne: !navigator.onLine,
                 ...(orig ? { corrige: orig.id } : {}) };
+    // v2.15 : empreinte activée -> le téléphone signe ce pointage (le doigt ne sort jamais du téléphone)
+    if (empreinteLocale()) {
+      btn.textContent = '🔐 Posez votre doigt…';
+      for (;;) {
+        try { d.empreinte = await signerPointage(d); break; }
+        catch (e) {
+          const choix = await dialogue({ titre: '🔐 Empreinte non validée',
+            html: '<p>Le téléphone n\'a pas confirmé votre empreinte.</p><p class="aide">Si vous avez changé de téléphone ou si l\'empreinte ne marche plus, demandez à la logistique de la réinitialiser. Vous pouvez aussi envoyer sans empreinte : la logistique le verra.</p>',
+            boutons: [{ libelle: '🔐 Réessayer', valeur: 'oui' }, { libelle: 'Envoyer sans empreinte', valeur: 'sans', classe: 'secondaire' }, { libelle: 'Annuler', valeur: 'non', classe: 'secondaire' }] });
+          if (choix === 'oui') continue;
+          if (choix === 'sans') break;
+          return;
+        }
+      }
+    }
     await DB.put('decl', d);
     if (orig) {
       const vide = { debut_site: null, fin_site: null, arrivee: null, depart_site: null, debut_conge: null, fin_conge: null, chauffeur_ville: false };
@@ -882,7 +907,7 @@ $('#btn-confirmer').addEventListener('click', async () => {
       lsDel('loc.alarmeMasquee');
     }
     $('#ok-lieu').textContent = (orig ? 'Correction enregistrée : ' : 'Position enregistrée : ') + S.LIEUX[c.lieu].nom;
-    $('#ok-detail').textContent = `Le ${S.fr(aujourdhui())} à ${heureGabon(d.horodatage)} (heure du Gabon)`;
+    $('#ok-detail').textContent = `Le ${S.fr(aujourdhui())} à ${heureGabon(d.horodatage)} (heure du Gabon)` + (d.empreinte ? ' · 🔐 signé par empreinte' : '');
     const okEnvoi = $('#ok-envoi'); okEnvoi.hidden = false; okEnvoi.className = 'message attente'; okEnvoi.textContent = '⏳ Envoi en cours…';
     afficher('confirme');
     const r = await envoyerFile();
@@ -895,7 +920,8 @@ $('#btn-confirmer').addEventListener('click', async () => {
 /* ------------------------------------------------- Envoi de la file */
 const versServeur = (d) => ({ id: d.id, lieu: d.lieu, debut_site: d.debut_site || null, fin_site: d.fin_site || null, arrivee: d.arrivee || null, depart_site: d.depart_site || null,
   debut_conge: d.debut_conge || null, fin_conge: d.fin_conge || null, latitude: d.latitude ?? null, longitude: d.longitude ?? null,
-  precision_m: d.precision_m ?? null, horodatage: d.horodatage, hors_ligne: !!d.hors_ligne, corrige: d.corrige || null, chauffeur_ville: !!d.chauffeur_ville });
+  precision_m: d.precision_m ?? null, horodatage: d.horodatage, hors_ligne: !!d.hors_ligne, corrige: d.corrige || null, chauffeur_ville: !!d.chauffeur_ville,
+  empreinte: d.empreinte || null });
 async function envoyerFile() {
   const res = { envoyes: 0, rejet: null, rejetIds: [] };
   if (!etat.jeton || !etat.profil || etat.envoiEnCours) return res;
@@ -908,6 +934,7 @@ async function envoyerFile() {
     for (const id of r.acceptes) await DB.del('decl', id);
     for (const x of r.rejetes) { if (x.id) { await DB.del('decl', x.id); res.rejetIds.push(x.id); } res.rejet = x.message; }
     res.envoyes = r.acceptes.length;
+    if (items.some(d => d.empreinte && r.acceptes.includes(d.id))) lancerVerificationEmpreinte();
     // La situation affichée suit le serveur (une déclaration refusée ne compte pas)
     if (r.derniere) lsSet('loc.v2.situation', { cid: etat.profil.chauffeur.id, d: r.derniere });
     else if (res.rejetIds.length) lsDel('loc.v2.situation');
@@ -923,6 +950,75 @@ async function majAttente() {
 }
 async function demanderEnvoiArrierePlan() {
   try { const reg = await navigator.serviceWorker.ready; if (reg.sync) await reg.sync.register('envoi-declarations'); } catch { /* pas de Background Sync */ }
+}
+
+/* ---------------------------------------------- Empreinte (v2.15) */
+/* Norme WebAuthn (clé d'accès) : l'empreinte ne quitte jamais le téléphone ; le serveur (fonction loc-empreinte)
+   vérifie la signature avec la clé publique enregistrée à l'activation. */
+const RP_ID = location.hostname;
+const URL_EMPREINTE = `${CFG.SUPABASE_URL}/functions/v1/loc-empreinte`;
+const b64u = (o) => { const u = new Uint8Array(o); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+function empreinteLocale() { const e = lsGet('loc.empreinte'); return e && etat.profil && e.cid === etat.profil.chauffeur.id ? e : null; }
+async function empreintePossible() {
+  try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; }
+}
+async function majCarteEmpreinte() {
+  const montrer = !!(etat.profil && etat.profil.consentement && !empreinteLocale() && await empreintePossible());
+  $('#carte-empreinte').hidden = !montrer;
+}
+async function majEmpreinte() {
+  try {
+    const r = await rpc('loc_empreinte_etat', { p_jeton: etat.jeton });
+    if (r.ok && r.active) lsSet('loc.empreinte', { cid: etat.profil.chauffeur.id, cred: r.credential_id });
+    else if (r.ok) lsDel('loc.empreinte');
+  } catch { /* hors ligne : on garde l'état connu */ }
+  if (etat.ecran === 'accueil') majCarteEmpreinte();
+}
+function lancerVerificationEmpreinte() {
+  fetch(URL_EMPREINTE, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.SUPABASE_CLE }, body: '{"action":"verifier"}' })
+    .then(() => setTimeout(chargerSituation, 1500)).catch(() => {});
+}
+async function activerEmpreinte() {
+  const btn = $('#btn-empreinte'); btn.disabled = true; btn.textContent = '⏳ Préparation…';
+  try {
+    const d = await rpc('loc_empreinte_defi', { p_jeton: etat.jeton });
+    if (!d.ok) { toast(d.message, 'erreur', 7000); if (d.erreur === 'deja_active') await majEmpreinte(); return; }
+    const c = etat.profil.chauffeur;
+    btn.textContent = '🔐 Posez votre doigt…';
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: octetsB64u(d.defi), rp: { id: RP_ID, name: 'Belinga Localisation' },
+      user: { id: new TextEncoder().encode(d.chauffeur_id), name: c.telephone, displayName: `${c.prenom ? c.prenom + ' ' : ''}${c.nom}` },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+      timeout: 90000, attestation: 'none' } });
+    const rep = cred.response, cle = rep.getPublicKey ? rep.getPublicKey() : null;
+    if (!cle) throw new Error("ce téléphone est trop ancien pour l'empreinte");
+    let r;
+    try {
+      r = await (await fetch(URL_EMPREINTE, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.SUPABASE_CLE },
+        body: JSON.stringify({ action: 'enregistrer', jeton: etat.jeton, defi: d.defi, credential_id: b64u(cred.rawId), cle_publique: b64u(cle),
+          alg: rep.getPublicKeyAlgorithm(), client_data: b64u(rep.clientDataJSON), appareil: navigator.userAgent.slice(0, 300) }) })).json();
+    } catch { throw new ErreurReseau('Pas de réseau.'); }
+    if (!r.ok) throw new Error(r.message || 'refusée par le serveur');
+    lsSet('loc.empreinte', { cid: c.id, cred: b64u(cred.rawId) });
+    toast('🔐 Empreinte activée ✓ Elle sera demandée à chaque pointage.', 'succes', 6000);
+  } catch (e) {
+    if (e && e.name === 'NotAllowedError') toast('Activation annulée.', 'attente');
+    else if (e instanceof ErreurReseau) toast("Pas de réseau : l'activation de l'empreinte nécessite du réseau.", 'attente', 6000);
+    else toast("Activation impossible : " + (e && e.message ? e.message : e), 'erreur', 8000);
+  } finally { btn.disabled = false; btn.textContent = "🔐 Activer l'empreinte"; majCarteEmpreinte(); }
+}
+$('#btn-empreinte').addEventListener('click', activerEmpreinte);
+/** Le téléphone signe le pointage : défi = SHA-256 de « v1|id|lieu|heure » (v1c pour une correction). Fonctionne hors ligne. */
+async function signerPointage(d) {
+  const e = empreinteLocale();
+  const source = `${d.corrige ? 'v1c' : 'v1'}|${d.corrige || d.id}|${d.lieu}|${Date.parse(d.horodatage)}`;
+  const defi = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
+  const a = await navigator.credentials.get({ publicKey: { challenge: defi, rpId: RP_ID,
+    allowCredentials: [{ type: 'public-key', id: octetsB64u(e.cred) }], userVerification: 'required', timeout: 60000 } });
+  return { credential_id: e.cred, authenticator_data: b64u(a.response.authenticatorData), client_data: b64u(a.response.clientDataJSON),
+           signature: b64u(a.response.signature), source };
 }
 
 /* --------------------------------------------- Notifications (alarmes) */
@@ -1214,6 +1310,7 @@ async function demarrer() {
   router();
   if (etat.jeton) {
     await rafraichirProfil();
+    majEmpreinte();
     await envoyerFile();            // d'abord ce qui attend sur le téléphone
     await chargerSituation();
     synchroniserPush();
