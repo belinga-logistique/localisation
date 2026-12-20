@@ -233,8 +233,8 @@
       ['Nom et prénom', 'Type', 'Arrivé à Libreville', 'Jours sur site', 'Repos', 'Décompte du repos', 'Départ sur site'],
       repos.map(x => { const r = x.s.reste != null && x.s.reste < 0;
         return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${x.s.ville ? 'Chauffeur de ville' : 'Chauffeur de site'}</td><td>${fr(x.c.arrivee)}</td>
-          <td>${x.s.ville ? '—' : x.s.travailles ?? '—'}</td><td>${x.s.ville ? (x.s.reel != null ? x.s.reel + ' j' : '—') : x.s.repos == null ? '—' : x.s.reel != null && x.s.reel !== x.s.repos ? `${x.s.reel} j <small>(dû : ${x.s.repos})</small>` : x.s.repos + ' j'}</td><td>${barre(x.s.part, r ? 'retard' : 'repos')}</td>
-          <td class="${r ? 'retard-txt' : ''}">${x.s.reprise ? `${frCourt(x.s.reprise)} · ${x.s.reste > 0 ? 'J-' + x.s.reste : x.s.reste === 0 ? "aujourd'hui" : 'dépassée'}` : '—'}</td></tr>`; }));
+          <td>${x.s.ville ? '—' : x.s.travailles ?? '—'}</td><td>${x.s.ville ? (x.s.reel != null ? x.s.reel + ' j' : '—') : x.s.repos == null ? (x.s.reel != null ? x.s.reel + ' j' : '—') : x.s.reel != null && x.s.reel !== x.s.repos ? `${x.s.reel} j <small>(dû : ${x.s.repos})</small>` : x.s.repos + ' j'}</td><td>${x.s.ville ? '<small style="color:#6B7280">pas de décompte</small>' : barre(x.s.part, r ? 'retard' : 'repos')}</td>
+          <td class="${r && !x.s.ville ? 'retard-txt' : ''}">${x.s.ville ? '— <small>(reste en ville)</small>' : x.s.reprise ? `${frCourt(x.s.reprise)} · ${x.s.reste > 0 ? 'J-' + x.s.reste : x.s.reste === 0 ? "aujourd'hui" : 'dépassée'}` : '—'}</td></tr>`; }));
 
     const conges = liste.filter(x => x.s.groupe === 'conge' && !x.s.disponible).sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
     diapo('Congés', `${pluriel(conges.length, 'chauffeur')} en congé`,

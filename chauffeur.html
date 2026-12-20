@@ -93,6 +93,7 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 .choix-type { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .type-btn { border: 2px solid #CBD5D1; background: #fff; color: var(--texte, #1F2937); border-radius: 12px; padding: 14px 8px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; line-height: 1.25; }
 .type-btn[aria-pressed="true"] { border-color: var(--vert); background: var(--vert-p); color: var(--vert-f); box-shadow: inset 0 0 0 1px var(--vert); }
+.mode-btn { padding: 10px 6px; font-size: 15px; }
 .type-btn small { display: block; font-weight: 400; font-size: 12.5px; color: var(--doux); margin-top: 3px; }
 .calcul { margin-top: 16px; border-radius: 14px; padding: 14px; background: var(--vert-p); color: var(--vert-f); font-weight: 600; }
 .calcul.repos { background: var(--terre-p); color: var(--terre-t); } .calcul.conge { background: var(--violet-p); color: var(--violet-t); }
@@ -277,7 +278,7 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
       <div id="bloc-ville" hidden>
         <label for="d-jours">Nombre de jours de repos</label>
         <input type="number" id="d-jours" inputmode="numeric" min="1" max="60" step="1" placeholder="Ex. : 3">
-        <div class="aide">Comptés à partir d'aujourd'hui (1 à 60 jours). Pas de date d'entrée ni de sortie du site à indiquer.</div>
+        <div class="aide">Comptés à partir d'aujourd'hui (1 à 60 jours). Chauffeur de ville : pas de date de site ni de départ sur site.</div>
       </div>
       <div id="bloc-site" hidden>
         <label for="d-site">Date d'entrée sur site</label>
@@ -288,6 +289,20 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
         <div class="aide">Le jour où vous devez quitter le site.</div>
       </div>
       <div id="bloc-repos" hidden>
+        <!-- 2.18 : chauffeur de site en repos : nombre de jours OU dates de rotation -->
+        <label id="mode-question">Comment indiquer votre repos ?</label>
+        <div class="choix-type" role="group" aria-labelledby="mode-question">
+          <button type="button" class="type-btn mode-btn" data-mode="jours" aria-pressed="false">🔢 Nombre de jours</button>
+          <button type="button" class="type-btn mode-btn" data-mode="dates" aria-pressed="false">📅 Mes dates</button>
+        </div>
+        <div id="repos-jours" hidden>
+          <label for="d-arrivee-j">Date d'arrivée à Libreville</label>
+          <input type="date" id="d-arrivee-j">
+          <label for="d-jours-site">Nombre de jours de repos à Libreville</label>
+          <input type="number" id="d-jours-site" inputmode="numeric" min="1" max="60" step="1" placeholder="Ex. : 7">
+          <div class="aide">La date du prochain départ sur site est calculée : arrivée + nombre de jours de repos.</div>
+        </div>
+        <div id="repos-dates" hidden>
         <label for="d-site2">Date d'entrée sur site (début de la rotation)</label>
         <input type="date" id="d-site2">
         <label for="d-arrivee">Date d'arrivée à Libreville</label>
@@ -295,6 +310,7 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
         <label for="d-depart">Date du prochain départ sur site</label>
         <input type="date" id="d-depart">
         <div class="aide">Proposée selon votre repos : 7 jours jusqu'à 14 jours sur site, puis 1 jour de repos en plus par jour au-delà (ex. : 21 jours sur site → 14 jours de repos). Modifiable si la logistique vous a donné une autre date.</div>
+        </div>
       </div>
       <div id="bloc-conge" hidden>
         <label for="d-conge1">Début du congé</label>
@@ -666,16 +682,14 @@ function texteSituation(c) {
       <div class="detail">Chauffeur en poste à Libreville</div>${quand}`;
   }
   if (s.groupe === 'repos' && c.chauffeur_ville) {
-    const r = s.reste < 0;
+    // 2.18 : chauffeur de ville : pas de décompte ni de date de départ sur site
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)} · chauffeur de ville</div>
-      <div class="detail">Depuis le ${S.fr(c.arrivee)} · <b>${s.reel} jour${s.reel > 1 ? 's' : ''} de repos</b></div>
-      <div class="piste ${r ? 'retard' : 'repos'}"><i style="width:${Math.round(s.part * 100)}%"></i></div>
-      <div class="legende"><span>Reprise le <b>${S.fr(s.reprise)}</b></span><span><b>${s.reste > 0 ? 'J-' + s.reste : s.reste === 0 ? "aujourd'hui" : 'date dépassée'}</b></span></div>${quand}`;
+      <div class="detail">Depuis le ${S.fr(c.arrivee)} · <b>${s.reel} jour${s.reel > 1 ? 's' : ''} de repos à Libreville</b></div>${quand}`;
   }
   if (s.groupe === 'repos') {
     const r = s.reste < 0;
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)}</div>
-      <div class="detail">Arrivé le ${S.fr(c.arrivee)} · ${s.travailles} jours sur site → <b>${s.reel ?? s.repos} jours de repos</b></div>
+      <div class="detail">Arrivé le ${S.fr(c.arrivee)} · ${s.travailles == null ? '' : `${s.travailles} jours sur site → `}<b>${s.reel ?? s.repos} jours de repos</b></div>
       <div class="piste ${r ? 'retard' : 'repos'}"><i style="width:${Math.round(s.part * 100)}%"></i></div>
       <div class="legende"><span>Départ sur site le <b>${S.fr(s.reprise)}</b></span><span><b>${s.reste > 0 ? 'J-' + s.reste : s.reste === 0 ? "aujourd'hui" : 'date dépassée'}</b></span></div>${quand}`;
   }
@@ -711,7 +725,7 @@ function lireFormulaire() {
   // 2.13 : en repos, le chauffeur dit d'abord s'il est chauffeur de site (dates de rotation) ou chauffeur de ville (jours de repos).
   // En poste à Libreville : aucune date.
   const enRepos = g === 'repos', type = enRepos ? etat.typeChauffeur : null;
-  document.querySelectorAll('.type-btn').forEach(b => b.setAttribute('aria-pressed', String(enRepos && b.dataset.type === type)));
+  document.querySelectorAll('.type-btn[data-type]').forEach(b => b.setAttribute('aria-pressed', String(enRepos && b.dataset.type === type)));
   $('#bloc-type').hidden = !enRepos;
   $('#bloc-ville').hidden = !(enRepos && type === 'ville');
   $('#bloc-site').hidden = g !== 'site'; $('#bloc-repos').hidden = !(enRepos && type === 'site'); $('#bloc-conge').hidden = g !== 'conge';
@@ -725,6 +739,15 @@ function lireFormulaire() {
   }
   if (g === 'site') return { lieu, debut_site: $('#d-site').value, fin_site: $('#d-sortie').value };
   if (g === 'repos') {
+    // 2.18 : chauffeur de site : « Nombre de jours » (arrivée + jours) ou « Mes dates » (entrée sur site, arrivée, départ)
+    const mode = etat.modeRepos === 'dates' ? 'dates' : 'jours';
+    document.querySelectorAll('.mode-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    $('#repos-jours').hidden = mode !== 'jours'; $('#repos-dates').hidden = mode !== 'dates';
+    if (mode === 'jours') {
+      const arr = $('#d-arrivee-j').value, brut = $('#d-jours-site').value.trim(), n = Number(brut);
+      return { lieu, mode_jours: true, arrivee: arr, jours_repos: brut === '' ? null : n, debut_site: null,
+               depart_site: arr && brut !== '' && Number.isInteger(n) && n >= 1 && n <= 60 ? S.ajouter(arr, n) : null };
+    }
     // Date de départ proposée (arrivée + repos dû) tant que le chauffeur ne l'a pas changée lui-même
     const site = $('#d-site2').value, arr = $('#d-arrivee').value;
     if (!etat.departManuel && site && arr && arr >= site) $('#d-depart').value = S.ajouter(arr, S.reposDu(S.joursEntre(site, arr)));
@@ -750,6 +773,15 @@ function erreurFormulaire(c, auj = aujourdhui()) {
     if (c.fin_site <= c.debut_site) return "La date de sortie doit être après la date d'entrée.";
     if (c.fin_site < auj) return 'La date de sortie est déjà passée : indiquez votre nouvelle date de sortie.';
     if (S.joursEntre(c.debut_site, c.fin_site) > 90) return 'Séjour trop long (90 jours au maximum).';
+  }
+  if (g === 'repos' && c.mode_jours) {
+    if (!c.arrivee) return "Indiquez la date d'arrivée à Libreville.";
+    if (c.arrivee > auj) return "La date d'arrivée ne peut pas être dans le futur.";
+    if (S.joursEntre(c.arrivee, auj) > 180) return "Date d'arrivée trop ancienne.";
+    if (c.jours_repos == null) return 'Indiquez le nombre de jours de repos.';
+    if (!Number.isInteger(c.jours_repos) || c.jours_repos < 1) return 'Le nombre de jours de repos doit être un nombre entier, au moins 1.';
+    if (c.jours_repos > 60) return 'Repos trop long (60 jours au maximum).';
+    return null;
   }
   if (g === 'repos') {
     if (!c.debut_site || !c.arrivee) return "Indiquez la date d'entrée sur site et la date d'arrivée à Libreville.";
@@ -784,8 +816,11 @@ function majCalcul() {
     bloc.innerHTML = `🏙️ <b>En poste à Libreville</b> · aucune date à indiquer`;
   } else if (c.chauffeur_ville) {
     bloc.className = 'calcul repos';
-    bloc.innerHTML = `🏙️ Chauffeur de ville · <b>repos de ${c.jours_repos} jour${c.jours_repos > 1 ? 's' : ''}</b>`
-      + `<br>Reprise du travail le <b>${S.fr(c.depart_site)}</b>`;
+    bloc.innerHTML = `🏙️ Chauffeur de ville · <b>repos de ${c.jours_repos} jour${c.jours_repos > 1 ? 's' : ''} à Libreville</b>`;
+  } else if (s.groupe === 'repos' && s.travailles == null) {
+    bloc.className = 'calcul repos';
+    bloc.innerHTML = `<b>Repos de ${s.reel} jour${s.reel > 1 ? 's' : ''}</b> à Libreville`
+      + `<br>Départ sur site le <b>${S.fr(s.reprise)}</b>${s.reste > 0 ? ` (dans ${s.reste} jour${s.reste > 1 ? 's' : ''})` : s.reste === 0 ? " (aujourd'hui)" : ''}`;
   } else if (s.groupe === 'repos') {
     bloc.className = 'calcul repos';
     const sem = s.travailles > S.SEUIL_MAJORE ? `7 j + ${s.travailles - S.SEUIL_MAJORE} j au-delà de 14 jours` : '14 jours ou moins';
@@ -818,8 +853,11 @@ function ouvrirCorrection() {
   $('#d-site').value = m.debut_site || ''; $('#d-sortie').value = m.fin_site || '';
   $('#d-site2').value = m.debut_site || ''; $('#d-arrivee').value = m.arrivee || '';
   etat.departManuel = !!m.depart_site; $('#d-depart').value = m.depart_site || '';
+  etat.modeRepos = m.lieu === 'repos' && !m.chauffeur_ville && !m.debut_site ? 'jours' : m.lieu === 'repos' ? 'dates' : 'jours';
+  $('#d-arrivee-j').value = m.arrivee || auj;
+  $('#d-jours-site').value = m.lieu === 'repos' && !m.debut_site && m.arrivee && m.depart_site ? S.joursEntre(m.arrivee, m.depart_site) : '';
   $('#d-conge1').value = m.debut_conge || ''; $('#d-conge2').value = m.fin_conge || '';
-  ['#d-site', '#d-site2', '#d-arrivee'].forEach(s => { $(s).max = auj; });
+  ['#d-site', '#d-site2', '#d-arrivee', '#d-arrivee-j'].forEach(s => { $(s).max = auj; });
   $('#d-sortie').min = auj;
   majCalcul();
   afficher('formulaire');
@@ -839,9 +877,13 @@ function ouvrirFormulaire() {
   // Départ sur site : celui déjà choisi, sinon proposé automatiquement (voir lireFormulaire)
   etat.departManuel = !!(g === 'repos' && m.depart_site);
   $('#d-depart').value = etat.departManuel ? m.depart_site : '';
+  // 2.18 : repos d'un chauffeur de site : « Nombre de jours » par défaut, « Mes dates » si la dernière déclaration en avait
+  etat.modeRepos = g === 'repos' && !m.chauffeur_ville && m.debut_site ? 'dates' : 'jours';
+  $('#d-arrivee-j').value = $('#d-arrivee').value || auj;
+  $('#d-jours-site').value = g === 'repos' && !m.chauffeur_ville && !m.debut_site && m.arrivee && m.depart_site ? S.joursEntre(m.arrivee, m.depart_site) : '';
   $('#d-conge1').value = g === 'conge' ? m.debut_conge : auj;
   $('#d-conge2').value = g === 'conge' ? m.fin_conge : '';
-  ['#d-site', '#d-site2', '#d-arrivee'].forEach(s => { $(s).max = auj; });
+  ['#d-site', '#d-site2', '#d-arrivee', '#d-arrivee-j'].forEach(s => { $(s).max = auj; });
   $('#d-sortie').min = auj;
   majCalcul();
   afficher('formulaire');
@@ -854,12 +896,17 @@ $('#btn-retour').addEventListener('click', () => afficher('accueil'));
 $('#d-depart').addEventListener('input', () => { etat.departManuel = !!$('#d-depart').value; });
 /* 2.11 : choix chauffeur de site / chauffeur de ville (retenu sur le téléphone pour la prochaine fois) */
 function typeRetenu() { const t = lsGet('loc.typeChauffeur'); return t === 'site' || t === 'ville' ? t : null; }
-document.querySelectorAll('.type-btn').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('.type-btn[data-type]').forEach(b => b.addEventListener('click', () => {
   etat.typeChauffeur = b.dataset.type; lsSet('loc.typeChauffeur', b.dataset.type);
   majCalcul();
   if (b.dataset.type === 'ville' && !$('#d-jours').value) $('#d-jours').focus();
 }));
-['#lieu', '#d-site', '#d-sortie', '#d-site2', '#d-arrivee', '#d-depart', '#d-conge1', '#d-conge2', '#d-jours'].forEach(s => {
+document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
+  etat.modeRepos = b.dataset.mode; majCalcul();
+  const champ = b.dataset.mode === 'jours' ? $('#d-jours-site') : $('#d-site2');
+  if (!champ.value) champ.focus();
+}));
+['#lieu', '#d-site', '#d-sortie', '#d-site2', '#d-arrivee', '#d-depart', '#d-conge1', '#d-conge2', '#d-jours', '#d-arrivee-j', '#d-jours-site'].forEach(s => {
   $(s).addEventListener('input', majCalcul); $(s).addEventListener('change', majCalcul);
 });
 
