@@ -201,7 +201,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
         <select id="ch-filtre" aria-label="Filtrer les chauffeurs" style="width:auto">
           <option value="tous">Tous les chauffeurs</option>
           <option value="relancer">📲 À relancer</option>
-          <option value="disponibles">✅ Disponibles pour le travail</option>
+          <option value="disponibles">✅ Fin de repos / congé</option>
           <option value="alarmes">🔕 Alarmes non activées</option>
         </select>
         <button class="btn" id="btn-ajout" type="button">➕ Ajouter un chauffeur</button>
@@ -625,7 +625,7 @@ function rendreBandeau() {
     <span class="compte">🔔 ${k.alarmes} alarmes activées</span><span class="doux">·</span>
     <span class="compte" style="color:#166534">🟢 ${k.dispoMaintenant} disponible${k.dispoMaintenant > 1 ? 's' : ''} maintenant</span><span class="doux">·</span>
     <span class="compte" style="color:#0F766E">✅ ${k.disponibles} fin de repos / congé</span>
-    ${k.disponibles ? '<button class="btn sec petit" type="button" id="btn-voir-dispo">Voir les disponibles</button>' : ''}<span class="doux">·</span>
+    ${k.disponibles ? '<button class="btn sec petit" type="button" id="btn-voir-dispo">Voir les fins de repos</button>' : ''}<span class="doux">·</span>
     <span class="compte" style="color:${k.relancer ? 'var(--rouge)' : 'var(--vert)'}">📲 ${k.relancer} à relancer</span>
     ${k.relancer ? '<button class="btn wa petit" type="button" id="btn-voir-relancer">Voir la liste à relancer</button>' : ''}`;
   $('#btn-voir-dispo')?.addEventListener('click', () => { $('#ch-filtre').value = 'disponibles'; afficherVue('chauffeurs'); rendreChauffeurs(); });
@@ -774,7 +774,7 @@ function texteResume() {
     `📋 *Belinga Localisation — ${S.fr(auj)} à ${heure}*`,
     ``,
     `🏗️ *Sur site : ${site.length}* (${parSite})`,
-    `🏙️ *Disponibles à Libreville pour travailler : ${poste.length}*`,
+    `🏙️ *Disponibles à Libreville pour travailler : ${poste.length + finRepos.length}* (${poste.length} pointé${poste.length > 1 ? 's' : ''} à Libreville · ${finRepos.length} fin de repos / congé)`,
     `🟢 *Disponibles maintenant : ${dispoMaint.length}* — ${liste(dispoMaint, o => `${court(o.c)} (${S.LIEUX[o.x.lieu].nom})`)}`,
     `🚗 En mission : ${mission.length}`,
     `✅ *Fin de repos / congé, à affecter : ${finRepos.length}* — ${liste(finRepos)}`,
@@ -886,7 +886,7 @@ function rendreChauffeurs() {
         <button class="btn sec petit" type="button" data-action="modifier" data-id="${esc(c.id)}">Modifier</button>
         <button class="btn sec petit" type="button" data-action="pin" data-id="${esc(c.id)}">PIN</button>
         ${c.bloque ? `<button class="btn sec petit" type="button" data-action="debloquer" data-id="${esc(c.id)}">Débloquer</button>` : ''}
-      </td></tr>`).join('') || `<tr><td colspan="7" class="vide">${filtre === 'relancer' ? 'Personne à relancer 👍' : filtre === 'disponibles' ? 'Aucun chauffeur disponible pour le moment.' : 'Aucun chauffeur.'}</td></tr>`;
+      </td></tr>`).join('') || `<tr><td colspan="7" class="vide">${filtre === 'relancer' ? 'Personne à relancer 👍' : filtre === 'disponibles' ? 'Aucun chauffeur en fin de repos / congé pour le moment.' : 'Aucun chauffeur.'}</td></tr>`;
 }
 $('#ch-recherche').addEventListener('input', rendreChauffeurs);
 $('#ch-filtre').addEventListener('change', rendreChauffeurs);
