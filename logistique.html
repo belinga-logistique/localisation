@@ -591,7 +591,7 @@ function aPlat(c) {
   return { ...c, lieu: d.lieu || null, debut_site: d.debut_site || null, arrivee: d.arrivee || null,
            fin_site: d.fin_site || null, depart_site: d.depart_site || null, debut_conge: d.debut_conge || null, fin_conge: d.fin_conge || null, horodatage: d.horodatage || null,
            gps: !!d.gps, distance_km: d.distance_km ?? null, rayon_km: d.rayon_km ?? null,
-           corrige_le: d.corrige_le || null, corrige_motif: d.corrige_motif || null, saisie_logistique: !!d.saisie_logistique, corrige_chauffeur: !!d.corrige_chauffeur, chauffeur_ville: !!d.chauffeur_ville };
+           corrige_le: d.corrige_le || null, corrige_motif: d.corrige_motif || null, saisie_logistique: !!d.saisie_logistique, corrige_chauffeur: !!d.corrige_chauffeur, chauffeur_ville: !!d.chauffeur_ville, automatique: !!d.automatique };
 }
 function rendreSituation() {
   const d = etat.donnees; if (!d) return;
@@ -606,7 +606,7 @@ function compteurs() {
   const d = etat.donnees, actifs = d.chauffeurs.filter(c => c.actif && !c.est_demo);
   return {
     actifs: actifs.length,
-    aujourdhui: actifs.filter(c => c.decl && c.decl.horodatage && S.gabon(c.decl.horodatage).jour === d.aujourdhui).length,
+    aujourdhui: actifs.filter(c => c.decl && c.decl.horodatage && !c.decl.automatique && S.gabon(c.decl.horodatage).jour === d.aujourdhui).length,   // 2.22 : une bascule automatique n'est pas un pointage
     alarmes: actifs.filter(c => c.push).length,
     relancer: actifs.filter(c => ['jamais', 'sortie', 'site', 'reprise'].includes(motifRelance(c))).length,
     disponibles: actifs.filter(estDisponible).length,
@@ -810,6 +810,7 @@ function motifRelance(c) {
   if (s.groupe === 'site' && s.depasse) return 'sortie';
   if (s.groupe === 'site' && (!x.horodatage || S.gabon(x.horodatage).jour !== auj)) return 'site';
   if ((s.groupe === 'repos' || s.groupe === 'conge') && s.reste != null && s.reste < 0) return 'reprise';
+  if (x.automatique) return 'reprise';   // 2.22 : passé automatiquement « Disponible à Libreville » : à faire confirmer
   if (!c.push) return 'alarmes';
   return null;
 }

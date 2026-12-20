@@ -690,7 +690,7 @@ function texteSituation(c) {
   }
   if (s.groupe === 'poste') {
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">Disponible à Libreville</div>
-      <div class="detail">Disponible à Libreville pour travailler</div>${quand}`;
+      <div class="detail">${c.automatique ? '🔄 <b>Votre repos est terminé</b> : vous êtes passé automatiquement « Disponible à Libreville pour travailler ». Confirmez votre position.' : 'Disponible à Libreville pour travailler'}</div>${quand}`;
   }
   if (s.groupe === 'repos' && c.chauffeur_ville) {
     // 2.18 : chauffeur de ville : pas de décompte ni de date de départ sur site
@@ -1168,7 +1168,8 @@ function etatAlarme(ms = Date.now()) {
   if (!d && !etat.situationChargee) return null;
   if (d && (!lieu || (lieu.groupe !== 'site' && lieu.groupe !== 'poste'))) return null;
   const hNow = new Date(ms + GABON_MS).getUTCHours(), debut = alarmeHeures()[0];
-  const fait = !!(d && d.horodatage && new Date(d.horodatage).getTime() >= debutJourGabon(ms));
+  // 2.22 : une bascule automatique (fin de repos) ne compte pas comme un pointage : l'alarme sonne pour la faire confirmer
+  const fait = !!(d && d.horodatage && !d.automatique && new Date(d.horodatage).getTime() >= debutJourGabon(ms));
   const dansCreneau = hNow >= debut && hNow < ALARME_FIN_H;
   return { active: !fait && dansCreneau, heure: debut, prochaine: debut, demain: fait || hNow >= debut,
            fait, lieu: lieu ? lieu.nom : 'aucune position signalée' };

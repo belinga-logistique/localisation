@@ -152,6 +152,8 @@
   /** Dernier signalement d'un chauffeur sur site : quand + contrôle GPS. */
   function signale(c, auj) {
     if (!c.horodatage) return '—';
+    // 2.22 : bascule automatique en fin de repos : pas un pointage du chauffeur
+    if (c.automatique) return `<span class="att-txt">🔄 automatique</span><br><span class="gps att-txt">à confirmer</span>`;
     const g = gabon(c.horodatage), ecart = joursEntre(g.jour, auj);
     const quand = ecart === 0 ? `<span class="ok-txt">auj. ${g.heure}</span>` : ecart === 1 ? `<span class="att-txt">hier ${g.heure}</span>`
       : `<span class="retard-txt">il y a ${ecart} j</span>`;
@@ -221,10 +223,12 @@
     const finRepos = liste.filter(x => x.s.disponible).sort((a, b) => a.s.reste - b.s.reste || nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
     const nbDispoTotal = poste.length + finRepos.length;
     diapo('✅ Disponibles à Libreville pour travailler', `${pluriel(nbDispoTotal, 'chauffeur')} disponible${nbDispoTotal > 1 ? 's' : ''}`
-        + ` · ${poste.length} ${poste.length > 1 ? 'ont' : 'a'} pointé à Libreville · ${finRepos.length} fin de repos / congé (à affecter)`,
+        + (() => { const auto = poste.filter(x => x.c.automatique).length, pt = poste.length - auto;
+            return ` · ${pt} ${pt > 1 ? 'ont' : 'a'} pointé à Libreville` + (auto ? ` · ${auto} passé${auto > 1 ? 's' : ''} automatiquement en fin de repos` : ''); })()
+        + ` · ${finRepos.length} fin de repos / congé (à affecter)`,
       ['Nom et prénom', 'Matr.', 'Téléphone', 'Situation', 'Depuis', 'Signalé'],
       poste.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
-        <td>Disponible à Libreville</td><td>—</td><td class="signale">${signale(x.c, auj)}</td></tr>`)
+        <td>${x.c.automatique ? 'Disponible à Libreville<br><small class="dispo-txt">fin de repos · passé automatiquement</small>' : 'Disponible à Libreville'}</td><td>${x.c.automatique ? fr(gabon(x.c.horodatage).jour) : '—'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`)
       .concat(finRepos.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
         <td class="dispo-txt">${x.s.groupe !== 'conge' ? 'Fin de repos' : x.c.lieu === 'maladie' ? 'Fin de congé maladie' : x.c.lieu === 'absence' ? "Fin d'absence" : 'Fin de congé'}<br><small>${x.s.groupe === 'conge' ? `${x.s.total ?? '—'} j` : x.s.ville ? `chauffeur de ville · ${x.s.reel} j` : `chauffeur de site · ${x.s.reel ?? x.s.repos} j`} · fini le ${fr(x.s.reprise)}</small></td>
         <td class="dispo-txt">${x.s.reste === 0 ? "aujourd'hui" : `${-x.s.reste} jour${x.s.reste < -1 ? 's' : ''}`}</td>
