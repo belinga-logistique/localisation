@@ -63,6 +63,17 @@ h2 { font-size: 22px; margin: 6px 0 14px; }
 .piste { height: 14px; background: #E5E7EB; border-radius: 8px; margin: 12px 0 6px; overflow: hidden; }
 .piste i { display: block; height: 100%; border-radius: 8px; background: var(--vert); }
 .piste.long i, .piste.repos i { background: var(--terre); } .piste.conge i { background: var(--violet); } .piste.retard i { background: var(--rouge); }
+/* 2.39 : barre « téléchargement » animée quand le chauffeur est sur site, avec le pourcentage */
+.piste.dl { position: relative; height: 26px; border-radius: 13px; margin: 14px 0 6px; box-shadow: inset 0 1px 3px rgba(0,0,0,.18); }
+.piste.dl i { position: relative; overflow: hidden; border-radius: 13px; width: 0; transition: width 1.8s cubic-bezier(.2,.8,.2,1); min-width: 26px; }
+.piste.dl i::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, rgba(255,255,255,.30) 0 10px, rgba(255,255,255,0) 10px 20px); background-size: 28.28px 28.28px; animation: dl-raies .9s linear infinite; }
+.piste.dl i::after { content: ""; position: absolute; top: 0; bottom: 0; width: 45%; left: -45%; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); animation: dl-reflet 2.2s ease-in-out infinite; }
+.piste.dl .pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13.5px; font-weight: 800; color: #10231A; letter-spacing: .3px; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; font-variant-numeric: tabular-nums; pointer-events: none; }
+.dl-tete { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--gris, #5f6f7e); margin-top: 12px; }
+.dl-tete b { color: var(--foret, #00593A); font-size: 14px; }
+@keyframes dl-raies { from { background-position: 0 0; } to { background-position: 28.28px 0; } }
+@keyframes dl-reflet { 0% { left: -45%; } 70%, 100% { left: 110%; } }
+@media (prefers-reduced-motion: reduce) { .piste.dl i::before, .piste.dl i::after { animation: none; } .piste.dl i { transition: none; } }
 .legende { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--doux); }
 .gros { display: block; width: 100%; border: 0; border-radius: 18px; padding: 22px 16px; font-size: 21px; font-weight: 800; color: #fff; background: var(--vert);
   box-shadow: 0 6px 16px rgba(0,122,77,.35); cursor: pointer; font-family: inherit; }
@@ -691,6 +702,33 @@ async function chargerSituation() {
   } catch { /* hors ligne */ }
 }
 
+/* 2.39 : barre de séjour sur site en « téléchargement » : raies qui défilent, reflet, remplissage progressif
+   et pourcentage qui compte jusqu'à la valeur. L'animation de remplissage n'est rejouée que si le pourcentage change. */
+let dernierPct = null;
+function barreSite(part, classe, titre) {
+  const pct = Math.max(0, Math.min(100, Math.round((Number(part) || 0) * 100)));
+  return `<div class="dl-tete"><span>${titre}</span><b><span data-pct-txt="${pct}">${pct}</span> %</b></div>
+    <div class="piste dl ${classe || ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${titre} : ${pct} %">
+      <i data-pct="${pct}"></i><span class="pct"><span data-pct-txt="${pct}">${pct}</span>&nbsp;%</span></div>`;
+}
+function animerBarres(racine) {
+  const barre = racine && racine.querySelector('.piste.dl i[data-pct]');
+  if (!barre) { dernierPct = null; return; }
+  const cible = Number(barre.dataset.pct), textes = racine.querySelectorAll('[data-pct-txt]');
+  const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduit || dernierPct === cible) { barre.style.transition = 'none'; barre.style.width = cible + '%'; return; }   // pas de nouvelle animation chaque minute
+  const depart = dernierPct == null ? 0 : dernierPct; dernierPct = cible;
+  barre.style.transition = 'none'; barre.style.width = depart + '%';
+  requestAnimationFrame(() => requestAnimationFrame(() => { barre.style.transition = ''; barre.style.width = cible + '%'; }));
+  const t0 = performance.now(), duree = 1800;
+  const pas = (t) => {
+    const k = Math.min(1, (t - t0) / duree), v = Math.round(depart + (cible - depart) * (1 - Math.pow(1 - k, 3)));
+    textes.forEach(e => { e.textContent = v; });
+    if (k < 1) requestAnimationFrame(pas);
+  };
+  textes.forEach(e => { e.textContent = depart; });
+  requestAnimationFrame(pas);
+}
 function texteSituation(c) {
   if (!c || !S.LIEUX[c.lieu]) return `<div class="etiquette">Ma position actuelle</div><div class="lieu">Pas encore signalée</div>
     <div class="detail">Touchez le bouton vert pour indiquer où vous êtes.</div>`;
@@ -700,14 +738,14 @@ function texteSituation(c) {
   if (s.groupe === 'site' && s.sortie) {
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)}</div>
       <div class="detail">Du ${S.fr(c.debut_site)} au ${S.fr(s.sortie)} · <b>${s.jours} jour${s.jours > 1 ? 's' : ''}</b> sur ${s.duree}</div>
-      <div class="piste ${s.depasse ? 'retard' : s.repos > S.REPOS_COURT ? 'long' : ''}"><i style="width:${Math.round(s.part * 100)}%"></i></div>
+      ${barreSite(s.part, s.depasse ? 'retard' : s.repos > S.REPOS_COURT ? 'long' : '', s.depasse ? 'Date de sortie dépassée' : 'Progression de mon séjour')}
       <div class="legende"><span><b>${s.reste > 0 ? 'Sortie dans ' + s.reste + ' jour' + (s.reste > 1 ? 's' : '') : s.reste === 0 ? "Sortie aujourd'hui" : 'Date de sortie dépassée'}</b></span><span>Repos prévu : <b>${s.repos} jours</b></span></div>${quand}`;
   }
   if (s.groupe === 'site') {
     const long = s.jours > S.SEUIL_MAJORE;
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)}</div>
       <div class="detail">Sur site depuis le ${S.fr(c.debut_site)} · <b>${s.jours} jour${s.jours > 1 ? 's' : ''}</b></div>
-      <div class="piste ${long ? 'long' : ''}"><i style="width:${Math.round(s.part * 100)}%"></i></div>
+      ${barreSite(s.part, long ? 'long' : '', 'Progression de mon séjour')}
       <div class="legende"><span>${long ? `+${s.jours - S.SEUIL_MAJORE} j de repos en plus` : `Repos augmenté à partir du 15e jour`}</span><span>Repos dû : <b>${s.repos} jours</b></span></div>${quand}`;
   }
   if (s.groupe === 'poste') {
@@ -735,7 +773,7 @@ function texteSituation(c) {
 function rendreAccueil() {
   const c = etat.profil && etat.profil.chauffeur;
   $('#bonjour').textContent = `Bonjour ${c ? (c.prenom || c.nom) : ''} 👋`;
-  $('#ma-situation').innerHTML = texteSituation(maSituation());
+  $('#ma-situation').innerHTML = texteSituation(maSituation()); animerBarres($('#ma-situation'));
   majCarteNotif();
   majBoutonToujours();
   majStatut();
@@ -1262,7 +1300,7 @@ $('#alarme-pointer').addEventListener('click', () => {
   arreterAlarme(); $('#alarme').hidden = true;
   ouvrirFormulaire();
 });
-setInterval(() => { verifierAlarme(); if (etat.ecran === 'accueil') $('#ma-situation').innerHTML = texteSituation(maSituation()); }, 60000);
+setInterval(() => { verifierAlarme(); if (etat.ecran === 'accueil') { $('#ma-situation').innerHTML = texteSituation(maSituation()); animerBarres($('#ma-situation')); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { verifierAlarme(); envoyerFile(); } });
 
 /* ---------------------------------------------------------------- Menu */
