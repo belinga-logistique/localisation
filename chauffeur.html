@@ -182,6 +182,36 @@ window.SECU_CONNECTE = function () {
   <button id="btn-menu" class="btn-menu" type="button" aria-label="Menu" hidden>⚙️</button>
   <!-- 2.35 : bande d'images qui défile (photos du terrain + photos libres de droits Unsplash, voir legal.html) -->
   <div class="annonce" role="img" aria-label="Les 9 provinces du Gabon : Estuaire, Haut-Ogooué, Moyen-Ogooué, Ngounié, Nyanga, Ogooué-Ivindo, Ogooué-Lolo, Ogooué-Maritime et Woleu-Ntem"><div class="piste-images"><figure><img src="icones/provinces/estuaire.jpg" alt="" decoding="async"><figcaption><b>Estuaire</b>Libreville, le bord de mer</figcaption></figure><figure><img src="icones/provinces/haut-ogooue.jpg" alt="" decoding="async"><figcaption><b>Haut-Ogooué</b>Franceville et ses collines</figcaption></figure><figure><img src="icones/provinces/moyen-ogooue.jpg" alt="" decoding="async"><figcaption><b>Moyen-Ogooué</b>Le fleuve Ogooué</figcaption></figure><figure><img src="icones/provinces/ngounie.jpg" alt="" decoding="async"><figcaption><b>Ngounié</b>Mouila, au bord de la Ngounié</figcaption></figure><figure><img src="icones/provinces/nyanga.jpg" alt="" decoding="async"><figcaption><b>Nyanga</b>La lagune de Mayumba</figcaption></figure><figure><img src="icones/provinces/ogooue-ivindo.jpg" alt="" decoding="async"><figcaption><b>Ogooué-Ivindo</b>Les chutes de Kongou</figcaption></figure><figure><img src="icones/provinces/ogooue-lolo.jpg" alt="" decoding="async"><figcaption><b>Ogooué-Lolo</b>Les collines de Lastoursville</figcaption></figure><figure><img src="icones/provinces/ogooue-maritime.jpg" alt="" decoding="async"><figcaption><b>Ogooué-Maritime</b>Les éléphants de Loango</figcaption></figure><figure><img src="icones/provinces/woleu-ntem.jpg" alt="" decoding="async"><figcaption><b>Woleu-Ntem</b>Oyem, la capitale du Nord</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/estuaire.jpg" alt="" decoding="async"><figcaption><b>Estuaire</b>Libreville, le bord de mer</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/haut-ogooue.jpg" alt="" decoding="async"><figcaption><b>Haut-Ogooué</b>Franceville et ses collines</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/moyen-ogooue.jpg" alt="" decoding="async"><figcaption><b>Moyen-Ogooué</b>Le fleuve Ogooué</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/ngounie.jpg" alt="" decoding="async"><figcaption><b>Ngounié</b>Mouila, au bord de la Ngounié</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/nyanga.jpg" alt="" decoding="async"><figcaption><b>Nyanga</b>La lagune de Mayumba</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/ogooue-ivindo.jpg" alt="" decoding="async"><figcaption><b>Ogooué-Ivindo</b>Les chutes de Kongou</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/ogooue-lolo.jpg" alt="" decoding="async"><figcaption><b>Ogooué-Lolo</b>Les collines de Lastoursville</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/ogooue-maritime.jpg" alt="" decoding="async"><figcaption><b>Ogooué-Maritime</b>Les éléphants de Loango</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/woleu-ntem.jpg" alt="" decoding="async"><figcaption><b>Woleu-Ntem</b>Oyem, la capitale du Nord</figcaption></figure></div></div>
+  <script>
+  /* 2.44 : les photos des provinces changent à chaque ouverture de l'application avec Internet :
+     chaque province passe à sa photo suivante (3 photos pour certaines provinces). Sans réseau, on garde les dernières. */
+  (function () {
+    var P = {
+      'estuaire': [['estuaire', 'Libreville, le bord de mer'], ['estuaire-2', "La baie du Cap, estuaire de Libreville"]],
+      'haut-ogooue': [['haut-ogooue', 'Franceville et ses collines'], ['haut-ogooue-2', 'Moanda, la ville du manganèse']],
+      'moyen-ogooue': [['moyen-ogooue', 'Le fleuve Ogooué'], ['moyen-ogooue-2', "L'Ogooué à Lambaréné"]],
+      'ngounie': [['ngounie', 'Mouila, au bord de la Ngounié'], ['ngounie-2', 'La rivière Ngounié à Mouila'], ['ngounie-3', 'Les collines de Mimongo']],
+      'nyanga': [['nyanga', 'La lagune de Mayumba']],
+      'ogooue-ivindo': [['ogooue-ivindo', 'Les chutes de Kongou'], ['ogooue-ivindo-2', "Cascade du parc de l'Ivindo"]],
+      'ogooue-lolo': [['ogooue-lolo', 'Les collines de Lastoursville'], ['ogooue-lolo-2', 'La forêt de Lastoursville'], ['ogooue-lolo-3', 'Koulamoutou, la capitale']],
+      'ogooue-maritime': [['ogooue-maritime', 'Les éléphants de Loango'], ['ogooue-maritime-2', 'Le phare de Ngombé'], ['ogooue-maritime-3', "La lagune d'Omboué"]],
+      'woleu-ntem': [['woleu-ntem', 'Oyem, la capitale du Nord']]
+    };
+    var tour = 0;
+    try {
+      tour = Number(localStorage.getItem('loc.provinces.tour')) || 0;
+      if (navigator.onLine) { tour += 1; localStorage.setItem('loc.provinces.tour', String(tour)); }   // Internet : photos suivantes
+    } catch (e) { /* stockage indisponible : premières photos */ }
+    var figs = document.querySelectorAll('.piste-images figure');
+    for (var i = 0; i < figs.length; i++) {
+      var img = figs[i].querySelector('img'), m = /provinces\/([a-z-]+?)(?:-\d)?\.jpg/.exec(img.getAttribute('src') || '');
+      var liste = m && P[m[1]]; if (!liste) continue;
+      var choix = liste[tour % liste.length];
+      img.src = 'icones/provinces/' + choix[0] + '.jpg';
+      var cap = figs[i].querySelector('figcaption'); if (cap) cap.lastChild.textContent = choix[1];
+    }
+  })();
+  </script>
 </header>
 
 <main>

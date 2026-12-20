@@ -122,7 +122,16 @@
   .sit .piste { height:13px; background:#D3D9D4; border-radius:7px; overflow:hidden; min-width:140px; }
   .sit .piste i { display:block; height:100%; border-radius:7px; background:var(--vert); }
   .sit .piste.long i, .sit .piste.repos i { background:var(--terre); } .sit .piste.conge i { background:var(--violet); }
-  .sit .piste.retard i { background:var(--rouge); } .sit .retard-txt { color:var(--rouge); font-weight:700; }
+  .sit .piste.retard i { background:var(--rouge); }
+  .sit .piste.dl { position:relative; height:22px; border-radius:11px; box-shadow:inset 0 1px 3px rgba(0,0,0,.18); min-width:150px; }
+  .sit .piste.dl i { position:relative; overflow:hidden; border-radius:11px; min-width:22px; animation:sit-remplir 1.6s cubic-bezier(.2,.8,.2,1) both; }
+  .sit .piste.dl i::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(-45deg, rgba(255,255,255,.30) 0 9px, rgba(255,255,255,0) 9px 18px); background-size:25.46px 25.46px; animation:sit-raies .9s linear infinite; }
+  .sit .piste.dl i::after { content:""; position:absolute; top:0; bottom:0; width:45%; left:-45%; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); animation:sit-reflet 2.2s ease-in-out infinite; }
+  .sit .piste.dl .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:800; color:#10231A; text-shadow:0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; font-variant-numeric:tabular-nums; }
+  @keyframes sit-remplir { from { width:0; } }
+  @keyframes sit-raies { from { background-position:0 0; } to { background-position:25.46px 0; } }
+  @keyframes sit-reflet { 0% { left:-45%; } 70%, 100% { left:110%; } }
+  @media (prefers-reduced-motion: reduce) { .sit .piste.dl i, .sit .piste.dl i::before, .sit .piste.dl i::after { animation:none; } } .sit .retard-txt { color:var(--rouge); font-weight:700; }
   .sit .ok-txt { color:var(--vert); font-weight:700; } .sit .att-txt { color:var(--terre-t); font-weight:700; }
   .sit td.signale { font-size:13px; white-space:nowrap; line-height:1.35; } .sit .gps { font-weight:600; font-size:12px; }
   .sit .pied { font-size:12px; color:var(--doux); margin-top:12px; display:flex; justify-content:space-between; }
@@ -148,10 +157,14 @@
     .sit * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     .sit thead { display:table-header-group; } .sit tr { break-inside:avoid; }
     .sit .defile { overflow:visible; } .sit table { min-width:0; }
+    .sit .piste.dl i, .sit .piste.dl i::before, .sit .piste.dl i::after { animation:none !important; }
   }`;
 
   function nomComplet(c) { return `${(c.nom || '').toUpperCase()} ${c.prenom || ''}`.trim(); }
   const barre = (part, classe) => `<div class="piste ${classe || ''}"><i style="width:${Math.round(part * 100)}%"></i></div>`;
+  // 2.44 : séjour sur site — barre « téléchargement » animée avec le pourcentage (comme côté chauffeur)
+  const barreSite = (part, classe) => { const pct = Math.max(0, Math.min(100, Math.round((Number(part) || 0) * 100)));
+    return `<div class="piste dl ${classe || ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i><span class="pct">${pct} %</span></div>`; };
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
   /** Jour et heure du Gabon (UTC+1) d'un horodatage ISO. */
   const gabon = (iso) => { const d = new Date(new Date(iso).getTime() + 36e5).toISOString(); return { jour: d.slice(0, 10), heure: d.slice(11, 16).replace(':', ' h ') }; };
@@ -229,7 +242,7 @@
         ['Nom et prénom', 'Matr.', 'Entré le', 'Sortie prévue', 'Jours', 'Décompte jusqu\'à la sortie', 'Repos prévu', 'Signalé'],
         l.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${fr(x.c.debut_site)}</td>
           <td class="${x.s.depasse ? 'retard-txt' : ''}">${x.s.sortie ? `${fr(x.s.sortie)}<br><small>${x.s.reste > 0 ? 'J-' + x.s.reste : x.s.reste === 0 ? "aujourd'hui" : 'dépassée'}</small>` : '<span class="att-txt">non indiquée</span>'}</td>
-          <td>${x.s.jours ?? '—'}${x.s.duree ? ' / ' + x.s.duree : ''}</td><td>${barre(x.s.part, x.s.depasse ? 'retard' : x.s.repos > REPOS_COURT ? 'long' : '')}</td>
+          <td>${x.s.jours ?? '—'}${x.s.duree ? ' / ' + x.s.duree : ''}</td><td>${barreSite(x.s.part, x.s.depasse ? 'retard' : x.s.repos > REPOS_COURT ? 'long' : '')}</td>
           <td>${x.s.repos == null ? '—' : x.s.repos + ' jours'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`));
     });
 
