@@ -149,6 +149,15 @@ h1, h2, h3 { letter-spacing: -.01em; }
 .btn.appel { background:#fff; color:#0B8578; border-color:#BFE3DD; box-shadow:none; }
 input:focus, select:focus { outline:3px solid rgba(20,168,150,.40); border-color:#0B8578; }
 .toast.ok { background:#0F1B2D; }
+
+/* 2.50 : style « soft » : fond doux, cartes très arrondies, boutons pilules */
+body { background: linear-gradient(180deg, #DDEFEC 0%, #E3ECF7 40%, #EEF2F8 100%) fixed; }
+.btn { border-radius: 40px; background: linear-gradient(90deg, #14A896 0%, #0B8578 55%, #22385A 100%); box-shadow: 0 6px 14px rgba(8,90,80,.22); }
+.btn.sec { border-radius: 40px; box-shadow: 0 4px 10px rgba(8,40,60,.06); }
+.btn.danger { background: var(--rouge); box-shadow: 0 6px 14px rgba(160,20,20,.2); }
+.btn.lien, .btn.appel { box-shadow: none; }
+input, select { border-radius: 14px; }
+.connexion { border-radius: 26px; border-top: 0; border-image: none; box-shadow: 0 16px 40px rgba(8,40,60,.12); }
 </style>
 </head>
 <body>

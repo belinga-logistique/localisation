@@ -149,6 +149,8 @@
   .sit .piste { background:#E3E9EE; }
   .sit .piste.dl i { background:linear-gradient(180deg, #5FD3C2 0%, #14A896 50%, #0B8578 100%); }
   .sit .piste.dl .pct { color:#0F1B2D; }
+  .sit .diapo { border-radius:24px; border:0; box-shadow:0 10px 28px rgba(8,40,60,.10); }
+  .sit .chiffre { border-radius:20px; }
   @media (max-width: 760px) {
     .sit .diapo { padding:18px 14px; } .sit h2 { font-size:24px; } .sit .couv h2 { font-size:28px; }
     .sit .chiffres { grid-template-columns:repeat(2,1fr); } .sit .chiffre b { font-size:36px; }

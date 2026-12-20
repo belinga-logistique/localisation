@@ -10,7 +10,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0F1B2D">
+<meta name="theme-color" content="#CDEBE7">
 <meta name="description" content="Belinga Localisation — position des chauffeurs (Site Belinga et sous-sites)">
 <title>Belinga Localisation — Chauffeur</title>
 <link rel="manifest" href="manifest.json">
@@ -286,6 +286,76 @@ select:focus, input:focus { outline: 3px solid rgba(20,168,150,.40); border-colo
 .toast, .toast.succes, .toast.attente { background: #0F1B2D; color: #fff; }
 .ok-rond { background: linear-gradient(180deg, #14A896, #0B8578); color: #fff; box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 6px 0 #06594F, 0 12px 20px rgba(8,40,60,.25); }
 .feuille { border-top: 4px solid #0B8578; }
+
+/* ====================== 2.50 : STYLE « SOFT » (inspiré des applis de nettoyage modernes), en Navy & Teal ======================
+   Fond doux bleu-vert, grand cercle central avec halos et arc de progression, bouton pilule, tuiles pastel avec icône ronde,
+   ombres douces au lieu des arêtes 3D. Le rouge reste pour les erreurs et l'alarme. */
+body { background: linear-gradient(180deg, #CDEBE7 0%, #D9E8F6 42%, #E9EFF8 100%) fixed; }
+.barre { background: transparent; color: #0F1B2D; box-shadow: none; }
+.barre h1 { color: #0F1B2D; }
+.logo-barre { box-shadow: 0 3px 8px rgba(8,40,60,.2); border-radius: 10px; }
+.pastille, .btn-menu { background: rgba(255,255,255,.7); color: #0B8578; box-shadow: 0 2px 8px rgba(8,40,60,.08); }
+.annonce { flex: 0 0 100%; padding: 4px 0; background: rgba(255,255,255,.75); border-radius: 30px; margin: 10px 0 0; border: 0; box-shadow: 0 4px 14px rgba(8,40,60,.08); }
+.carte { border: 0; border-radius: 26px; box-shadow: 0 8px 22px rgba(8,40,60,.08); background: rgba(255,255,255,.92); }
+.bonjour { font-weight: 700; color: #475467; } 
+/* Boutons : pilules dégradées teal → navy, ombre douce */
+.gros, .toujours, .btn, #btn-retour, .gros.bleu:not(:disabled) { border-radius: 40px; background: linear-gradient(90deg, #14A896 0%, #0B8578 55%, #22385A 100%); color: #fff; text-shadow: none;
+  box-shadow: 0 10px 22px rgba(8,90,80,.28); }
+.gros:active, .toujours:active, .btn:active, #btn-retour:active { transform: scale(.98); box-shadow: 0 4px 10px rgba(8,90,80,.25); }
+.btn.secondaire, .btn.installer-ch, .corriger, .gros.secondaire-gros { border-radius: 40px; background: rgba(255,255,255,.92); color: #0B8578; border: 2px solid #9FD9CF; box-shadow: 0 6px 16px rgba(8,40,60,.08); }
+.gros.secondaire-gros { background: linear-gradient(90deg, #14A896 0%, #0B8578 55%, #22385A 100%); color: #fff; border: 0; box-shadow: 0 10px 22px rgba(8,90,80,.28); }
+.btn.secondaire:active, .btn.installer-ch:active, .corriger:active, .gros.secondaire-gros:active { transform: scale(.98); box-shadow: 0 3px 8px rgba(8,40,60,.08); }
+input, select { border-radius: 16px; border: 2px solid #D5E7E4; background: #fff; box-shadow: inset 0 1px 3px rgba(8,40,60,.05); }
+/* Grand cercle central */
+.hero { position: relative; display: block; width: 264px; height: 264px; margin: 6px auto 0; padding: 0; border: 0; background: none; cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+.hero-halo { position: absolute; inset: 0; border-radius: 50%; background: rgba(255,255,255,.45); }
+.hero-halo2 { position: absolute; inset: 20px; border-radius: 50%; background: rgba(255,255,255,.6); }
+.hero-arc { position: absolute; inset: 19px; width: 226px; height: 226px; transform: rotate(-90deg); }
+#hero-trait { transition: stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1); }
+.hero-coeur { position: absolute; inset: 42px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff;
+  background: radial-gradient(circle at 35% 28%, #2FC2AE 0%, #0B8578 45%, #0F1B2D 100%);
+  box-shadow: inset 0 4px 10px rgba(255,255,255,.35), 0 14px 30px rgba(8,60,70,.35); transition: transform .12s ease; padding: 0 16px; }
+.hero:active .hero-coeur { transform: scale(.96); }
+.hero-ic { font-size: 40px; line-height: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
+.hero-coeur strong { font-size: 18px; font-weight: 800; margin-top: 6px; line-height: 1.15; }
+.hero-coeur small { font-size: 11.5px; opacity: .88; margin-top: 4px; line-height: 1.25; }
+.hero-etoile { position: absolute; color: #fff; opacity: .8; font-size: 14px; }
+.hero-pct { position: absolute; right: 4px; bottom: 28px; background: #fff; border-radius: 16px; padding: 5px 11px; font-weight: 800; font-size: 13px; color: #0B8578; box-shadow: 0 4px 12px rgba(8,40,60,.15); }
+.hero.retard .hero-pct { color: #B01818; }
+.hero.retard #hero-trait { stroke: #E05A5A; }
+.hero.occupe .hero-coeur { animation: hero-pulse 1s ease-in-out infinite; }
+@keyframes hero-pulse { 50% { transform: scale(.95); } }
+.hero:focus-visible { outline: none; } .hero:focus-visible .hero-coeur { outline: 3px solid #14A896; outline-offset: 4px; }
+.hero-info { text-align: center; font-size: 14px; color: #344054; font-weight: 600; margin: 4px 0 0; min-height: 1em; } .hero-info b { color: #0F1B2D; }
+#btn-toujours { display: none !important; }      /* l'action « Toujours à… » passe par le cercle */
+#e-accueil #btn-signaler { margin-top: 14px; }
+/* La barre du séjour est dans l'arc du cercle : la carte garde les dates et les détails */
+#ma-situation { margin-top: 16px; }
+#ma-situation .dl-tete, #ma-situation .piste { display: none; }
+/* Panneau blanc arrondi + tuiles pastel */
+#bloc-statut { background: #F8FAFC; border-radius: 32px; padding: 20px 14px 18px; box-shadow: 0 -6px 22px rgba(8,40,60,.06); }
+#statut-titre { font-size: 15px; font-weight: 800; margin-left: 4px; }
+.statut-choix { gap: 12px; }
+.statut-btn { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; min-height: 140px; padding: 14px; border-radius: 24px; border: 2px solid transparent;
+  box-shadow: 0 8px 18px rgba(8,40,60,.08); transform: none; }
+.statut-btn .rond { width: 56px; height: 56px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: auto; }
+.statut-btn b { font-size: 16.5px; font-weight: 800; margin-top: 12px; line-height: 1.2; }
+.statut-btn small { font-size: 12px; color: #475467; font-weight: 600; }
+.statut-btn[data-statut="disponible"] { background: linear-gradient(160deg, #E3F7F3, #fff); } .statut-btn[data-statut="disponible"] .rond { box-shadow: 0 0 0 7px rgba(11,133,120,.13); } .statut-btn[data-statut="disponible"] b { color: #0B8578; }
+.statut-btn[data-statut="mission"] { background: linear-gradient(160deg, #E4EDFB, #fff); } .statut-btn[data-statut="mission"] .rond { box-shadow: 0 0 0 7px rgba(34,56,90,.13); } .statut-btn[data-statut="mission"] b { color: #22385A; }
+.statut-btn[data-statut="repos_ville"] { background: linear-gradient(160deg, #EEECFD, #fff); } .statut-btn[data-statut="repos_ville"] .rond { box-shadow: 0 0 0 7px rgba(90,80,200,.13); } .statut-btn[data-statut="repos_ville"] b { color: #3E3699; }
+.statut-btn[data-statut="indisponible"] { background: linear-gradient(160deg, #FFF1E4, #fff); } .statut-btn[data-statut="indisponible"] .rond { box-shadow: 0 0 0 7px rgba(220,110,20,.15); } .statut-btn[data-statut="indisponible"] b { color: #9A4A0A; }
+.statut-btn:active { transform: scale(.97); box-shadow: 0 3px 8px rgba(8,40,60,.08); }
+.statut-btn[aria-pressed="true"], .statut-btn[aria-pressed="true"][data-statut] { transform: none; border-color: currentColor; box-shadow: 0 8px 18px rgba(8,40,60,.10); }
+.statut-btn[aria-pressed="true"][data-statut="disponible"] { border-color: #0B8578; background: linear-gradient(160deg, #D2F1EB, #fff); color: inherit; }
+.statut-btn[aria-pressed="true"][data-statut="mission"] { border-color: #22385A; background: linear-gradient(160deg, #D6E3F8, #fff); color: inherit; }
+.statut-btn[aria-pressed="true"][data-statut="repos_ville"] { border-color: #3E3699; background: linear-gradient(160deg, #E2DEFC, #fff); color: inherit; }
+.statut-btn[aria-pressed="true"][data-statut="indisponible"] { border-color: #C2410C; background: linear-gradient(160deg, #FFE4CC, #fff); color: inherit; }
+.statut-btn[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 12px; right: 14px; width: 24px; height: 24px; border-radius: 50%; background: #0B8578; color: #fff; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.statut-btn { position: relative; }
+.type-btn { border-radius: 20px; box-shadow: 0 6px 14px rgba(8,40,60,.07); }
+.toast, .toast.succes, .toast.attente { border-radius: 30px; }
+@media (prefers-reduced-motion: reduce) { #hero-trait, .hero-coeur { transition: none; } .hero.occupe .hero-coeur { animation: none; } }
 </style>
 </head>
 <body>
@@ -382,6 +452,17 @@ window.SECU_CONNECTE = function () {
   <section id="e-accueil" class="ecran" hidden>
     <div class="bonjour" id="bonjour">Bonjour 👋</div>
     <div id="info-alarme" class="info-alarme" role="status" hidden></div>
+    <!-- 2.50 : style « soft » : grand cercle central (action principale) avec l'arc de progression du séjour -->
+    <button class="hero" id="hero" type="button" aria-describedby="hero-info">
+      <span class="hero-halo"></span><span class="hero-halo2"></span>
+      <svg class="hero-arc" viewBox="0 0 226 226" aria-hidden="true"><defs><linearGradient id="hero-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5FD3C2"/><stop offset="1" stop-color="#0B8578"/></linearGradient></defs>
+        <circle cx="113" cy="113" r="104" fill="none" stroke="rgba(15,27,45,.10)" stroke-width="10"/>
+        <circle id="hero-trait" cx="113" cy="113" r="104" fill="none" stroke="url(#hero-g)" stroke-width="10" stroke-linecap="round" stroke-dasharray="653.5" stroke-dashoffset="653.5"/></svg>
+      <span class="hero-coeur"><span class="hero-ic" id="hero-ic">📍</span><strong id="hero-titre">Signaler ma position</strong><small id="hero-sous">Touchez ici</small>
+        <span class="hero-etoile" style="top:30px;left:50px">✦</span><span class="hero-etoile" style="top:58px;right:40px;font-size:10px">✦</span></span>
+      <span class="hero-pct" id="hero-pct" hidden>0 %</span>
+    </button>
+    <p class="hero-info" id="hero-info"></p>
     <div class="carte" id="ma-situation"></div>
     <button class="toujours" id="btn-toujours" type="button" hidden></button>
     <button class="gros" id="btn-signaler" type="button">📍 SIGNALER MA POSITION ACTUELLE</button>
@@ -389,10 +470,10 @@ window.SECU_CONNECTE = function () {
     <div class="carte" id="bloc-statut" style="margin-top:14px" hidden>
       <b id="statut-titre">En ce moment, je suis :</b>
       <div class="statut-choix" role="group" aria-label="Mon statut">
-        <button type="button" class="statut-btn" data-statut="disponible" aria-pressed="false">🟢 Disponible</button>
-        <button type="button" class="statut-btn" data-statut="mission" aria-pressed="false">🚗 En mission</button>
-        <button type="button" class="statut-btn" data-statut="repos_ville" aria-pressed="false" hidden>😴 Jour de repos</button>
-        <button type="button" class="statut-btn" data-statut="indisponible" aria-pressed="false" hidden>🟠 Indisponible</button>
+        <button type="button" class="statut-btn" data-statut="disponible" aria-pressed="false"><span class="rond" aria-hidden="true">🟢</span><b>Disponible</b><small>Prêt à partir</small></button>
+        <button type="button" class="statut-btn" data-statut="mission" aria-pressed="false"><span class="rond" aria-hidden="true">🚗</span><b>En mission</b><small>Déjà sur la route</small></button>
+        <button type="button" class="statut-btn" data-statut="repos_ville" aria-pressed="false" hidden><span class="rond" aria-hidden="true">😴</span><b>Jour de repos</b><small>Pas de mission</small></button>
+        <button type="button" class="statut-btn" data-statut="indisponible" aria-pressed="false" hidden><span class="rond" aria-hidden="true">🟠</span><b>Indisponible</b><small>Empêché aujourd'hui</small></button>
       </div>
       <div class="aide" id="statut-info"></div>
     </div>
@@ -912,7 +993,49 @@ function rendreAccueil() {
   majStatut();
   majAttente();
   majBoutonCorriger();
+  majHero();
 }
+/* 2.50 : le grand cercle reprend l'action principale (Toujours à… ou Signaler ma position) et montre la progression */
+function majHero() {
+  const h = $('#hero'); if (!h) return;
+  const m = maSituation(), c = positionReconfirmable(), auj = aujourdhui();
+  const s = m && S.LIEUX[m.lieu] ? S.situation(m, auj) : null;
+  const part = s && s.part != null && ['site', 'repos', 'conge'].includes(s.groupe) && !(s.groupe === 'repos' && m.chauffeur_ville) ? Math.max(0, Math.min(1, Number(s.part) || 0)) : null;
+  const pct = part == null ? null : Math.round(part * 100);
+  $('#hero-trait').style.strokeDashoffset = String(653.5 * (1 - (part == null ? 0 : part)));
+  $('#hero-pct').hidden = pct == null; if (pct != null) $('#hero-pct').textContent = pct + ' %';
+  h.classList.toggle('retard', !!(s && s.depasse || s && s.reste != null && s.reste < 0 && s.groupe !== 'site'));
+  if (c) {
+    const dejaAuj = m.horodatage && aujourdhui(new Date(m.horodatage).getTime()) === auj;
+    $('#hero-ic').textContent = '✅';
+    $('#hero-titre').innerHTML = `Toujours à<br>${esc(S.LIEUX[c.lieu].nom)}`;
+    $('#hero-sous').textContent = dejaAuj ? 'Déjà signalé · touchez pour reconfirmer' : 'Touchez pour confirmer';
+  } else {
+    $('#hero-ic').textContent = '📍';
+    $('#hero-titre').innerHTML = 'Signaler ma<br>position';
+    $('#hero-sous').textContent = 'Touchez ici';
+  }
+  h.setAttribute('aria-label', $('#hero-titre').textContent + ' · ' + $('#hero-sous').textContent);
+  // Phrase sous le cercle
+  let info = '';
+  if (s && s.groupe === 'site' && s.sortie && s.depasse) info = `Séjour de ${s.duree} jours · <b>date de sortie dépassée</b>`;
+  else if (s && s.groupe === 'site' && s.sortie) info = `Séjour <b>${s.jours} / ${s.duree} jours</b> · ${s.reste > 0 ? `sortie dans <b>${s.reste} jour${s.reste > 1 ? 's' : ''}</b>` : s.reste === 0 ? "<b>sortie aujourd'hui</b>" : '<b>date de sortie dépassée</b>'}`;
+  else if (s && s.groupe === 'site') info = `Sur site depuis <b>${s.jours} jour${s.jours > 1 ? 's' : ''}</b>`;
+  else if (s && s.groupe === 'repos' && !m.chauffeur_ville) info = `En repos · départ sur site le <b>${S.fr(s.reprise)}</b>`;
+  else if (s && s.groupe === 'conge') info = `Reprise le <b>${S.fr(m.fin_conge)}</b>`;
+  else if (s && s.groupe === 'poste') info = m.lieu === 'retour_site' ? 'Prêt à repartir sur site' : 'Disponible à Libreville pour travailler';
+  $('#hero-info').innerHTML = info;
+  // Sans « Toujours à… », le cercle fait le travail du bouton « Signaler » : on ne garde pas deux fois la même action
+  $('#btn-signaler').hidden = !c;
+}
+$('#hero').addEventListener('click', () => {
+  const t = $('#btn-toujours');
+  if (!positionReconfirmable()) { $('#btn-signaler').click(); return; }
+  if (t.disabled) return;
+  const h = $('#hero'); h.classList.add('occupe'); $('#hero-sous').textContent = 'Envoi en cours…';
+  t.click();
+  const fin = setInterval(() => { if (!t.disabled) { clearInterval(fin); h.classList.remove('occupe'); majHero(); } }, 300);
+});
 /** v2.8 : la dernière déclaration (envoyée, 7 jours au plus) peut être corrigée par le chauffeur. */
 function declarationCorrigeable() {
   const m = maSituation();
@@ -1210,7 +1333,7 @@ function positionReconfirmable() {
 function majBoutonToujours() {
   const c = positionReconfirmable(), b = $('#btn-toujours');
   b.hidden = !c;
-  $('#btn-signaler').textContent = c ? "📍 J'AI CHANGÉ DE POSITION" : '📍 SIGNALER MA POSITION ACTUELLE';
+  $('#btn-signaler').textContent = c ? "🔄 J'ai changé de position" : '📍 SIGNALER MA POSITION ACTUELLE';
   $('#btn-signaler').classList.toggle('secondaire-gros', !!c);
   if (!c) return;
   const m = maSituation(), dejaAuj = m.horodatage && aujourdhui(new Date(m.horodatage).getTime()) === aujourdhui();
