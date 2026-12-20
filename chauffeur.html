@@ -40,7 +40,13 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--fond); color: var(--texte); font-size: 17px; line-height: 1.4; }
 .barre { position: sticky; top: 0; z-index: 10; background: var(--foret); color: #fff; padding: 12px 14px; padding-top: max(12px, env(safe-area-inset-top));
-  display: flex; align-items: center; gap: 10px; border-bottom: 6px solid var(--gab-jaune); border-image: var(--drapeau) 1; }
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* 2.29 : message défilant sous la barre (remplace la bande vert-jaune-bleu) */
+.annonce { flex: 0 0 calc(100% + 28px); margin: 10px -14px -12px; background: #fff; border-bottom: 1px solid #D1E7DA; overflow: hidden; white-space: nowrap; }
+.annonce span { display: inline-block; padding: 8px 0; padding-left: 100%; color: var(--vert-f); font-weight: 800; font-size: 19px; letter-spacing: .01em;
+  animation: annonce-defile 11s linear infinite; }
+@keyframes annonce-defile { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .annonce span { animation: none; padding-left: 14px; } }
 .barre h1 { font-size: 18px; margin: 0; flex: 1; display: flex; align-items: center; gap: 9px; }
 .logo-barre { width: 30px; height: 30px; border-radius: 8px; flex: none; box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
 .logo-marque { display: block; width: 76px; height: 76px; margin: 0 auto 10px; border-radius: 18px; }
@@ -115,7 +121,7 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 .case input { width: 26px; height: 26px; flex: none; }
 .marque { text-align: center; margin: 10px 0 18px; }
 .marque b { display: block; font-size: 24px; color: var(--foret); }
-.marque::after { content: ""; display: block; width: 120px; height: 6px; margin: 10px auto 0; border-radius: 3px; background: var(--drapeau); } .marque span { color: var(--doux); font-size: 14px; }
+.marque span { color: var(--doux); font-size: 14px; }
 [hidden] { display: none !important; }
 /* Menu (réglages) */
 .voile { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
@@ -140,7 +146,7 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 @media (prefers-reduced-motion: reduce) { #alarme, #alarme .cloche { animation: none; } }
 /* 2.28 : message sécurité (HSE) affiché 3 secondes à chaque ouverture de l'application */
 #msg-securite { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 22px;
-  background: linear-gradient(160deg, #00593A 0%, #007A4D 55%, #0B4F8A 100%); color: #fff; transition: opacity .45s ease; }
+  background: #00593A; color: #fff; transition: opacity .45s ease; }
 #msg-securite.part { opacity: 0; pointer-events: none; }
 #msg-securite .carte-secu { width: 100%; max-width: 420px; text-align: center; animation: secu-entre .5s ease-out both; }
 #msg-securite .bandeau-secu { display: inline-block; background: #FCD116; color: #3B2F00; font-weight: 800; letter-spacing: .06em;
@@ -151,7 +157,6 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 #msg-securite .signature-secu { margin-top: 22px; font-size: .85rem; color: #BBF7D0; }
 #msg-securite .temps-secu { height: 5px; background: rgba(255,255,255,.25); border-radius: 99px; overflow: hidden; margin: 18px auto 0; max-width: 260px; }
 #msg-securite .temps-secu i { display: block; height: 100%; width: 100%; background: #FCD116; transform-origin: left; animation: secu-temps 3s linear forwards; }
-#msg-securite .drapeau-secu { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, #009E60 33.3%, #FCD116 33.3% 66.6%, #3A75C4 66.6%); }
 @keyframes secu-entre { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes secu-temps { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { #msg-securite .carte-secu, #msg-securite .temps-secu i { animation: none; } }
@@ -168,7 +173,6 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
     <div class="temps-secu"><i></i></div>
     <div class="signature-secu">Logistique Fortescue Belinga · Zéro accident</div>
   </div>
-  <div class="drapeau-secu"></div>
 </div>
 <script>
 /* 2.28 : un message sécurité différent à chaque ouverture (tiré au hasard, sans répéter le précédent) */
@@ -214,6 +218,7 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
   <h1><img class="logo-barre" src="icones/icone-192.png" alt="">Belinga Localisation</h1>
   <span id="pastille-reseau" class="pastille" role="status">● En ligne</span>
   <button id="btn-menu" class="btn-menu" type="button" aria-label="Menu" hidden>⚙️</button>
+  <div class="annonce" aria-label="Bonjour, c'est la logistique Belinga"><span aria-hidden="true">👋 Bonjour, c'est la logistique Belinga !</span></div>
 </header>
 
 <main>
