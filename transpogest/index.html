@@ -79,6 +79,10 @@
   #alarme .a-oui{background:#FCD116; color:#3b2f00; font-size:1.15rem; padding:18px;}
   #alarme .a-non{background:transparent; color:#fff; border:2px solid #fff;}
   @media (prefers-reduced-motion: reduce){ #alarme, #alarme .cloche{animation:none;} }
+  #toast{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:9000; background:#1a2733; color:#fff; padding:12px 16px; border-radius:12px; font-size:.92rem; max-width:calc(100% - 32px); box-shadow:0 4px 14px rgba(0,0,0,.3); text-align:center;}
+  #toast[hidden]{display:none;}
+  [data-installer].pret{background:#FCD116 !important; color:#3b2f00 !important; animation:pulse 1s ease-in-out infinite alternate;}
+  @keyframes pulse{from{transform:scale(1)} to{transform:scale(1.04)}}
   dialog{border:none; border-radius:14px; padding:20px; max-width:440px; width:calc(100% - 32px);}
   dialog::backdrop{background:rgba(0,0,0,.45);}
   dialog ol{padding-left:20px; line-height:1.6; margin:8px 0;}
@@ -237,6 +241,8 @@
   <button class="btn a-oui" type="button" id="alarmeDeclarer">📝 FAIRE MA DÉCLARATION</button>
   <button class="btn a-non" type="button" id="alarmeRepos">Je n'ai pas transporté de passagers aujourd'hui</button>
 </div>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <dialog id="dialoguePdf">
   <b>✅ PDF prêt</b>
@@ -630,44 +636,120 @@ async function toutEffacer() {
   }
 }
 
-/* ================== TÉLÉCHARGER (INSTALLER) L'APPLICATION ================== */
+/* ================== TÉLÉCHARGER (INSTALLER) L'APPLICATION ==================
+   Mêmes réglages que Belinga Loc (2.11 / 2.17) :
+   - l'invitation d'installation de Chrome arrive parfois quelques secondes après l'ouverture : on l'attend (6 s max) ;
+   - Chrome n'ouvre sa fenêtre « Installer » que dans les ~5 s qui suivent le toucher : si l'invitation arrive trop tard,
+     on la GARDE et on demande de toucher encore (avant, elle était perdue et seul le mode d'emploi s'affichait) ;
+   - application déjà installée : on le dit ;
+   - lien ouvert dans WhatsApp / Facebook : bouton « Ouvrir dans Chrome » ;
+   - TranspoGest est dans le dossier de Belinga Loc : si elle s'ouvre dans la fenêtre de Belinga Loc, elle n'est PAS
+     considérée comme installée (avant, le bouton disparaissait à tort) et le bouton l'ouvre dans Chrome pour l'installer. */
 let invitation = window.__invitation || null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); invitation = e; });
-addEventListener('appinstalled', () => { invitation = null; majInstaller(); });
 const UA = navigator.userAgent, estIos = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), estAndroid = /Android/i.test(UA);
 const integre = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|Telegram/i.test(UA) || (estAndroid && /; wv\)/.test(UA));
-const installee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const iosAutreQueSafari = estIos && /CriOS|FxiOS|EdgiOS|OPiOS/.test(UA);
+const lienChrome = () => `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+const modeAppli = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+// Lancée depuis l'icône TranspoGest (start_url « ./?appli=1 ») : marque gardée pour cette fenêtre
+if (modeAppli() && new URLSearchParams(location.search).get('appli') === '1') { try { sessionStorage.setItem('tg_fenetre_appli', '1'); } catch { /* */ } history.replaceState(null, '', location.pathname); }
+let tgInstallee = false;   // TranspoGest elle-même installée sur ce téléphone (et pas seulement Belinga Loc)
+async function verifierInstallee() {
+  try { if (navigator.getInstalledRelatedApps) tgInstallee = (await navigator.getInstalledRelatedApps()).some(a => a.platform === 'webapp' && /transpogest\/manifest\.json/.test(a.url || '')); } catch { /* non pris en charge */ }
+  return tgInstallee;
+}
+const dansSaFenetre = () => {               // ouverte dans la fenêtre de l'appli TranspoGest
+  if (!modeAppli()) return false;
+  if (estIos) return true;
+  try { if (sessionStorage.getItem('tg_fenetre_appli') === '1') return true; } catch { /* */ }
+  return tgInstallee;
+};
 function majInstaller() {
-  const ok = installee();
+  const ok = dansSaFenetre();
   document.getElementById('carteInstaller').classList.toggle('hidden', ok);
   document.querySelectorAll('[data-installer]').forEach(b => {
     if (b.classList.contains('btn-entete')) { b.textContent = ok ? '✓ Application installée' : '📲 Télécharger l\'appli'; b.disabled = ok; }
     else b.classList.toggle('hidden', ok);
   });
 }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); invitation = e; majInstaller(); });
+addEventListener('appinstalled', () => { invitation = null; tgInstallee = true; toast('✅ Application installée : ouvrez-la avec l\'icône TranspoGest 🚌 de votre écran d\'accueil.', 7000); majInstaller(); });
+function attendreInvitation(ms) {
+  if (invitation) return Promise.resolve(invitation);
+  return new Promise(resolve => {
+    const fin = () => { removeEventListener('beforeinstallprompt', ok); resolve(invitation); };
+    const ok = () => setTimeout(fin, 0);
+    addEventListener('beforeinstallprompt', ok);
+    setTimeout(fin, ms);
+  });
+}
 function montrer(html) { document.getElementById('dialogueContenu').innerHTML = html; document.getElementById('dialogue').showModal(); }
+let minuterieToast = null;
+function toast(msg, ms) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(minuterieToast); minuterieToast = setTimeout(() => { t.hidden = true; }, ms || 5000);
+}
+function modeEmploi() {
+  const samsung = /SamsungBrowser/.test(UA);
+  let etapes;
+  if (estIos) etapes = `<b>📲 iPhone / iPad (avec Safari)</b><ol class="hint"><li>Touchez le bouton <b>Partager</b> ⬆️.</li><li>Touchez <b>« Sur l'écran d'accueil »</b>.</li><li>Touchez <b>« Ajouter »</b>.</li></ol>`
+    + `<p class="hint">${iosAutreQueSafari ? '⚠️ Vous n\'êtes pas dans Safari : copiez le lien et ouvrez-le dans <b>Safari</b>.' : 'Si l\'option n\'apparaît pas, ouvrez d\'abord ce lien dans <b>Safari</b>.'}</p>`;
+  else if (samsung) etapes = `<b>📲 Samsung Internet</b><ol class="hint"><li>Touchez le menu <b>≡</b> (en bas à droite).</li><li>Touchez <b>« Ajouter la page à »</b> puis <b>« Écran d'accueil »</b>.</li><li>Confirmez avec <b>« Ajouter »</b>.</li></ol>`;
+  else etapes = `<b>📲 Android (avec Chrome)</b><ol class="hint"><li>Touchez le menu <b>⋮</b> en haut à droite.</li><li>Touchez <b>« Ajouter à l'écran d'accueil »</b> ou <b>« Installer l'application »</b>.</li><li>Choisissez <b>« Installer »</b> puis confirmez.</li></ol>`
+    + `<p class="hint">Si le menu affiche « Ouvrir dans l'application », elle est déjà installée : utilisez l'icône <b>TranspoGest</b> 🚌.</p>`;
+  return etapes + `<p class="hint">Ensuite, ouvrez l'application avec l'icône <b>TranspoGest</b> 🚌 de votre écran d'accueil.</p>`;
+}
+function demanderNouveauToucher(btn) {
+  const b = btn || document.querySelector('[data-installer]:not(.hidden)');
+  if (b) { b.textContent = '📲 Touchez ici pour installer maintenant'; b.classList.add('pret'); }
+  toast('C\'est prêt : touchez encore « Télécharger l\'application » pour installer.', 6000);
+}
 async function installer(ev) {
-  const btn = ev.currentTarget, texte = btn.textContent;
-  if (integre) {
-    if (estAndroid) { location.href = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`; return; }
-    montrer('<b>📲 Ouvrez d\'abord dans Safari</b><p class="hint">Le lien est ouvert dans WhatsApp : touchez ⋯ puis « Ouvrir dans Safari », puis « Télécharger l\'application ».</p>'); return;
+  const btn = ev && ev.currentTarget, texte = btn && btn.textContent;
+  // 1. WhatsApp / Facebook : ne sait pas installer -> ouvrir dans Chrome (Android) ou Safari (iPhone)
+  // 1 bis. Ouverte dans la fenêtre de Belinga Loc (Android) : on l'ouvre dans Chrome, où elle peut s'installer
+  const dansBelingaLoc = estAndroid && modeAppli() && !dansSaFenetre();
+  if (integre || dansBelingaLoc) {
+    if (estAndroid) {
+      montrer(`<b>📲 Télécharger TranspoGest</b><p class="hint">${dansBelingaLoc ? 'TranspoGest est ouverte dans l\'application <b>Belinga Loc</b>' : 'Le lien est ouvert dans <b>WhatsApp</b> (ou Facebook)'} : elle ne peut pas s'installer d'ici.</p>
+        <p class="hint">Touchez <b>« Ouvrir dans Chrome »</b>, puis touchez à nouveau <b>« Télécharger l'application »</b>.</p>
+        <button class="btn btn-green" type="button" onclick="location.href=lienChrome()">🌐 Ouvrir dans Chrome</button>`);
+    } else montrer('<b>📲 Ouvrez d\'abord dans Safari</b><p class="hint">Le lien est ouvert dans WhatsApp : touchez <b>⋯</b> puis <b>« Ouvrir dans Safari »</b>, puis touchez à nouveau <b>« Télécharger l\'application »</b>.</p>');
+    return;
   }
-  if (!invitation && !estIos) {               // l'invitation de Chrome peut arriver quelques secondes après l'ouverture
-    btn.disabled = true; btn.textContent = '⏳ Préparation…';
-    for (let i = 0; i < 30 && !invitation; i++) await new Promise(r => setTimeout(r, 200));
-    btn.disabled = false; btn.textContent = texte;
+  // 2. Invitation de Chrome : on l'attend un peu si elle n'est pas encore arrivée
+  const touche = Date.now();
+  if (!invitation && !estIos) {
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Préparation…'; }
+    await attendreInvitation(6000);
+    if (btn) { btn.disabled = false; btn.textContent = texte; }
   }
   if (invitation) {
     const inv = invitation;
-    try { await inv.prompt(); const r = await inv.userChoice; if (r && r.outcome === 'accepted') invitation = null; return; }
-    catch { invitation = null; }
+    if (Date.now() - touche > 3500) { demanderNouveauToucher(btn); return; }   // toucher trop ancien pour Chrome : invitation gardée
+    try {
+      await inv.prompt();
+      const r = await inv.userChoice;
+      invitation = null;   // une invitation ne sert qu'une fois ; Chrome en redonne une au prochain chargement
+      document.querySelectorAll('[data-installer].pret').forEach(b => { b.classList.remove('pret'); b.textContent = b.classList.contains('btn-entete') ? '📲 Télécharger l\'appli' : '📲 Télécharger l\'application'; });
+      if (!r || r.outcome !== 'accepted') toast('Installation annulée. Rechargez la page puis touchez à nouveau « Télécharger l\'application ».', 6000);
+      return;
+    } catch (e) {
+      if (e && e.name === 'NotAllowedError') { demanderNouveauToucher(btn); return; }
+      invitation = null;
+    }
   }
-  montrer(estIos
-    ? '<b>📲 iPhone (Safari)</b><ol class="hint"><li>Touchez <b>Partager</b> ⬆️.</li><li>Touchez <b>« Sur l\'écran d\'accueil »</b>.</li><li>Touchez <b>« Ajouter »</b>.</li></ol>'
-    : '<b>📲 Android (Chrome)</b><ol class="hint"><li>Touchez le menu <b>⋮</b> en haut à droite.</li><li>Touchez <b>« Ajouter à l\'écran d\'accueil »</b> ou <b>« Installer l\'application »</b>.</li><li>Confirmez avec <b>« Installer »</b>.</li></ol><p class="hint">Si le menu affiche « Ouvrir dans l\'application », elle est déjà installée : utilisez l\'icône TranspoGest 🚌.</p>');
+  // 3. Déjà installée ?
+  if (await verifierInstallee()) {
+    montrer('<b>✅ Application déjà installée</b><p class="hint">TranspoGest est déjà sur ce téléphone. Ouvrez-la avec l\'icône <b>TranspoGest</b> 🚌 de votre écran d\'accueil (ou de la liste des applications).</p>');
+    return;
+  }
+  // 4. Mode d'emploi selon le téléphone
+  montrer(modeEmploi());
 }
 document.querySelectorAll('[data-installer]').forEach(b => b.addEventListener('click', installer));
 majInstaller();
+verifierInstallee().then(majInstaller);
 
 /* ================== ALARME DE 18 H 30 ================== */
 /* Le serveur (Supabase) ne reçoit qu'un numéro de téléphone anonyme, l'abonnement aux notifications et le dernier jour déclaré.
