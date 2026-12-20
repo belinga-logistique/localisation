@@ -7,8 +7,7 @@
  * Seulement pour quelqu'un qui s'est DÉJÀ connecté (chauffeur avec son propre PIN, coordinateur connecté) :
  * rien de tout cela sur l'écran de première connexion.
  * 1. À chaque ouverture : message sécurité HSE plein écran pendant 10 secondes (touchez pour passer).
- * 2. Ensuite l'écran se construit comme un puzzle : la 1re rubrique descend du haut et se pose,
- *    puis la 2e descend et se pose sous la 1re, puis la 3e… jusqu'à ce que l'écran soit complet.
+ * 2. Ensuite l'écran apparaît en douceur (2.41 : simple fondu, plus de puzzle ni d'étoile).
  * La page indique avant ce fichier : window.SECU_CIBLES (rubriques à poser, dans l'ordre)
  * et window.SECU_CONNECTE (fonction : la personne s'est-elle déjà connectée ?).
  */
@@ -77,26 +76,18 @@
 
   var reduit = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* Construction de l'écran : les rubriques tombent du haut et se posent l'une après l'autre. */
-  function poserRubriques() {
+  /* 2.41 : ouverture simple et douce — l'écran apparaît tranquillement (léger fondu en montant),
+     à la place du puzzle (2.32-2.39) et de l'étoile (2.40). */
+  function apparaitre() {
     if (reduit || !Element.prototype.animate) return;
     var sel = window.SECU_CIBLES || 'header, main > *';
-    var liste = Array.prototype.slice.call(document.querySelectorAll(sel)).filter(function (e) {
+    Array.prototype.slice.call(document.querySelectorAll(sel)).filter(function (e) {
       if (e.id === 'msg-securite' || e.tagName === 'SCRIPT') return false;
       var r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.top < window.innerHeight;
-    }).slice(0, 10);
-    // 2.33 : puzzle — chaque rubrique descend depuis le haut de l'écran et vient se poser à sa place,
-    // l'une après l'autre, de haut en bas : l'écran se construit pièce par pièce.
-    liste.sort(function (x, y) { return x.getBoundingClientRect().top - y.getBoundingClientRect().top; });
-    liste.forEach(function (e, n) {
-      var r = e.getBoundingClientRect(), chute = Math.round(r.top + r.height + 40);   // part juste au-dessus de l'écran
-      e.animate([
-        { opacity: 1, transform: 'translateY(' + (-chute) + 'px)', easing: 'cubic-bezier(.5,0,.9,.4)' },      // descend
-        { opacity: 1, transform: 'translateY(0) scale(1.015, .95)', offset: .7, easing: 'ease-out' },        // se pose (boum)
-        { opacity: 1, transform: 'translateY(-6px) scale(.995, 1.01)', offset: .85, easing: 'ease-in' },     // petit rebond
-        { opacity: 1, transform: 'none' }
-      ], { duration: 560, delay: 380 + n * 420, fill: 'backwards' });
+    }).slice(0, 12).forEach(function (e, n) {
+      e.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 650, delay: 120 + n * 70, easing: 'cubic-bezier(.25,.8,.25,1)', fill: 'backwards' });
     });
   }
 
@@ -104,9 +95,7 @@
   function fermer() {
     if (fini) return; fini = true;
     el.classList.add('part');
-    // 2.40 : la page logistique s'ouvre avec l'étoile qui éclate (etoile.js) au lieu du puzzle
-    if (window.SECU_ETOILE && window.LocEtoile) setTimeout(function () { window.LocEtoile.jouer(window.SECU_ETOILE); }, 250);
-    else poserRubriques();
+    apparaitre();
     setTimeout(function () { el.remove(); }, 500);
   }
   setTimeout(fermer, DUREE);

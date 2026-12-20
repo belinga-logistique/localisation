@@ -27,9 +27,9 @@
    2. Chauffeurs (comptes, PIN provisoire, déblocage)
    Version 2.10 : couleurs du drapeau gabonais (comme l'espace chauffeur depuis la 2.9).
    ========================================================================= */
-:root { --fond:#EEF2EE; --carte:#fff; --texte:#141A16; --doux:#5B645D; --bord:#D9DED6; --foret:#00593A; --vert:#007A4D;
-        --vert-p:#E3F5EC; --vert-t:#00593A; --terre:#A88700; --terre-p:#FFF6CC; --terre-t:#5C4A00; --rouge:#B91C1C; --rouge-p:#FCEBEA;
-        --violet:#2F64AE; --violet-p:#E6EEF9; --violet-t:#1E3F73; --gab-jaune:#FCD116;
+:root { --fond:#E5ECE6; --carte:#fff; --texte:#0E1511; --doux:#3C453E; --bord:#C3CDC4; --foret:#00553A; --vert:#00704A;
+        --vert-p:#D4F0E1; --vert-t:#004D32; --terre:#8A6A00; --terre-p:#FFEFA6; --terre-t:#4A3A00; --rouge:#B01818; --rouge-p:#FBD9D7;
+        --violet:#2557A0; --violet-p:#D9E5F8; --violet-t:#183565; --gab-jaune:#FCD116;
         --drapeau: linear-gradient(90deg, #009E60 0 33.34%, #FCD116 33.34% 66.67%, #3A75C4 66.67% 100%); }
 * { box-sizing: border-box; }
 body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--fond); color:var(--texte); font-size:15px; }
@@ -127,9 +127,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 </style>
 </head>
 <body>
-<!-- 2.31 : message sécurité (10 s) — 2.40 : puis l'étoile arrive, se pose et éclate : les rubriques jaillissent et se posent (etoile.js) -->
-<script>window.SECU_ETOILE = '#app:not([hidden]) .barre, #app:not([hidden]) main > section:not([hidden]) > .outils, #app:not([hidden]) #bandeau-relance:not([hidden]), #app:not([hidden]) .sit .couv > h2, #app:not([hidden]) .sit .couv > .sous, #app:not([hidden]) .sit .couv .chiffre, #app:not([hidden]) .sit > .diapo:not(.couv), #app:not([hidden]) main > section:not([hidden]) > .tableau, #app:not([hidden]) main > section:not([hidden]) > table';</script>
-<script src="etoile.js"></script>
+<!-- 2.31 : message sécurité (10 s) — 2.41 : puis la page apparaît en douceur (fondu simple), voir securite.js -->
 <script>window.SECU_CIBLES = '#e-connexion:not([hidden]) .connexion > *, #app:not([hidden]) .barre, #app:not([hidden]) main > section:not([hidden]) > .outils, #app:not([hidden]) #bandeau-relance:not([hidden]), #app:not([hidden]) .sit > .diapo, #app:not([hidden]) main > section:not([hidden]) > .tableau, #app:not([hidden]) main > section:not([hidden]) > table';</script>
 <script>window.SECU_CONNECTE = function () { return !!localStorage.getItem('loc-logistique-auth'); };</script>
 <script src="securite.js"></script>
@@ -420,7 +418,6 @@ $('#f-connexion').addEventListener('submit', async (ev) => {
     }
     $('#l-mdp').value = '';
     await ouvrirApplication(data.user);
-    if (window.LocEtoile && etat.user) window.LocEtoile.jouer(window.SECU_ETOILE);   // 2.40 : ouverture « étoile » après la connexion
   } catch (e) { messageConnexion(e.message); }
   finally { btn.disabled = false; btn.textContent = 'Se connecter'; }
 });

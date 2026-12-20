@@ -95,9 +95,9 @@
 
   /* ---------- Tableau web (style diapositives) ---------- */
   const CSS = `
-  .sit { --foret:#00593A; --vert:#007A4D; --terre:#B38F00; --terre-t:#6B5700; --violet:#2F64AE; --rouge:#B91C1C; --doux:#6B7280; --ligne:#E5E7EB;
+  .sit { --foret:#00553A; --vert:#00704A; --terre:#8A6A00; --terre-t:#4A3A00; --violet:#2557A0; --rouge:#B01818; --doux:#3C453E; --ligne:#C9D2CB;
          font-family: Calibri, "Segoe UI", system-ui, sans-serif; color:#1F2937; }
-  .sit .diapo { background:#fff; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,.08); padding:32px 40px 22px; margin:0 auto 22px; max-width:1180px; }
+  .sit .diapo { background:#fff; border-radius:14px; border:1px solid #C3CDC4; box-shadow:0 3px 12px rgba(0,40,20,.12); padding:32px 40px 22px; margin:0 auto 22px; max-width:1180px; }
   .sit .couv { background:linear-gradient(90deg, #009E60 0 33.34%, #FCD116 33.34% 66.67%, #3A75C4 66.67% 100%) bottom / 100% 8px no-repeat, var(--foret); color:#fff; }
   .sit h2 { font-size:34px; margin:0; color:var(--foret); font-weight:800; }
   .sit .couv h2 { color:#fff; font-size:40px; }
@@ -107,19 +107,19 @@
   .sit .chiffre { border-radius:12px; padding:14px 18px; }
   .sit .chiffre b { display:block; font-size:50px; line-height:1.05; }
   .sit .chiffre span { font-size:15px; }
-  .sit .c-site { background:#D9F2E6; color:#00593A; } .sit .c-repos { background:#FFF4BF; color:#5C4A00; }
-  .sit .c-conge { background:#E6EEF9; color:#1E3F73; } .sit .c-poste { background:#E0F2FE; color:#075985; } .sit .c-dispo { background:#CCFBF1; color:#134E4A; outline:3px solid #5EEAD4; }
-  .sit .dispo-txt { color:#0F766E; font-weight:700; } .sit .h-dispo { color:#0F766E; } .sit .c-inconnu { background:#FEE2E2; color:#7F1D1D; }
+  .sit .c-site { background:#C8EEDA; color:#004D32; } .sit .c-repos { background:#FFEB99; color:#4A3A00; }
+  .sit .c-conge { background:#D3E1F7; color:#183565; } .sit .c-poste { background:#E0F2FE; color:#075985; } .sit .c-dispo { background:#CCFBF1; color:#134E4A; outline:3px solid #5EEAD4; }
+  .sit .dispo-txt { color:#0F766E; font-weight:700; } .sit .h-dispo { color:#0F766E; } .sit .c-inconnu { background:#FCD3D3; color:#7A1414; }
   .sit .graphe { display:flex; align-items:flex-end; gap:14px; height:170px; margin-top:24px; }
   .sit .graphe div { flex:1; text-align:center; font-size:14px; color:#E3F5EC; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
   .sit .graphe i { display:block; background:#FCD116; border-radius:6px 6px 0 0; margin:4px 18% 6px; min-height:3px; }
   .sit .graphe em { font-style:normal; color:#fff; font-weight:700; }
   .sit .total { text-align:right; color:#CDEBDC; font-size:13px; margin-top:8px; }
   .sit table { width:100%; border-collapse:collapse; font-size:15px; }
-  .sit th { text-align:left; font-size:12.5px; color:var(--doux); font-weight:700; padding:6px 8px; border-bottom:1px solid var(--ligne); }
-  .sit td { padding:9px 8px; } .sit tbody tr:nth-child(even) td { background:#F9FAFB; }
+  .sit th { text-align:left; font-size:12.5px; color:#1F2A22; font-weight:800; padding:7px 8px; border-bottom:2px solid #9FB0A3; background:#EEF3EF; }
+  .sit td { padding:9px 8px; border-bottom:1px solid #E1E7E2; } .sit tbody tr:nth-child(even) td { background:#F1F5F2; }
   .sit td.nom { font-weight:700; }
-  .sit .piste { height:13px; background:var(--ligne); border-radius:7px; overflow:hidden; min-width:140px; }
+  .sit .piste { height:13px; background:#D3D9D4; border-radius:7px; overflow:hidden; min-width:140px; }
   .sit .piste i { display:block; height:100%; border-radius:7px; background:var(--vert); }
   .sit .piste.long i, .sit .piste.repos i { background:var(--terre); } .sit .piste.conge i { background:var(--violet); }
   .sit .piste.retard i { background:var(--rouge); } .sit .retard-txt { color:var(--rouge); font-weight:700; }
