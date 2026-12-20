@@ -15,7 +15,7 @@
  * 3. Envoi en arrière-plan (« Background Sync », Android / Chrome) : au retour
  *    du réseau, les déclarations de position en attente partent même si
  *    l'application est fermée.
- * 4. Alarmes (6 h, 12 h, 18 h) et rappels envoyés par le serveur ; un toucher
+ * 4. Alarme continue dès 6 h (toutes les 5 min jusqu'au pointage) et rappels envoyés par le serveur ; un toucher
  *    sur la notification ouvre l'application.
  *
  * Pour publier une nouvelle version : changer VERSION ci-dessous.
@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.16.0';   // 2.16.0 : « Toujours à … » en un geste (accueil et alarme), statut disponible / en mission, appel et WhatsApp directs, résumé du jour pour la coordination ; empreinte retirée ; 2.15.0 : validation du pointage par empreinte (clé d'accès WebAuthn, vérifiée par la fonction loc-empreinte) ; 2.14.0 : nouveau logo « Équateur » (montagne de fer de Belinga, route, ligne de l'Équateur, repère) ; 2.13.0 : Libreville = en poste (aucune date) ; dates de rotation seulement « En repos » (chauffeur de site / de ville) ; 2.12.0 : nouveau site d'activité « Batouala » ; 2.11.0 : à Libreville, choix « chauffeur de site » / « chauffeur de ville » (ville : nombre de jours de repos, sans dates de site) + bouton « Télécharger l'application » réparé ; 2.10.0 : couleurs du drapeau gabonais côté logistique (barre, tableau de situation, logo) ; 2.9.0 : couleurs du drapeau gabonais côté chauffeur + nouveau logo (repère aux couleurs du Gabon) ; 2.8.0 : bouton « Corriger une erreur » côté chauffeur (dernière déclaration, 7 jours) ; 2.7.0 : position GPS obligatoire et contrôlée (sites + Libreville) ; 2.6.0 : PIN provisoire du chauffeur dans chaque relance WhatsApp ; 2.5.0 : date du prochain départ sur site proposée (arrivée + 7 ou 14 jours) ; 2.4.0 : partie « Disponibles pour le travail » (repos ou congé terminé) ; 2.3.0 : bip de la logistique à chaque signalement, logistique installable sur ordinateur ; 2.2.0 : date de sortie du site (prévue), décompte jusqu'à la sortie ; 2.1.0 : relance WhatsApp et correction des positions par la logistique ; 2.0.0 : application « Belinga seulement » : un seul bouton « Signaler ma position actuelle » (Site Belinga, Makokou, Ikei Boka Boka, Booué, Libreville, repos, congé), dates de rotation, repos calculé (7 ou 14 jours), tableau de situation imprimable pour la logistique ; plus de véhicules, cartes, quartiers, HSE ni alertes. Versions 1.x : voir l'historique git.
+const VERSION = 'v2.17.0';   // 2.17.0 : alarme continue dès 6 h (toutes les 5 min, application fermée) jusqu'au pointage du jour, aussi pour Libreville et les chauffeurs jamais pointés ; bouton « Télécharger l'application » : invitation de Chrome gardée quand le toucher est trop ancien ; 2.16.0 : « Toujours à … » en un geste (accueil et alarme), statut disponible / en mission, appel et WhatsApp directs, résumé du jour pour la coordination ; empreinte retirée ; 2.15.0 : validation du pointage par empreinte (clé d'accès WebAuthn, vérifiée par la fonction loc-empreinte) ; 2.14.0 : nouveau logo « Équateur » (montagne de fer de Belinga, route, ligne de l'Équateur, repère) ; 2.13.0 : Libreville = en poste (aucune date) ; dates de rotation seulement « En repos » (chauffeur de site / de ville) ; 2.12.0 : nouveau site d'activité « Batouala » ; 2.11.0 : à Libreville, choix « chauffeur de site » / « chauffeur de ville » (ville : nombre de jours de repos, sans dates de site) + bouton « Télécharger l'application » réparé ; 2.10.0 : couleurs du drapeau gabonais côté logistique (barre, tableau de situation, logo) ; 2.9.0 : couleurs du drapeau gabonais côté chauffeur + nouveau logo (repère aux couleurs du Gabon) ; 2.8.0 : bouton « Corriger une erreur » côté chauffeur (dernière déclaration, 7 jours) ; 2.7.0 : position GPS obligatoire et contrôlée (sites + Libreville) ; 2.6.0 : PIN provisoire du chauffeur dans chaque relance WhatsApp ; 2.5.0 : date du prochain départ sur site proposée (arrivée + 7 ou 14 jours) ; 2.4.0 : partie « Disponibles pour le travail » (repos ou congé terminé) ; 2.3.0 : bip de la logistique à chaque signalement, logistique installable sur ordinateur ; 2.2.0 : date de sortie du site (prévue), décompte jusqu'à la sortie ; 2.1.0 : relance WhatsApp et correction des positions par la logistique ; 2.0.0 : application « Belinga seulement » : un seul bouton « Signaler ma position actuelle » (Site Belinga, Makokou, Ikei Boka Boka, Booué, Libreville, repos, congé), dates de rotation, repos calculé (7 ou 14 jours), tableau de situation imprimable pour la logistique ; plus de véhicules, cartes, quartiers, HSE ni alertes. Versions 1.x : voir l'historique git.
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',
@@ -176,7 +176,7 @@ async function envoyerFile(relancerSiEchec) {
 }
 
 /* ---------------------------------------------------------------------------
-   Notifications : alarme (6 h, 12 h, 18 h) ou rappel envoyés par le serveur
+   Notifications : alarme (continue dès 6 h) ou rappel envoyés par le serveur
    --------------------------------------------------------------------------- */
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();

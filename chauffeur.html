@@ -123,7 +123,7 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 .modale { align-items: center; padding: 16px; } .modale .feuille { border-radius: 18px; }
 .toast { position: fixed; left: 12px; right: 12px; bottom: 18px; max-width: 500px; margin: 0 auto; z-index: 60; background: #1F2937; color: #fff; padding: 14px 16px; border-radius: 12px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
 .toast.succes { background: var(--vert-f); } .toast.erreur { background: var(--rouge); } .toast.attente { background: var(--terre-t); }
-/* Écran d'alarme (6 h, 12 h, 18 h) */
+/* Écran d'alarme (continue dès 6 h) */
 #alarme { position: fixed; inset: 0; z-index: 9999; background: #B91C1C; color: #fff; display: flex; flex-direction: column;
   align-items: center; justify-content: center; text-align: center; padding: 24px 20px; animation: alarme-clignote 1s steps(2) infinite; }
 #alarme[hidden] { display: none !important; }
@@ -351,11 +351,11 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 
 <div id="toast" class="toast" role="status" aria-live="assertive" hidden></div>
 
-<!-- Écran d'alarme de pointage (6 h, 12 h, 18 h) -->
+<!-- Écran d'alarme de pointage (continue dès 6 h, jusqu'au pointage du jour) -->
 <div id="alarme" role="alertdialog" aria-modal="true" aria-labelledby="alarme-titre" hidden>
   <div class="cloche" aria-hidden="true">⏰</div>
   <h2 id="alarme-titre">Signalez votre<br>position</h2>
-  <p>Alarme de <b id="alarme-heure">—</b></p>
+  <p>Alarme <b id="alarme-heure">—</b></p>
   <p>Position actuelle : <b id="alarme-lieu">—</b></p>
   <button id="alarme-toujours" class="gros" type="button" hidden></button>
   <button id="alarme-pointer" class="gros" type="button">📍 SIGNALER MA POSITION</button>
@@ -371,9 +371,11 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
    3. « Signaler ma position actuelle » -> lieu + dates -> « Confirmer ».
       Chaque déclaration est d'abord rangée dans une file d'attente sur le
       téléphone (IndexedDB), puis envoyée ; sans réseau, elle part au retour du réseau.
-   4. Alarmes de 6 h, 12 h, 18 h (notification envoyée par le serveur ; ici : écran
-      rouge + sonnerie si l'application est ouverte) tant que le chauffeur sur site
-      n'a pas signalé sa position dans la journée.
+   4. Alarme CONTINUE dès 6 h (2.17) : le serveur envoie une notification toutes les
+      5 minutes, même application fermée, tant que le chauffeur (site, Libreville ou
+      jamais pointé) n'a pas signalé sa position dans la journée ; elle s'arrête au
+      premier pointage du jour et recommence le lendemain. Application ouverte :
+      écran rouge + sonnerie. Repos / congé : pas d'alarme.
    =========================================================================== */
 const CFG = window.LOC_CONFIG;
 const S = window.LocSituation;
@@ -622,6 +624,7 @@ function maSituation() {
 }
 function retenirSituation(d) {
   if (!d || !etat.profil) return;
+  if (d.horodatage && new Date(d.horodatage).getTime() >= debutJourGabon()) fermerNotifsAlarme();
   const avant = maSituation();
   if (avant && avant.horodatage && d.horodatage && new Date(avant.horodatage) > new Date(d.horodatage)) return;
   lsSet('loc.v2.situation', { cid: etat.profil.chauffeur.id, d });
@@ -632,6 +635,7 @@ async function chargerSituation() {
     const r = await rpc('loc_ma_situation', { p_jeton: etat.jeton });
     if (!r.ok) { if (r.erreur === 'session_invalide') finSession('Votre session a expiré. Reconnectez-vous.'); return; }
     if (Array.isArray(r.alarme_heures)) lsSet('loc.v2.alarmes', r.alarme_heures);
+    etat.situationChargee = true;   // 2.17 : « jamais pointé » seulement une fois la réponse du serveur reçue
     if (r.derniere) retenirSituation(r.derniere);
     if (etat.ecran === 'accueil') rendreAccueil();
     verifierAlarme();
@@ -1052,7 +1056,7 @@ function majCarteNotif() {
   const bloque = Notification.permission === 'denied';
   $('#notif-texte').innerHTML = bloque
     ? 'Les notifications sont <b>bloquées</b> sur ce téléphone. Pour recevoir les alarmes : touchez le cadenas 🔒 du navigateur › Notifications › Autoriser.'
-    : `Sur site, une alarme sonne à <b>${alarmeHeures().join(' h, ')} h</b> si vous n'avez pas signalé votre position dans la journée. Un rappel arrive aussi à la fin de votre repos.`;
+    : `Dès <b>${alarmeHeures()[0]} h</b> du matin, une alarme sonne toutes les 5 minutes, <b>même application fermée</b>, tant que vous n'avez pas signalé votre position de la journée. Elle s'arrête dès que vous pointez. Un rappel arrive aussi à la fin de votre repos.`;
   $('#btn-notif').hidden = bloque;
 }
 async function activerNotif() {
@@ -1063,19 +1067,31 @@ async function activerNotif() {
 $('#btn-notif').addEventListener('click', activerNotif);
 
 /* ------------------------------------------- Alarme (écran rouge) */
+const ALARME_FIN_H = 22;   // 2.17 : l'alarme continue sonne de 6 h à 22 h (comme le serveur)
+/** 2.17 : position pointée aujourd'hui -> on retire les notifications d'alarme encore affichées. */
+async function fermerNotifsAlarme() {
+  try {
+    const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+    if (!reg || !reg.getNotifications) return;
+    (await reg.getNotifications({ tag: 'alarme-pointage' })).forEach(n => n.close());
+  } catch { /* ignoré */ }
+}
 function alarmeHeures() {
   const v = lsGet('loc.v2.alarmes');
   return Array.isArray(v) && v.length ? v.map(Number).filter(h => h >= 0 && h < 24).sort((a, b) => a - b) : [6, 12, 18];
 }
-/** null si le chauffeur n'est pas concerné (pas sur un site d'activité), sinon l'état de l'alarme du jour. */
+/** null si le chauffeur n'est pas concerné (repos, congé), sinon l'état de l'alarme du jour.
+    2.17 : alarme continue de 6 h à 22 h tant que la position du jour n'est pas pointée. */
 function etatAlarme(ms = Date.now()) {
   const d = maSituation();
-  if (!d || !S.LIEUX[d.lieu] || S.LIEUX[d.lieu].groupe !== 'site' || !d.horodatage) return null;
-  const hNow = new Date(ms + GABON_MS).getUTCHours(), heures = alarmeHeures();
-  const passees = heures.filter(h => h <= hNow), prochaine = heures.find(h => h > hNow);
-  const fait = new Date(d.horodatage).getTime() >= debutJourGabon(ms);
-  return { active: !fait && passees.length > 0, heure: passees.length ? passees[passees.length - 1] : null,
-           prochaine: prochaine ?? heures[0], demain: prochaine === undefined, fait, lieu: S.LIEUX[d.lieu].nom };
+  const lieu = d && S.LIEUX[d.lieu];
+  if (!d && !etat.situationChargee) return null;
+  if (d && (!lieu || (lieu.groupe !== 'site' && lieu.groupe !== 'poste'))) return null;
+  const hNow = new Date(ms + GABON_MS).getUTCHours(), debut = alarmeHeures()[0];
+  const fait = !!(d && d.horodatage && new Date(d.horodatage).getTime() >= debutJourGabon(ms));
+  const dansCreneau = hNow >= debut && hNow < ALARME_FIN_H;
+  return { active: !fait && dansCreneau, heure: debut, prochaine: debut, demain: fait || hNow >= debut,
+           fait, lieu: lieu ? lieu.nom : 'aucune position signalée' };
 }
 let alarmeSon = null;
 function sonnerAlarme() {
@@ -1116,15 +1132,15 @@ function verifierAlarme() {
   info.hidden = !a;
   if (a) {
     info.className = 'info-alarme' + (a.fait ? ' ok' : a.active ? ' urgent' : '');
-    info.textContent = a.fait ? `✅ Position signalée aujourd'hui : pas d'alarme avant demain ${alarmeHeures()[0]} h.`
-      : a.active ? `⏰ Alarme de ${a.heure} h : vous n'avez pas encore signalé votre position aujourd'hui.`
-      : `⏰ Prochaine alarme ${a.demain ? 'demain ' : ''}à ${a.prochaine} h : signalez votre position avant.`;
+    info.textContent = a.fait ? `✅ Position signalée aujourd'hui : pas d'alarme avant demain ${a.heure} h.`
+      : a.active ? `⏰ Alarme en cours depuis ${a.heure} h : elle sonne toutes les 5 minutes jusqu'à ce que vous signaliez votre position.`
+      : `⏰ L'alarme sonnera ${a.demain ? 'demain ' : ''}à ${a.prochaine} h si vous n'avez pas encore signalé votre position.`;
   }
   const masquee = lsGet('loc.alarmeMasquee', 0) > Date.now();
   const montrer = !!(a && a.active && !masquee && etat.ecran !== 'formulaire' && etat.ecran !== 'confirme');
   $('#alarme').hidden = !montrer;
   if (montrer) {
-    $('#alarme-heure').textContent = `${a.heure} h 00`; $('#alarme-lieu').textContent = a.lieu; sonnerAlarme();
+    $('#alarme-heure').textContent = `depuis ${a.heure} h 00`; $('#alarme-lieu').textContent = a.lieu; sonnerAlarme();
     // 2.16 : même lieu qu'hier ? un seul geste depuis l'alarme
     const c = positionReconfirmable(), bt = $('#alarme-toujours');
     bt.hidden = !c; if (c) bt.textContent = `✅ TOUJOURS À ${S.LIEUX[c.lieu].nom.toUpperCase()}`;
@@ -1201,6 +1217,12 @@ function modeEmploiInstallation() {
       <p class="aide">Si le menu affiche <b>« Ouvrir dans l'application »</b>, l'application est déjà installée : utilisez l'icône <b>Belinga Loc</b>.</p>`;
   return etapes + `<p class="aide">Ensuite, ouvrez l'application avec l'icône <b>Belinga Loc</b> 📍 de votre écran d'accueil.</p>`;
 }
+/** 2.17 : l'invitation est prête mais le toucher est trop ancien pour Chrome -> on demande un nouveau toucher. */
+function demanderNouveauToucher(btn) {
+  const b = btn || document.querySelector('[data-installer]:not([hidden])');
+  if (b) { b.textContent = '📲 Touchez ici pour installer maintenant'; b.classList.add('pret'); }
+  toast("C'est prêt : touchez encore « Télécharger l'application » pour installer.", '', 6000);
+}
 async function installerAppli(ev) {
   const btn = ev && ev.currentTarget, texte = btn && btn.textContent;
   // 1. Navigateur intégré à WhatsApp / Facebook : il ne sait pas installer -> ouvrir dans Chrome (Android) ou Safari (iPhone)
@@ -1214,7 +1236,11 @@ async function installerAppli(ev) {
     if (choix === 'chrome') location.href = lienChrome();
     return;
   }
-  // 2. Invitation de Chrome (Android, ordinateur) : on l'attend un peu si elle n'est pas encore arrivée
+  // 2. Invitation de Chrome (Android, ordinateur) : on l'attend un peu si elle n'est pas encore arrivée.
+  // 2.17 : Chrome n'accepte d'ouvrir sa fenêtre « Installer » que dans les ~5 s qui suivent le toucher.
+  // Si l'invitation arrive trop tard, on la GARDE et on demande de toucher encore (avant : elle était
+  // perdue et l'installation restait bloquée jusqu'au rechargement de la page).
+  const touche = Date.now();
   if (!invitationInstallation && !estIos) {
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Préparation…'; }
     await attendreInvitation(6000);
@@ -1222,12 +1248,17 @@ async function installerAppli(ev) {
   }
   if (invitationInstallation) {
     const inv = invitationInstallation;
+    if (Date.now() - touche > 3500) { demanderNouveauToucher(btn); return; }
     try {
       await inv.prompt();
       const r = await inv.userChoice;
-      if (r && r.outcome === 'accepted') { invitationInstallation = null; return; }
-      return;   // refusée : Chrome en donnera une nouvelle au prochain chargement
-    } catch { invitationInstallation = null; /* invitation déjà utilisée : on montre le mode d'emploi */ }
+      invitationInstallation = null;   // une invitation ne sert qu'une fois ; Chrome en redonne une au prochain chargement
+      if (!r || r.outcome !== 'accepted') toast("Installation annulée. Rechargez la page puis touchez à nouveau « Télécharger l'application ».", '', 6000);
+      return;
+    } catch (e) {
+      if (e && e.name === 'NotAllowedError') { demanderNouveauToucher(btn); return; }   // toucher trop ancien : invitation gardée
+      invitationInstallation = null;   // invitation déjà utilisée : on montre le mode d'emploi
+    }
   }
   // 3. Déjà installée ?
   if (await dejaInstallee()) {
