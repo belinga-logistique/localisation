@@ -104,7 +104,9 @@
   function fermer() {
     if (fini) return; fini = true;
     el.classList.add('part');
-    poserRubriques();
+    // 2.40 : la page logistique s'ouvre avec l'étoile qui éclate (etoile.js) au lieu du puzzle
+    if (window.SECU_ETOILE && window.LocEtoile) setTimeout(function () { window.LocEtoile.jouer(window.SECU_ETOILE); }, 250);
+    else poserRubriques();
     setTimeout(function () { el.remove(); }, 500);
   }
   setTimeout(fermer, DUREE);

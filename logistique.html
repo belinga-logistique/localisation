@@ -127,7 +127,9 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 </style>
 </head>
 <body>
-<!-- 2.31 : message sécurité (10 s) puis arrivée des rubriques « en puzzle » : voir securite.js -->
+<!-- 2.31 : message sécurité (10 s) — 2.40 : puis l'étoile arrive, se pose et éclate : les rubriques jaillissent et se posent (etoile.js) -->
+<script>window.SECU_ETOILE = '#app:not([hidden]) .barre, #app:not([hidden]) main > section:not([hidden]) > .outils, #app:not([hidden]) #bandeau-relance:not([hidden]), #app:not([hidden]) .sit .couv > h2, #app:not([hidden]) .sit .couv > .sous, #app:not([hidden]) .sit .couv .chiffre, #app:not([hidden]) .sit > .diapo:not(.couv), #app:not([hidden]) main > section:not([hidden]) > .tableau, #app:not([hidden]) main > section:not([hidden]) > table';</script>
+<script src="etoile.js"></script>
 <script>window.SECU_CIBLES = '#e-connexion:not([hidden]) .connexion > *, #app:not([hidden]) .barre, #app:not([hidden]) main > section:not([hidden]) > .outils, #app:not([hidden]) #bandeau-relance:not([hidden]), #app:not([hidden]) .sit > .diapo, #app:not([hidden]) main > section:not([hidden]) > .tableau, #app:not([hidden]) main > section:not([hidden]) > table';</script>
 <script>window.SECU_CONNECTE = function () { return !!localStorage.getItem('loc-logistique-auth'); };</script>
 <script src="securite.js"></script>
@@ -418,6 +420,7 @@ $('#f-connexion').addEventListener('submit', async (ev) => {
     }
     $('#l-mdp').value = '';
     await ouvrirApplication(data.user);
+    if (window.LocEtoile && etat.user) window.LocEtoile.jouer(window.SECU_ETOILE);   // 2.40 : ouverture « étoile » après la connexion
   } catch (e) { messageConnexion(e.message); }
   finally { btn.disabled = false; btn.textContent = 'Se connecter'; }
 });
