@@ -1,6 +1,6 @@
 // TranspoGest — fonctionnement hors ligne (l'appli s'ouvre sans réseau).
-const VERSION = 'tg-1.3.0';
-const FICHIERS = ['./', './index.html', './manifest.json', './icone-192.png', './icone-512.png', './icone-maskable-512.png'];
+const VERSION = 'tg-1.4.0';
+const FICHIERS = ['./', './index.html', './manifest.json', './icone-192.png', './icone-512.png', './icone-maskable-512.png', './lib/jspdf.umd.min.js', './lib/jspdf.plugin.autotable.min.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });

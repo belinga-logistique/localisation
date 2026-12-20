@@ -213,8 +213,10 @@
       <select id="filtreChauffeur" onchange="majApercu()"><option value="">Tous les chauffeurs</option></select>
       <label style="display:flex; gap:8px; align-items:center; font-weight:500;"><input type="checkbox" id="avecPhotos" checked style="width:auto"> Mettre les photos dans le rapport</label>
       <p class="hint" id="apercu"></p>
-      <button class="btn btn-green" type="button" style="margin-top:14px;" onclick="imprimer()">🖨️ Imprimer / Enregistrer en PDF</button>
-      <p class="hint">Dans la fenêtre qui s'ouvre, choisissez <b>« Enregistrer au format PDF »</b> comme imprimante pour obtenir le fichier, puis partagez-le (WhatsApp, e-mail…).</p>
+      <button class="btn btn-green" type="button" style="margin-top:14px;" id="btnPdf" onclick="creerPdf()">📄 Créer le PDF</button>
+      <p class="hint">Le fichier PDF est fabriqué directement sur le téléphone (même sans réseau). Ensuite, vous pouvez le <b>partager</b> (WhatsApp, e-mail…) ou l'<b>enregistrer</b> dans le téléphone.</p>
+      <div class="status" id="statusPdf" role="status" aria-live="polite"></div>
+      <button class="btn btn-lien" type="button" style="color:var(--primary); margin-top:6px;" onclick="imprimer()">🖨️ Imprimer sur une imprimante (ordinateur)</button>
     </div>
     <div class="card">
       <b>💡 À savoir</b>
@@ -236,8 +238,19 @@
   <button class="btn a-non" type="button" id="alarmeRepos">Je n'ai pas transporté de passagers aujourd'hui</button>
 </div>
 
+<dialog id="dialoguePdf">
+  <b>✅ PDF prêt</b>
+  <p class="hint" id="pdfNom" style="word-break:break-all;"></p>
+  <button class="btn btn-green" type="button" id="pdfPartager">📤 Partager (WhatsApp, e-mail…)</button>
+  <button class="btn btn-primary" type="button" id="pdfTelecharger" style="margin-top:10px;">💾 Enregistrer dans le téléphone</button>
+  <button class="btn btn-secondary" type="button" id="pdfOuvrir" style="width:100%; margin-top:10px;">👁️ Ouvrir le PDF</button>
+  <button class="btn btn-lien" type="button" style="width:100%; color:var(--muted);" onclick="document.getElementById('dialoguePdf').close()">Fermer</button>
+</dialog>
+
 <dialog id="dialogue"><div id="dialogueContenu"></div><button class="btn btn-primary" type="button" onclick="document.getElementById('dialogue').close()">J'ai compris</button></dialog>
 
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jspdf.plugin.autotable.min.js"></script>
 <script>
 'use strict';
 /* ================== STOCKAGE SUR LE TÉLÉPHONE (IndexedDB) ================== */
@@ -515,6 +528,100 @@ function imprimer() {
     setTimeout(() => { document.title = titre; }, 1000);
   });
 }
+/* ================== FICHIER PDF FABRIQUÉ SUR LE TÉLÉPHONE ==================
+   (l'impression du navigateur ne marche pas dans l'appli installée sur Android ni dans WhatsApp) */
+let pdfFichier = null, pdfUrl = null;
+function totauxParJourChauffeur(s) {
+  const tot = new Map();
+  s.forEach(e => { const k = e.date + '|' + e.nom; const t = tot.get(k) || { date: e.date, nom: e.nom, n: 0, p: 0 }; t.n++; t.p += e.passagers; tot.set(k, t); });
+  return [...tot.values()].sort((a, b) => a.date.localeCompare(b.date) || a.nom.localeCompare(b.nom, 'fr'));
+}
+const txtPdf = (t) => String(t ?? '').replace(/[^\u0000-\u00ff\u2019\u2013\u2014\u20ac]/g, '');   // la police du PDF n'a pas les émojis
+async function creerPdf() {
+  const st = document.getElementById('statusPdf'), btn = document.getElementById('btnPdf');
+  await recharger();
+  const s = selection();
+  if (!s.length) { setStatus(st, '⚠️ Aucune déclaration sur cette période.', 'err'); return; }
+  if (!window.jspdf || !window.jspdf.jsPDF) { setStatus(st, '❌ Le module PDF n\'est pas chargé. Ouvrez l\'appli une fois avec du réseau, puis réessayez.', 'err'); return; }
+  btn.disabled = true; setStatus(st, '⏳ Création du PDF…', 'info');
+  try {
+    const photos = document.getElementById('avecPhotos').checked, ch = document.getElementById('filtreChauffeur').value;
+    const total = s.reduce((a, e) => a + e.passagers, 0);
+    const jours = new Set(s.map(e => e.date)).size, chauffeurs = new Set(s.map(e => e.nom)).size;
+    const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const L = doc.internal.pageSize.getWidth(), M = 12;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(13, 71, 161);
+    doc.text('TranspoGest - Transport du personnel', M, 16);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(60);
+    doc.text(txtPdf(libellePeriode() + (ch ? ' - Chauffeur : ' + ch : '')), M, 23);
+    // Chiffres clés
+    const cases = [[total, 'passagers'], [s.length, 'déclarations'], [chauffeurs, 'chauffeur(s)'], [jours, 'jour(s)']];
+    const lc = (L - 2 * M - 3 * 4) / 4;
+    cases.forEach(([n, l], i) => {
+      const x = M + i * (lc + 4);
+      doc.setDrawColor(190); doc.setFillColor(243, 246, 249); doc.roundedRect(x, 28, lc, 17, 2, 2, 'FD');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(20); doc.text(String(n), x + lc / 2, 37, { align: 'center' });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90); doc.text(l, x + lc / 2, 42, { align: 'center' });
+    });
+    const styles = { fontSize: 8.5, cellPadding: 1.6, lineColor: [170, 170, 170], lineWidth: 0.15, textColor: 20 };
+    const entete = { fillColor: [232, 238, 245], textColor: 20, fontStyle: 'bold' };
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(27, 94, 32);
+    doc.text('Total des passagers par jour et par chauffeur', M, 53);
+    const lignesTot = totauxParJourChauffeur(s);
+    doc.autoTable({ startY: 56, margin: { left: M, right: M }, styles, headStyles: entete, theme: 'grid',
+      head: [['Date', 'Chauffeur', 'Déclarations', 'Passagers']],
+      body: lignesTot.map(t => [fr(t.date), txtPdf(t.nom), t.n, t.p]),
+      foot: [['TOTAL', '', { content: s.length, styles: { halign: 'right' } }, { content: total, styles: { halign: 'right' } }]], footStyles: { fillColor: [243, 246, 249], textColor: 20, fontStyle: 'bold' },
+      columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' } } });
+    let y = doc.lastAutoTable.finalY + 9;
+    if (y > 270) { doc.addPage(); y = 16; }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(27, 94, 32);
+    doc.text('Détail des déclarations', M, y);
+    const tete = ['Date', 'Heure', 'Chauffeur', 'Plaque', 'Téléphone', 'Entreprise', 'Pass.'];
+    if (photos) tete.unshift('Photo');
+    const decal = photos ? 1 : 0, colPass = 6 + decal;
+    doc.autoTable({ startY: y + 3, margin: { left: M, right: M }, styles, headStyles: entete, theme: 'grid',
+      head: [tete],
+      body: s.map(e => { const l = [fr(e.date), e.heure, txtPdf(e.nom), e.plaque ? fPlaque(e.plaque) : '-', txtPdf(e.tel), txtPdf(e.entreprise), e.passagers]; if (photos) l.unshift(''); return l; }),
+      columnStyles: Object.assign({ [colPass]: { halign: 'right', fontStyle: 'bold' } }, photos ? { 0: { cellWidth: 13, minCellHeight: 12 } } : {}),
+      didDrawCell: (d) => {
+        if (!photos || d.section !== 'body' || d.column.index !== 0) return;
+        const e = s[d.row.index];
+        if (photoSure(e.photo)) { try { doc.addImage(e.photo, 'JPEG', d.cell.x + 1.5, d.cell.y + 1, 10, 10); } catch { /* photo illisible */ } }
+      } });
+    const n = doc.getNumberOfPages(), m = new Date();
+    for (let i = 1; i <= n; i++) {
+      doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(110);
+      doc.text(`Rapport généré le ${fr(aujourdhui())} à ${p2(m.getHours())} h ${p2(m.getMinutes())} - TranspoGest`, M, 290);
+      doc.text(`Page ${i} / ${n}`, L - M, 290, { align: 'right' });
+    }
+    const [du, au] = bornes();
+    const nomFichier = `TranspoGest_${document.getElementById('periode').value === 'tout' ? 'historique' : (du === au ? fr(du) : fr(du) + '_au_' + fr(au))}${ch ? '_' + ch : ''}.pdf`
+      .replace(/\//g, '-').replace(/[^A-Za-z0-9._-]+/g, '_');
+    const blob = doc.output('blob');
+    pdfFichier = new File([blob], nomFichier, { type: 'application/pdf' });
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = URL.createObjectURL(blob);
+    setStatus(st, `✅ PDF créé : ${s.length} déclaration(s), ${total} passager(s).`, 'ok');
+    document.getElementById('pdfNom').textContent = nomFichier;
+    const peutPartager = !!(navigator.canShare && navigator.canShare({ files: [pdfFichier] }));
+    document.getElementById('pdfPartager').classList.toggle('hidden', !peutPartager);
+    document.getElementById('dialoguePdf').showModal();
+  } catch (e) {
+    setStatus(st, '❌ Le PDF n\'a pas pu être créé : ' + (e && e.message ? e.message : e), 'err');
+  } finally { btn.disabled = false; }
+}
+document.getElementById('pdfPartager').addEventListener('click', async () => {
+  try { await navigator.share({ files: [pdfFichier], title: pdfFichier.name }); document.getElementById('dialoguePdf').close(); }
+  catch (e) { if (e && e.name !== 'AbortError') alert('Partage impossible. Utilisez « Enregistrer dans le téléphone ».'); }
+});
+document.getElementById('pdfTelecharger').addEventListener('click', () => {
+  const a = document.createElement('a'); a.href = pdfUrl; a.download = pdfFichier.name; document.body.appendChild(a); a.click(); a.remove();
+  setStatus(document.getElementById('statusPdf'), `✅ PDF enregistré dans le dossier « Téléchargements » du téléphone : ${pdfFichier.name}`, 'ok');
+  document.getElementById('dialoguePdf').close();
+});
+document.getElementById('pdfOuvrir').addEventListener('click', () => { window.open(pdfUrl, '_blank'); });
+
 async function toutEffacer() {
   await recharger();
   if (!cache.length) { alert('L\'historique est déjà vide.'); return; }
