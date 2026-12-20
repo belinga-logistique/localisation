@@ -181,7 +181,7 @@
       <div class="sous">Site de Belinga et sous-sites · ${esc(quand)}</div>
       <div class="chiffres">
         <div class="chiffre c-site"><b>${nb('site')}</b><span>En activité sur site</span></div>
-        <div class="chiffre c-poste"><b>${nb('poste')}</b><span>En poste à Libreville</span></div>
+        <div class="chiffre c-poste"><b>${nb('poste')}</b><span>Disponibles à Libreville pour travailler</span></div>
         <div class="chiffre c-repos"><b>${nb('repos')}</b><span>En repos</span></div>
         <div class="chiffre c-conge"><b>${nb('conge')}</b><span>En congé</span></div>
         <div class="chiffre c-dispo"><b>${nbDispo}</b><span>Disponibles pour le travail</span></div>
@@ -215,7 +215,7 @@
     });
 
     const poste = parLieu('libreville').sort((a, b) => nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
-    diapo('En poste à Libreville', `${pluriel(poste.length, 'chauffeur')} en poste en ville`,
+    diapo('Disponibles à Libreville pour travailler', `${pluriel(poste.length, 'chauffeur')} disponible${poste.length > 1 ? 's' : ''} à Libreville pour travailler`,
       ['Nom et prénom', 'Matr.', 'Téléphone', 'Signalé'],
       poste.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
         <td class="signale">${signale(x.c, auj)}</td></tr>`));

@@ -260,8 +260,8 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
           <option value="booue">Booué</option>
           <option value="batouala">Batouala</option>
         </optgroup>
-        <optgroup label="En poste en ville">
-          <option value="libreville">Libreville (en poste)</option>
+        <optgroup label="À Libreville">
+          <option value="libreville">Disponible à Libreville pour travailler</option>
         </optgroup>
         <optgroup label="Hors activité">
           <option value="repos">En repos</option>
@@ -678,8 +678,8 @@ function texteSituation(c) {
       <div class="legende"><span>${long ? `+${s.jours - S.SEUIL_MAJORE} j de repos en plus` : `Repos augmenté à partir du 15e jour`}</span><span>Repos dû : <b>${s.repos} jours</b></span></div>${quand}`;
   }
   if (s.groupe === 'poste') {
-    return `<div class="etiquette">Ma position actuelle</div><div class="lieu">Libreville · en poste</div>
-      <div class="detail">Chauffeur en poste à Libreville</div>${quand}`;
+    return `<div class="etiquette">Ma position actuelle</div><div class="lieu">Disponible à Libreville</div>
+      <div class="detail">Disponible à Libreville pour travailler</div>${quand}`;
   }
   if (s.groupe === 'repos' && c.chauffeur_ville) {
     // 2.18 : chauffeur de ville : pas de décompte ni de date de départ sur site
@@ -813,7 +813,7 @@ function majCalcul() {
       + `<br>Séjour de ${s.duree} jours → <b>repos prévu : ${s.repos} jours</b>`;
   } else if (s.groupe === 'poste') {
     bloc.className = 'calcul';
-    bloc.innerHTML = `🏙️ <b>En poste à Libreville</b> · aucune date à indiquer`;
+    bloc.innerHTML = `🏙️ <b>Disponible à Libreville pour travailler</b> · aucune date à indiquer`;
   } else if (c.chauffeur_ville) {
     bloc.className = 'calcul repos';
     bloc.innerHTML = `🏙️ Chauffeur de ville · <b>repos de ${c.jours_repos} jour${c.jours_repos > 1 ? 's' : ''} à Libreville</b>`;

@@ -774,7 +774,7 @@ function texteResume() {
     `📋 *Belinga Localisation — ${S.fr(auj)} à ${heure}*`,
     ``,
     `🏗️ *Sur site : ${site.length}* (${parSite})`,
-    `🏙️ *En poste à Libreville : ${poste.length}*`,
+    `🏙️ *Disponibles à Libreville pour travailler : ${poste.length}*`,
     `🟢 *Disponibles maintenant : ${dispoMaint.length}* — ${liste(dispoMaint, o => `${court(o.c)} (${S.LIEUX[o.x.lieu].nom})`)}`,
     `🚗 En mission : ${mission.length}`,
     `✅ *Fin de repos / congé, à affecter : ${finRepos.length}* — ${liste(finRepos)}`,
@@ -957,7 +957,7 @@ document.addEventListener('click', (e) => {
 const OPTIONS_LIEUX = `<option value="">— Choisissez la position —</option>
   <optgroup label="En activité (sur site)"><option value="belinga">Site Belinga</option><option value="makokou">Makokou</option>
   <option value="ikei">Ikei Boka Boka</option><option value="booue">Booué</option><option value="batouala">Batouala</option></optgroup>
-  <optgroup label="En poste en ville"><option value="libreville">Libreville (en poste)</option></optgroup>
+  <optgroup label="À Libreville"><option value="libreville">Disponible à Libreville pour travailler</option></optgroup>
   <optgroup label="Hors activité"><option value="repos">En repos</option><option value="conge">En congé</option></optgroup>`;
 function lirePosition() {
   const lieu = $('#cp-lieu').value, g = S.LIEUX[lieu] && S.LIEUX[lieu].groupe;
