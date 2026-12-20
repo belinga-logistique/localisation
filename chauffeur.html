@@ -399,15 +399,15 @@ window.SECU_CONNECTE = function () {
 
 <div id="toast" class="toast" role="status" aria-live="assertive" hidden></div>
 
-<!-- Écran d'alarme de pointage (continue dès 6 h, jusqu'au pointage du jour) -->
+<!-- Écran d'alarme de fin de rotation (2.38 : 2 jours avant la sortie du site, une fois par jour) -->
 <div id="alarme" role="alertdialog" aria-modal="true" aria-labelledby="alarme-titre" hidden>
   <div class="cloche" aria-hidden="true">⏰</div>
-  <h2 id="alarme-titre">Signalez votre<br>position</h2>
-  <p>Alarme <b id="alarme-heure">—</b></p>
+  <h2 id="alarme-titre">Fin de rotation<br>proche</h2>
+  <p>Sortie prévue le <b id="alarme-heure">—</b></p>
   <p>Position actuelle : <b id="alarme-lieu">—</b></p>
   <button id="alarme-toujours" class="gros" type="button" hidden></button>
   <button id="alarme-pointer" class="gros" type="button">📍 SIGNALER MA POSITION</button>
-  <div class="petit">Vous n'avez pas encore signalé votre position aujourd'hui. L'alarme s'arrête pour la journée dès que c'est fait.</div>
+  <div class="petit">Préparez votre sortie. Dès que vous quittez le site, signalez votre nouvelle position. « J'ai compris » arrête l'alarme jusqu'à demain.</div>
 </div>
 
 <script>
@@ -672,7 +672,8 @@ function maSituation() {
 }
 function retenirSituation(d) {
   if (!d || !etat.profil) return;
-  if (d.horodatage && new Date(d.horodatage).getTime() >= debutJourGabon()) fermerNotifsAlarme();
+  // 2.38 : quitté le site -> on retire la notification de fin de rotation encore affichée
+  if (!(S.LIEUX[d.lieu] && S.LIEUX[d.lieu].groupe === 'site')) fermerNotifsAlarme();
   const avant = maSituation();
   if (avant && avant.horodatage && d.horodatage && new Date(avant.horodatage) > new Date(d.horodatage)) return;
   lsSet('loc.v2.situation', { cid: etat.profil.chauffeur.id, d });
@@ -1157,7 +1158,7 @@ function majCarteNotif() {
   const bloque = Notification.permission === 'denied';
   $('#notif-texte').innerHTML = bloque
     ? 'Les notifications sont <b>bloquées</b> sur ce téléphone. Pour recevoir les alarmes : touchez le cadenas 🔒 du navigateur › Notifications › Autoriser.'
-    : `Dès <b>${alarmeHeures()[0]} h</b> du matin, une alarme sonne toutes les 5 minutes, <b>même application fermée</b>, tant que vous n'avez pas signalé votre position de la journée. Elle s'arrête dès que vous pointez. Un rappel arrive aussi à la fin de votre repos.`;
+    : `Sur site, une alarme vous prévient <b>2 jours avant la fin de votre rotation</b> (le 12e jour d'une rotation de 14 jours), une fois par jour, <b>même application fermée</b>. Un rappel arrive aussi à la fin de votre repos ou de votre congé.`;
   $('#btn-notif').hidden = bloque;
 }
 async function activerNotif() {
@@ -1168,32 +1169,33 @@ async function activerNotif() {
 $('#btn-notif').addEventListener('click', activerNotif);
 
 /* ------------------------------------------- Alarme (écran rouge) */
-const ALARME_FIN_H = 22;   // 2.17 : l'alarme continue sonne de 6 h à 22 h (comme le serveur)
 /** 2.17 : position pointée aujourd'hui -> on retire les notifications d'alarme encore affichées. */
 async function fermerNotifsAlarme() {
   try {
     const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
     if (!reg || !reg.getNotifications) return;
-    (await reg.getNotifications({ tag: 'alarme-pointage' })).forEach(n => n.close());
+    for (const tag of ['alarme-rotation', 'alarme-pointage']) (await reg.getNotifications({ tag })).forEach(n => n.close());
   } catch { /* ignoré */ }
 }
 function alarmeHeures() {
   const v = lsGet('loc.v2.alarmes');
   return Array.isArray(v) && v.length ? v.map(Number).filter(h => h >= 0 && h < 24).sort((a, b) => a - b) : [6, 12, 18];
 }
-/** null si le chauffeur n'est pas concerné (repos, congé), sinon l'état de l'alarme du jour.
-    2.17 : alarme continue de 6 h à 22 h tant que la position du jour n'est pas pointée. */
+/** 2.38 : alarme de FIN DE ROTATION (l'alarme continue de 6 h est supprimée).
+    Chauffeur sur site : à partir de 2 jours avant la date de sortie (12e jour d'une rotation de 14 jours,
+    19e jour sur 21), une alarme par jour à partir de 7 h, jusqu'à ce qu'il quitte le site. null sinon. */
+const ALARME_ROTATION_JOURS = 2, ALARME_ROTATION_HEURE = 7;
 function etatAlarme(ms = Date.now()) {
   const d = maSituation();
   const lieu = d && S.LIEUX[d.lieu];
-  if (!d && !etat.situationChargee) return null;
-  if (d && (!lieu || (lieu.groupe !== 'site' && lieu.groupe !== 'poste'))) return null;
-  const hNow = new Date(ms + GABON_MS).getUTCHours(), debut = alarmeHeures()[0];
-  // 2.22 : une bascule automatique (fin de repos) ne compte pas comme un pointage : l'alarme sonne pour la faire confirmer
-  const fait = !!(d && d.horodatage && !d.automatique && new Date(d.horodatage).getTime() >= debutJourGabon(ms));
-  const dansCreneau = hNow >= debut && hNow < ALARME_FIN_H;
-  return { active: !fait && dansCreneau, heure: debut, prochaine: debut, demain: fait || hNow >= debut,
-           fait, lieu: lieu ? lieu.nom : 'aucune position signalée' };
+  if (!d || !lieu || lieu.groupe !== 'site' || !d.debut_site) return null;
+  const auj = aujourdhui(ms), sortie = d.fin_site || S.ajouter(d.debut_site, 14);
+  const reste = S.joursEntre(auj, sortie), debutAlarme = S.ajouter(sortie, -ALARME_ROTATION_JOURS);
+  const hNow = new Date(ms + GABON_MS).getUTCHours();
+  const dansPeriode = reste <= ALARME_ROTATION_JOURS;
+  const vue = lsGet('loc.alarmeVue', '') === auj;   // « J'ai compris » touché aujourd'hui
+  return { active: dansPeriode && hNow >= ALARME_ROTATION_HEURE && !vue, dansPeriode, vue, reste, sortie, debutAlarme,
+           duree: S.joursEntre(d.debut_site, sortie), lieu: lieu.nom };
 }
 let alarmeSon = null;
 function sonnerAlarme() {
@@ -1233,31 +1235,30 @@ function verifierAlarme() {
   const info = $('#info-alarme');
   info.hidden = !a;
   if (a) {
-    info.className = 'info-alarme' + (a.fait ? ' ok' : a.active ? ' urgent' : '');
-    info.textContent = a.fait ? `✅ Position signalée aujourd'hui : pas d'alarme avant demain ${a.heure} h.`
-      : a.active ? `⏰ Alarme en cours depuis ${a.heure} h : elle sonne toutes les 5 minutes jusqu'à ce que vous signaliez votre position.`
-      : `⏰ L'alarme sonnera ${a.demain ? 'demain ' : ''}à ${a.prochaine} h si vous n'avez pas encore signalé votre position.`;
+    const quand = a.reste > 1 ? `dans ${a.reste} jours` : a.reste === 1 ? 'demain' : a.reste === 0 ? "aujourd'hui" : 'date dépassée';
+    info.className = 'info-alarme' + (a.dansPeriode ? ' urgent' : '');
+    info.textContent = a.dansPeriode
+      ? `⏰ Fin de rotation ${quand} : sortie prévue le ${S.fr(a.sortie)}. Signalez votre position dès que vous quittez le site.`
+      : `⏰ Rotation de ${a.duree} jours : sortie prévue le ${S.fr(a.sortie)}. L'alarme vous préviendra à partir du ${S.fr(a.debutAlarme)}.`;
   }
   const masquee = lsGet('loc.alarmeMasquee', 0) > Date.now();
   const montrer = !!(a && a.active && !masquee && etat.ecran !== 'formulaire' && etat.ecran !== 'confirme');
   $('#alarme').hidden = !montrer;
   if (montrer) {
-    $('#alarme-heure').textContent = `depuis ${a.heure} h 00`; $('#alarme-lieu').textContent = a.lieu; sonnerAlarme();
-    // 2.16 : même lieu qu'hier ? un seul geste depuis l'alarme
-    const c = positionReconfirmable(), bt = $('#alarme-toujours');
-    bt.hidden = !c; if (c) bt.textContent = `✅ TOUJOURS À ${S.LIEUX[c.lieu].nom.toUpperCase()}`;
-    $('#alarme-pointer').textContent = c ? "📍 J'AI CHANGÉ DE POSITION" : '📍 SIGNALER MA POSITION';
+    const quand = a.reste > 1 ? `dans ${a.reste} jours` : a.reste === 1 ? 'demain' : a.reste === 0 ? "aujourd'hui" : `dépassée de ${-a.reste} jour${a.reste < -1 ? 's' : ''}`;
+    $('#alarme-heure').textContent = `${S.fr(a.sortie)} (${quand})`; $('#alarme-lieu').textContent = `${a.lieu} · rotation de ${a.duree} jours`; sonnerAlarme();
+    $('#alarme-toujours').hidden = false; $('#alarme-toujours').textContent = "✅ J'AI COMPRIS";
+    $('#alarme-pointer').textContent = "📍 J'AI QUITTÉ LE SITE";
   }
   else arreterAlarme();
 }
-$('#alarme-toujours').addEventListener('click', () => {
-  lsSet('loc.alarmeMasquee', Date.now() + 5 * 60 * 1000);
+$('#alarme-toujours').addEventListener('click', () => {   // 2.38 : « J'ai compris » : plus d'alarme aujourd'hui
+  lsSet('loc.alarmeVue', aujourdhui());
   arreterAlarme(); $('#alarme').hidden = true;
-  if (etat.ecran !== 'accueil') afficher('accueil');
-  $('#btn-toujours').click();
+  verifierAlarme();
 });
 $('#alarme-pointer').addEventListener('click', () => {
-  lsSet('loc.alarmeMasquee', Date.now() + 5 * 60 * 1000);   // revient dans 5 min si rien n'est fait
+  lsSet('loc.alarmeVue', aujourdhui());
   arreterAlarme(); $('#alarme').hidden = true;
   ouvrirFormulaire();
 });
