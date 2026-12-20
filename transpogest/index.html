@@ -166,6 +166,10 @@
       <label for="tel">Numéro de téléphone *</label>
       <input type="tel" id="tel" placeholder="Ex : 077 12 34 56" autocomplete="tel" maxlength="20">
 
+      <label for="plaque">Plaque d'immatriculation du véhicule *</label>
+      <input type="text" id="plaque" list="listePlaques" placeholder="Ex : KE-236-AA" maxlength="15" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase; letter-spacing:1px; font-weight:700;">
+      <datalist id="listePlaques"></datalist>
+
       <label for="entreprise">Entreprise *</label>
       <input type="text" id="entreprise" list="listeEntreprises" placeholder="Ex : LOGISTIK SARL" maxlength="80">
       <datalist id="listeEntreprises"></datalist>
@@ -237,7 +241,7 @@
 <script>
 'use strict';
 /* ================== STOCKAGE SUR LE TÉLÉPHONE (IndexedDB) ================== */
-const DB_NOM = 'transpogest', STORE = 'declarations', LS_ENT = 'tg_entreprises', LS_CHAUF = 'tg_chauffeurs';
+const DB_NOM = 'transpogest', STORE = 'declarations', LS_ENT = 'tg_entreprises', LS_CHAUF = 'tg_chauffeurs', LS_PLAQ = 'tg_plaques', LS_PLAQ_CH = 'tg_plaque_chauffeur';
 let photoB64 = null, enregistrementEnCours = false, cache = [];
 
 function ouvrirDB() {
@@ -288,6 +292,9 @@ const iso = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())
 function aujourdhui() { return iso(new Date()); }
 const fr = (s) => s ? s.split('-').reverse().join('/') : '';
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+/* Plaque : lettres et chiffres en majuscules (« ke-236 aa » → « KE236AA »), affichée « KE-236-AA » */
+const normPlaque = (p) => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const fPlaque = (p) => { const n = normPlaque(p); const m = n.match(/^([A-Z]{2})(\d{3})([A-Z]{2})$/); return m ? `${m[1]}-${m[2]}-${m[3]}` : n; };
 const photoSure = (p) => typeof p === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
 
 /* ================== UI ================== */
@@ -341,21 +348,23 @@ async function enregistrer() {
   const tel = document.getElementById('tel').value.trim();
   const ent = document.getElementById('entreprise').value.trim();
   const brut = document.getElementById('passagers').value.trim();
+  const plaque = normPlaque(document.getElementById('plaque').value);
   const nb = Number(brut);
   const st = document.getElementById('status');
 
-  if (!nom || !date || !heure || !tel || !ent || brut === '') { setStatus(st, '⚠️ Veuillez remplir tous les champs obligatoires.', 'err'); return; }
+  if (!nom || !date || !heure || !tel || !plaque || !ent || brut === '') { setStatus(st, '⚠️ Veuillez remplir tous les champs obligatoires.', 'err'); return; }
   if (!Number.isInteger(nb) || nb < 0 || nb > 500) { setStatus(st, '⚠️ Le nombre de passagers doit être un nombre entier entre 0 et 500.', 'err'); return; }
   if (tel.replace(/\D/g, '').length < 8) { setStatus(st, '⚠️ Numéro de téléphone incomplet.', 'err'); return; }
+  if (plaque.length < 4 || plaque.length > 12 || !/[A-Z]/.test(plaque) || !/\d/.test(plaque)) { setStatus(st, '⚠️ Plaque d\'immatriculation incorrecte (ex : KE-236-AA).', 'err'); return; }
   if (date > aujourdhui()) { setStatus(st, '⚠️ La date ne peut pas être dans le futur.', 'err'); return; }
 
   const btn = document.getElementById('btnSend');
   enregistrementEnCours = true; btn.disabled = true;
   try {
-    await ajouter({ id: uuid(), nom, date, heure, tel, entreprise: ent, passagers: nb, photo: photoB64, ts: Date.now(), envoye: false });
+    await ajouter({ id: uuid(), nom, date, heure, tel, plaque, entreprise: ent, passagers: nb, photo: photoB64, ts: Date.now(), envoye: false });
     memoriser(LS_ENT, ent);
-    memoriserChauffeur(nom, tel);
-    setStatus(st, `✅ Déclaration enregistrée : ${nom}, ${nb} passager(s). Envoi à la logistique…`, 'ok');
+    memoriserChauffeur(nom, tel, plaque);
+    setStatus(st, `✅ Déclaration enregistrée : ${nom}, ${fPlaque(plaque)}, ${nb} passager(s). Envoi à la logistique…`, 'ok');
     synchroniser().then(r => {
       if (r.envoyes) setStatus(st, `✅ Déclaration enregistrée et envoyée à la logistique : ${nom}, ${nb} passager(s).`, 'ok');
       else if (!r.refuses) setStatus(st, `✅ Déclaration enregistrée : ${nom}, ${nb} passager(s). 📶 Pas de réseau : elle partira à la logistique dès le retour du réseau.`, 'ok');
@@ -371,15 +380,21 @@ function memoriser(cle, valeur) {
   remplirListes();
 }
 /* Le nom choisi dans la liste remplit aussi le téléphone */
-function memoriserChauffeur(nom, tel) {
-  const m = load(LS_CHAUF, {}); m[nom] = tel; save(LS_CHAUF, m); remplirListes();
+function memoriserChauffeur(nom, tel, plaque) {
+  const m = load(LS_CHAUF, {}); m[nom] = tel; save(LS_CHAUF, m);
+  const pc = load(LS_PLAQ_CH, {}); pc[nom] = plaque; save(LS_PLAQ_CH, pc);
+  const l = load(LS_PLAQ, []).filter(x => x !== plaque); l.push(plaque); save(LS_PLAQ, l.slice(-30));
+  remplirListes();
 }
 document.getElementById('nom').addEventListener('input', e => {   // dès que le nom choisi dans la liste est reconnu
   const tel = load(LS_CHAUF, {})[e.target.value.trim()];
   if (tel && !document.getElementById('tel').value) document.getElementById('tel').value = tel;
+  const pl = load(LS_PLAQ_CH, {})[e.target.value.trim()];   // dernière plaque utilisée par ce chauffeur
+  if (pl && !document.getElementById('plaque').value) document.getElementById('plaque').value = fPlaque(pl);
 });
+document.getElementById('plaque').addEventListener('blur', e => { if (e.target.value.trim()) e.target.value = fPlaque(e.target.value); });
 function resetForm() {
-  ['nom', 'tel', 'entreprise', 'passagers'].forEach(id => document.getElementById(id).value = '');
+  ['nom', 'tel', 'plaque', 'entreprise', 'passagers'].forEach(id => document.getElementById(id).value = '');
   photoB64 = null;
   document.getElementById('photoPreview').textContent = '📷';
   document.getElementById('photoCamera').value = '';
@@ -388,6 +403,7 @@ function resetForm() {
 }
 function remplirListes() {
   document.getElementById('listeEntreprises').innerHTML = load(LS_ENT, []).map(e => `<option value="${esc(e)}">`).join('');
+  document.getElementById('listePlaques').innerHTML = load(LS_PLAQ, []).slice().reverse().map(p => `<option value="${esc(fPlaque(p))}">`).join('');
   document.getElementById('listeChauffeurs').innerHTML = Object.keys(load(LS_CHAUF, {})).map(e => `<option value="${esc(e)}">`).join('');
 }
 remplirListes();
@@ -407,7 +423,7 @@ async function renderHistory() {
       ${photoSure(e.photo) ? `<img src="${e.photo}" alt="">` : '<div class="sans-photo" aria-hidden="true">👤</div>'}
       <div class="einfo">
         <div class="ename">${esc(e.nom)}</div>
-        <div class="edet">${fr(e.date)} à ${esc(e.heure)} • ${esc(e.entreprise)}<br>${esc(e.tel)}</div>
+        <div class="edet">${fr(e.date)} à ${esc(e.heure)} • ${esc(e.entreprise)}<br>🚙 ${e.plaque ? '<b>' + esc(fPlaque(e.plaque)) + '</b>' : '—'} • ${esc(e.tel)}</div>
         ${e.envoye ? '<span class="ebadge b-ok">✓ Envoyée à la logistique</span>' : e.erreur ? `<span class="ebadge b-err">✗ Refusée : ${esc(e.erreur)}</span>` : '<span class="ebadge b-att">⏳ En attente de réseau</span>'}
         <button class="btn-lien" type="button" data-suppr="${esc(e.id)}">Supprimer</button>
       </div>
@@ -486,8 +502,8 @@ function imprimer() {
       <tr class="total"><td colspan="2">TOTAL</td><td class="n">${s.length}</td><td class="n">${total}</td></tr>
     </tbody></table>
     <h2>Détail des déclarations</h2>
-    <table><thead><tr>${photos ? '<th>Photo</th>' : ''}<th>Date</th><th>Heure</th><th>Chauffeur</th><th>Téléphone</th><th>Entreprise</th><th class="n">Passagers</th></tr></thead><tbody>
-      ${s.map(e => `<tr>${photos ? `<td>${photoSure(e.photo) ? `<img src="${e.photo}" alt="">` : '—'}</td>` : ''}<td>${fr(e.date)}</td><td>${esc(e.heure)}</td><td>${esc(e.nom)}</td><td>${esc(e.tel)}</td><td>${esc(e.entreprise)}</td><td class="n">${e.passagers}</td></tr>`).join('')}
+    <table><thead><tr>${photos ? '<th>Photo</th>' : ''}<th>Date</th><th>Heure</th><th>Chauffeur</th><th>Plaque</th><th>Téléphone</th><th>Entreprise</th><th class="n">Passagers</th></tr></thead><tbody>
+      ${s.map(e => `<tr>${photos ? `<td>${photoSure(e.photo) ? `<img src="${e.photo}" alt="">` : '—'}</td>` : ''}<td>${fr(e.date)}</td><td>${esc(e.heure)}</td><td>${esc(e.nom)}</td><td>${e.plaque ? esc(fPlaque(e.plaque)) : '—'}</td><td>${esc(e.tel)}</td><td>${esc(e.entreprise)}</td><td class="n">${e.passagers}</td></tr>`).join('')}
     </tbody></table>
     <div class="pied">Rapport généré le ${fr(aujourdhui())} à ${p2(maintenant.getHours())} h ${p2(maintenant.getMinutes())} depuis l'application TranspoGest.</div>`;
   const titre = document.title;
@@ -660,7 +676,7 @@ async function synchroniser() {
     for (let i = 0; i < a_envoyer.length; i += 20) {
       const lot = a_envoyer.slice(i, i + 20);
       const r = await rpcSb('tg_declarer', { p_appareil: appareil(), p_declarations: lot.map(e => ({
-        id: e.id, nom: e.nom, date: e.date, heure: e.heure, tel: e.tel, entreprise: e.entreprise, passagers: e.passagers,
+        id: e.id, nom: e.nom, date: e.date, heure: e.heure, tel: e.tel, plaque: e.plaque || null, entreprise: e.entreprise, passagers: e.passagers,
         photo: photoSure(e.photo) ? e.photo : null, ts: e.ts })) });
       if (!r.ok) break;
       for (const e of lot) {

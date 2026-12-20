@@ -107,7 +107,7 @@
         <div class="perso hidden"><label for="f-du">Du</label><input type="date" id="f-du"></div>
         <div class="perso hidden"><label for="f-au">Au</label><input type="date" id="f-au"></div>
         <div><label for="f-entreprise">Entreprise</label><select id="f-entreprise"><option value="">Toutes</option></select></div>
-        <div><label for="f-recherche">Rechercher un chauffeur</label><input type="search" id="f-recherche" placeholder="Nom ou téléphone"></div>
+        <div><label for="f-recherche">Rechercher (chauffeur, plaque)</label><input type="search" id="f-recherche" placeholder="Nom, téléphone ou plaque"></div>
       </div>
       <p class="doux" id="maj" style="margin-top:10px;"></p>
     </div>
@@ -124,7 +124,7 @@
     <div class="card">
       <h2>👤 Par chauffeur</h2>
       <div class="tableau"><table>
-        <thead><tr><th></th><th>Chauffeur</th><th>Téléphone</th><th>Entreprise(s)</th><th class="n">Déclarations</th><th class="n">Passagers</th><th>Dernière déclaration</th><th class="no-print"></th></tr></thead>
+        <thead><tr><th></th><th>Chauffeur</th><th>Véhicule(s)</th><th>Téléphone</th><th>Entreprise(s)</th><th class="n">Déclarations</th><th class="n">Passagers</th><th>Dernière déclaration</th><th class="no-print"></th></tr></thead>
         <tbody id="t-chauffeurs"></tbody></table></div>
     </div>
 
@@ -142,7 +142,7 @@
     <div class="card">
       <h2>📋 Détail des déclarations</h2>
       <div class="tableau"><table>
-        <thead><tr><th>Photo</th><th>Date</th><th>Heure</th><th>Chauffeur</th><th>Téléphone</th><th>Entreprise</th><th class="n">Passagers</th><th class="no-print"></th></tr></thead>
+        <thead><tr><th>Photo</th><th>Date</th><th>Heure</th><th>Chauffeur</th><th>Plaque</th><th>Téléphone</th><th>Entreprise</th><th class="n">Passagers</th><th class="no-print"></th></tr></thead>
         <tbody id="t-detail"></tbody></table></div>
     </div>
     <p class="doux" style="margin:8px 0 30px;" id="pied"></p>
@@ -161,6 +161,7 @@ const fr = (s) => s ? s.split('-').reverse().join('/') : '';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const photoSure = (p) => typeof p === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p);
 const photoHtml = (p) => photoSure(p) ? `<img class="ph" src="${p}" alt="">` : '<div class="ph-vide" aria-hidden="true">👤</div>';
+const fPlaque = (p) => { const n = String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const m = n.match(/^([A-Z]{2})(\d{3})([A-Z]{2})$/); return m ? `${m[1]}-${m[2]}-${m[3]}` : n; };
 const normal = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 function numeroWa(tel) { const t = String(tel || '').replace(/\D/g, ''); return t ? '241' + (t.length === 9 && t.startsWith('0') ? t.slice(1) : t.replace(/^241/, '')) : ''; }
 const etat = { donnees: [], telephones: [], aujourdhui: iso(new Date()), minuteur: null };
@@ -226,7 +227,7 @@ async function charger() {
 }
 function filtrees() {
   const ent = $('#f-entreprise').value, q = normal($('#f-recherche').value), qTel = q.replace(/\D/g, '');
-  return etat.donnees.filter(x => (!ent || x.entreprise === ent) && (!q || normal(x.nom).includes(q) || (qTel && String(x.tel).replace(/\D/g, '').includes(qTel))));
+  return etat.donnees.filter(x => (!ent || x.entreprise === ent) && (!q || normal(x.nom).includes(q) || (qTel && String(x.tel).replace(/\D/g, '').includes(qTel)) || (x.plaque && normal(x.plaque).includes(q.replace(/[^a-z0-9]/g, '')))));
 }
 /* Un même chauffeur = même téléphone (sinon même nom) */
 const cleChauffeur = (x) => { const t = String(x.tel).replace(/\D/g, '').replace(/^241/, '').replace(/^0+/, ''); return t.length >= 7 ? 't' + t : 'n' + normal(x.nom); };
@@ -246,16 +247,16 @@ function afficher() {
 
   // Par chauffeur
   const parC = new Map();
-  L.forEach(x => { const k = cleChauffeur(x); const c = parC.get(k) || { nom: x.nom, tel: x.tel, photo: null, ents: new Set(), n: 0, p: 0, dernier: '' };
-    c.n++; c.p += x.passagers; c.ents.add(x.entreprise); const quand = x.date + ' ' + x.heure;
+  L.forEach(x => { const k = cleChauffeur(x); const c = parC.get(k) || { nom: x.nom, tel: x.tel, photo: null, ents: new Set(), plaques: new Set(), n: 0, p: 0, dernier: '' };
+    c.n++; c.p += x.passagers; c.ents.add(x.entreprise); if (x.plaque) c.plaques.add(fPlaque(x.plaque)); const quand = x.date + ' ' + x.heure;
     if (quand > c.dernier) { c.dernier = quand; c.nom = x.nom; c.tel = x.tel; if (photoSure(x.photo)) c.photo = x.photo; }
     if (!c.photo && photoSure(x.photo)) c.photo = x.photo; parC.set(k, c); });
   const chauffeurs = [...parC.values()].sort((a, b) => b.p - a.p || a.nom.localeCompare(b.nom, 'fr'));
-  $('#t-chauffeurs').innerHTML = chauffeurs.length ? chauffeurs.map(c => `<tr><td>${photoHtml(c.photo)}</td><td><b>${esc(c.nom)}</b></td><td>${esc(c.tel)}</td>
+  $('#t-chauffeurs').innerHTML = chauffeurs.length ? chauffeurs.map(c => `<tr><td>${photoHtml(c.photo)}</td><td><b>${esc(c.nom)}</b></td><td>${esc([...c.plaques].join(', ') || '—')}</td><td>${esc(c.tel)}</td>
       <td>${esc([...c.ents].join(', '))}</td><td class="n">${c.n}</td><td class="n">${c.p}</td><td>${fr(c.dernier.slice(0, 10))} à ${esc(c.dernier.slice(11))}</td>
       <td class="no-print"><a class="btn sec petit" href="tel:+${numeroWa(c.tel)}">📞</a> <a class="btn sec petit" href="https://wa.me/${numeroWa(c.tel)}" target="_blank" rel="noopener">💬</a></td></tr>`).join('')
-      + `<tr class="total"><td></td><td colspan="3">TOTAL</td><td class="n">${L.length}</td><td class="n">${total}</td><td colspan="2"></td></tr>`
-    : '<tr><td colspan="8" class="vide">Aucune déclaration sur cette période.</td></tr>';
+      + `<tr class="total"><td></td><td colspan="4">TOTAL</td><td class="n">${L.length}</td><td class="n">${total}</td><td colspan="2"></td></tr>`
+    : '<tr><td colspan="9" class="vide">Aucune déclaration sur cette période.</td></tr>';
 
   // Par entreprise
   const parE = new Map(); L.forEach(x => { const e = parE.get(x.entreprise) || { n: 0, p: 0 }; e.n++; e.p += x.passagers; parE.set(x.entreprise, e); });
@@ -268,9 +269,9 @@ function afficher() {
     : '<tr><td colspan="4" class="vide">—</td></tr>';
 
   // Détail
-  $('#t-detail').innerHTML = L.length ? L.map(x => `<tr><td>${photoHtml(x.photo)}</td><td>${fr(x.date)}</td><td>${esc(x.heure)}</td><td><b>${esc(x.nom)}</b></td><td>${esc(x.tel)}</td>
+  $('#t-detail').innerHTML = L.length ? L.map(x => `<tr><td>${photoHtml(x.photo)}</td><td>${fr(x.date)}</td><td>${esc(x.heure)}</td><td><b>${esc(x.nom)}</b></td><td><b>${x.plaque ? esc(fPlaque(x.plaque)) : '—'}</b></td><td>${esc(x.tel)}</td>
       <td>${esc(x.entreprise)}</td><td class="n">${x.passagers}</td><td class="no-print"><button class="btn rouge petit" type="button" data-suppr="${esc(x.id)}" title="Supprimer une déclaration erronée">🗑</button></td></tr>`).join('')
-    : '<tr><td colspan="8" class="vide">Aucune déclaration sur cette période.</td></tr>';
+    : '<tr><td colspan="9" class="vide">Aucune déclaration sur cette période.</td></tr>';
   const m = new Date();
   $('#pied').textContent = `Rapport du ${fr(iso(m))} à ${p2(m.getHours())} h ${p2(m.getMinutes())} · TranspoGest`;
 }
