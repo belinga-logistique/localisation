@@ -10,7 +10,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#7CE3AB">
+<meta name="theme-color" content="#7CFF5C">
 <meta name="description" content="Belinga Localisation — position des chauffeurs (Site Belinga et sous-sites)">
 <title>Belinga Localisation — Chauffeur</title>
 <link rel="manifest" href="manifest.json">
@@ -44,6 +44,14 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 /* 2.29 : bande défilante sous la barre — 2.34 : images au lieu du texte */
 .annonce { flex: 0 0 calc(100% + 28px); margin: 10px -14px -12px; background: #fff; border-bottom: 1px solid #D1E7DA; overflow: hidden; white-space: nowrap; }
 .annonce { background: #00593A; border-bottom: 0; }
+/* 2.48 : bande de messages de sécurité HSE qui défilent (petit texte) */
+.annonce { display: flex; align-items: center; }
+.annonce-titre { flex: none; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; padding: 3px 9px; margin: 0 8px 0 10px; border-radius: 999px; background: #111614; color: #7CFF5C; }
+.annonce-fenetre { flex: 1; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+.piste-texte { display: flex; width: max-content; padding: 8px 0; animation: images-defile 150s linear infinite; }
+.piste-texte .msg { font-size: 13.5px; font-weight: 600; color: #111614; white-space: nowrap; padding: 0 14px; }
+.piste-texte .msg::before { content: "▲"; font-size: 9px; color: #149E06; margin-right: 8px; vertical-align: 2px; }
+@media (prefers-reduced-motion: reduce) { .piste-texte { animation: none; } }
 /* 2.43 : la bande présente les 9 provinces du Gabon (photo + nom de la province + lieu) */
 .piste-images { display: flex; gap: 6px; padding: 6px 0; width: max-content; animation: images-defile 63s linear infinite; }
 .piste-images figure { position: relative; margin: 0; flex: none; height: 96px; width: 144px; border-radius: 9px; overflow: hidden; background: #2F6B3F; }
@@ -166,69 +174,69 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 #alarme .petit { color: #fff; font-size: .95rem; margin-top: 16px; max-width: 420px; }
 @media (prefers-reduced-motion: reduce) { #alarme, #alarme .cloche { animation: none; } }
 
-/* ====================== 2.47 : THÈME BLANC ET VERT CLAIR, EN RELIEF (3D) ======================
+/* ====================== 2.47/2.48 : THÈME BLANC ET VERT FLUO, EN RELIEF (3D) ======================
    Deux couleurs seulement : fond blanc et un vert clair, textes en noir. Police Plus Jakarta Sans (dans l'appli, marche hors ligne).
    Le relief vient de la 2.46 : dégradés éclairés par le haut, arête sous chaque bouton qui s'enfonce au toucher,
    cartes qui flottent. Le rouge ne sert plus qu'aux erreurs et à l'alarme. */
 @font-face { font-family: "Plus Jakarta Sans"; src: url("polices/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
 :root { --fond: #FFFFFF; --texte: #111614; --doux: #3A433E; --bord: #D3EBDD; --foret: #111614;
-  --v: #4CD38A; --v-clair: #7CE3AB; --v-fonce: #2FB36D; --v-arete: #23955A; --v-p: #EAF9F1; --v-pp: #F5FCF8;
-  --ombre-carte: 0 1px 0 #fff inset, 0 3px 0 #DDF1E5, 0 12px 26px rgba(20,90,55,.10), 0 2px 6px rgba(20,90,55,.06); }
-body { font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 60%, #F3FBF6 100%) fixed; color: var(--texte); }
+  --v: #3DF51F; --v-clair: #7CFF5C; --v-fonce: #22D10A; --v-arete: #149E06; --v-p: #EDFFE7; --v-pp: #F7FFF4;
+  --ombre-carte: 0 1px 0 #fff inset, 0 3px 0 #D9F7CF, 0 12px 26px rgba(20,100,10,.10), 0 2px 6px rgba(20,100,10,.06); }
+body { font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 60%, #F2FFEE 100%) fixed; color: var(--texte); }
 h1, h2, h3, .lieu, .bonjour, .marque b, .gros, .toujours, .btn { font-weight: 800; letter-spacing: -.01em; }
 h2, .bonjour { color: #111614; }
 /* Barre du haut : vert clair éclairé, texte noir */
-.barre { background: linear-gradient(180deg, #9BEBC0 0%, var(--v-clair) 40%, var(--v) 100%); color: #111614;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -3px 0 var(--v-fonce), 0 8px 20px rgba(20,110,60,.20); }
+.barre { background: linear-gradient(180deg, #B8FFA3 0%, var(--v-clair) 40%, var(--v) 100%); color: #111614;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -3px 0 var(--v-fonce), 0 8px 20px rgba(20,120,10,.20); }
 .barre h1 { color: #111614; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
 .logo-barre { box-shadow: 0 0 0 2px #fff, 0 3px 6px rgba(0,0,0,.2); }
 .pastille, .btn-menu { background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.45)); color: #111614;
-  box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(20,110,60,.25); }
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(20,120,10,.25); }
 .btn-menu { transition: transform .08s, box-shadow .08s; } .btn-menu:active { transform: translateY(2px); box-shadow: inset 0 1px 0 #fff, 0 0 0 rgba(0,0,0,0); }
-.annonce { background: linear-gradient(180deg, var(--v-p), #FFFFFF); box-shadow: inset 0 6px 8px -6px rgba(20,110,60,.35); border-bottom: 1px solid var(--bord); }
-.piste-images figure { background: var(--v-p); box-shadow: 0 3px 0 #CDEBDA, 0 6px 12px rgba(20,90,55,.18); }
+.annonce { margin-top: 10px; background: #FFFFFF; box-shadow: inset 0 6px 8px -6px rgba(20,120,10,.35); border-bottom: 1px solid var(--bord); }
+.piste-images figure { background: var(--v-p); box-shadow: 0 3px 0 #C8F2BA, 0 6px 12px rgba(20,100,10,.18); }
 /* Cartes blanches qui flottent */
-.carte { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 60%, var(--v-pp) 100%); border: 1px solid #E1F2E8; box-shadow: var(--ombre-carte); }
-.etiquette { color: #1E7A4C; letter-spacing: .06em; }
+.carte { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 60%, var(--v-pp) 100%); border: 1px solid #DDF6D4; box-shadow: var(--ombre-carte); }
+.etiquette { color: #127A05; letter-spacing: .06em; }
 .lieu { color: #111614; text-shadow: none; }
 .marque b { color: #111614; text-shadow: 0 2px 0 var(--v-p); }
-.logo-marque { box-shadow: 0 4px 0 #DDF1E5, 0 10px 22px rgba(20,90,55,.18); }
+.logo-marque { box-shadow: 0 4px 0 #D9F7CF, 0 10px 22px rgba(20,100,10,.18); }
 /* Tous les boutons d'action : vert clair en relief, texte noir */
-.gros, .toujours, .btn, #btn-retour, .gros.bleu:not(:disabled) { background: linear-gradient(180deg, #A2EDC5 0%, var(--v-clair) 35%, var(--v) 100%); color: #111614; text-shadow: 0 1px 0 rgba(255,255,255,.5);
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.6), inset 0 -2px 0 rgba(0,0,0,.06), 0 6px 0 var(--v-arete), 0 12px 22px rgba(20,110,60,.25);
+.gros, .toujours, .btn, #btn-retour, .gros.bleu:not(:disabled) { background: linear-gradient(180deg, #C6FFB3 0%, var(--v-clair) 35%, var(--v) 100%); color: #111614; text-shadow: 0 1px 0 rgba(255,255,255,.5);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.6), inset 0 -2px 0 rgba(0,0,0,.06), 0 6px 0 var(--v-arete), 0 12px 22px rgba(20,120,10,.25);
   transition: transform .08s ease, box-shadow .08s ease; }
-.gros:active, .toujours:active, .btn:active, #btn-retour:active { transform: translateY(5px); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 1px 0 var(--v-arete), 0 3px 8px rgba(20,110,60,.2); }
+.gros:active, .toujours:active, .btn:active, #btn-retour:active { transform: translateY(5px); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 1px 0 var(--v-arete), 0 3px 8px rgba(20,120,10,.2); }
 .toujours small { color: #1C2A22; opacity: 1; }
 .gros:disabled { background: linear-gradient(180deg, #E9EEEB, #D5DCD8); color: #5B655F; text-shadow: none; box-shadow: 0 5px 0 #B9C2BD; }
 /* Boutons secondaires : blancs en relief, bord vert clair */
 .btn.secondaire, .btn.installer-ch, .corriger, .gros.secondaire-gros { background: linear-gradient(180deg, #FFFFFF, var(--v-pp)); color: #111614; border: 2px solid var(--v); text-shadow: none;
-  box-shadow: inset 0 1px 0 #fff, 0 5px 0 #BFE8D1, 0 10px 16px rgba(20,90,55,.10); }
-.btn.secondaire:active, .btn.installer-ch:active, .corriger:active, .gros.secondaire-gros:active { transform: translateY(4px); box-shadow: 0 1px 0 #BFE8D1; }
+  box-shadow: inset 0 1px 0 #fff, 0 5px 0 #B9EFA8, 0 10px 16px rgba(20,100,10,.10); }
+.btn.secondaire:active, .btn.installer-ch:active, .corriger:active, .gros.secondaire-gros:active { transform: translateY(4px); box-shadow: 0 1px 0 #B9EFA8; }
 .btn.danger { background: linear-gradient(180deg, #FFFFFF, #FFF5F5); color: #A11212; border: 2px solid #E9A3A3; text-shadow: none; box-shadow: 0 5px 0 #F0C9C9; }
 /* Touches de choix (statut, type, mode) : blanches ; choisie = vert clair enfoncée */
-.statut-btn, .type-btn { background: linear-gradient(180deg, #FFFFFF, var(--v-pp)); border: 2px solid #D6EEDF; color: #111614;
-  box-shadow: inset 0 1px 0 #fff, 0 4px 0 #CDEBDA, 0 8px 14px rgba(20,90,55,.08); transition: transform .08s, box-shadow .08s; }
-.statut-btn:active, .type-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #CDEBDA; }
+.statut-btn, .type-btn { background: linear-gradient(180deg, #FFFFFF, var(--v-pp)); border: 2px solid #CFF2C3; color: #111614;
+  box-shadow: inset 0 1px 0 #fff, 0 4px 0 #C8F2BA, 0 8px 14px rgba(20,100,10,.08); transition: transform .08s, box-shadow .08s; }
+.statut-btn:active, .type-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #C8F2BA; }
 .statut-btn[aria-pressed="true"], .type-btn[aria-pressed="true"],
-.statut-btn[aria-pressed="true"][data-statut] { transform: translateY(3px); background: linear-gradient(180deg, var(--v-p), #D2F4E1); border-color: var(--v); color: #111614;
-  box-shadow: inset 0 3px 6px rgba(20,110,60,.18), 0 1px 0 #CDEBDA; }
+.statut-btn[aria-pressed="true"][data-statut] { transform: translateY(3px); background: linear-gradient(180deg, var(--v-p), #CFFFC0); border-color: var(--v); color: #111614;
+  box-shadow: inset 0 3px 6px rgba(20,120,10,.18), 0 1px 0 #C8F2BA; }
 .type-btn small { color: var(--doux); }
 /* Champs creusés */
-input, select { border: 2px solid #D6EEDF; background: linear-gradient(180deg, #F7FCF9, #FFFFFF); box-shadow: inset 0 2px 4px rgba(20,90,55,.08); color: #111614; }
-select:focus, input:focus { outline: 3px solid rgba(76,211,138,.45); border-color: var(--v-fonce); }
+input, select { border: 2px solid #CFF2C3; background: linear-gradient(180deg, #F7FFF4, #FFFFFF); box-shadow: inset 0 2px 4px rgba(20,100,10,.08); color: #111614; }
+select:focus, input:focus { outline: 3px solid rgba(61,245,31,.45); border-color: var(--v-fonce); }
 .lien { color: #111614; }
 /* Barre de séjour : vert clair (rouge seulement si la date de sortie est dépassée) */
-.piste { background: #E6F2EB; box-shadow: inset 0 2px 4px rgba(20,90,55,.14); }
+.piste { background: #E3F5DD; box-shadow: inset 0 2px 4px rgba(20,100,10,.14); }
 .piste i, .piste.long i, .piste.repos i, .piste.conge i { background: var(--v); }
-.piste.dl i, .piste.dl.long i { background: linear-gradient(180deg, #9BEBC0 0%, var(--v) 55%, var(--v-fonce) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.08); }
+.piste.dl i, .piste.dl.long i { background: linear-gradient(180deg, #B8FFA3 0%, var(--v) 55%, var(--v-fonce) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.08); }
 .piste.dl.retard i, .piste.retard i { background: linear-gradient(180deg, #F08A8A, #D64545); }
 .piste.dl .pct { color: #111614; }
 .dl-tete { color: var(--doux); } .dl-tete b { color: #111614; }
 /* Encadrés : vert très pâle et texte noir ; seules les erreurs restent rouges */
 .calcul, .calcul.repos, .calcul.conge, .message.succes, .message.attente, .info-alarme, .info-alarme.ok, .bandeau-correction, .attente-envoi {
-  background: var(--v-p); color: #111614; box-shadow: inset 0 1px 0 #fff, 0 2px 0 #DDF1E5; }
+  background: var(--v-p); color: #111614; box-shadow: inset 0 1px 0 #fff, 0 2px 0 #D9F7CF; }
 .toast, .toast.succes, .toast.attente { background: #111614; color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.2), 0 10px 24px rgba(0,0,0,.25); }
-.ok-rond { background: linear-gradient(180deg, var(--v-clair), var(--v)); color: #111614; box-shadow: inset 0 2px 0 rgba(255,255,255,.55), 0 6px 0 var(--v-arete), 0 12px 20px rgba(20,110,60,.25); }
+.ok-rond { background: linear-gradient(180deg, var(--v-clair), var(--v)); color: #111614; box-shadow: inset 0 2px 0 rgba(255,255,255,.55), 0 6px 0 var(--v-arete), 0 12px 20px rgba(20,120,10,.25); }
 .feuille { border-top: 4px solid var(--v); box-shadow: 0 -10px 30px rgba(0,0,0,.18); }
 #alarme .gros { text-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .gros, .btn, .toujours, .statut-btn, .type-btn, .btn-menu { transition: none; } }
@@ -252,37 +260,8 @@ window.SECU_CONNECTE = function () {
   <span id="pastille-reseau" class="pastille" role="status">● En ligne</span>
   <button id="btn-menu" class="btn-menu" type="button" aria-label="Menu" hidden>⚙️</button>
   <!-- 2.35 : bande d'images qui défile (photos du terrain + photos libres de droits Unsplash, voir legal.html) -->
-  <div class="annonce" role="img" aria-label="Les 9 provinces du Gabon : Estuaire, Haut-Ogooué, Moyen-Ogooué, Ngounié, Nyanga, Ogooué-Ivindo, Ogooué-Lolo, Ogooué-Maritime et Woleu-Ntem"><div class="piste-images"><figure><img src="icones/provinces/estuaire.jpg" alt="" decoding="async"><figcaption><b>Estuaire</b>Libreville, le bord de mer</figcaption></figure><figure><img src="icones/provinces/haut-ogooue.jpg" alt="" decoding="async"><figcaption><b>Haut-Ogooué</b>Franceville et ses collines</figcaption></figure><figure><img src="icones/provinces/moyen-ogooue.jpg" alt="" decoding="async"><figcaption><b>Moyen-Ogooué</b>Le fleuve Ogooué</figcaption></figure><figure><img src="icones/provinces/ngounie.jpg" alt="" decoding="async"><figcaption><b>Ngounié</b>Mouila, au bord de la Ngounié</figcaption></figure><figure><img src="icones/provinces/nyanga.jpg" alt="" decoding="async"><figcaption><b>Nyanga</b>La lagune de Mayumba</figcaption></figure><figure><img src="icones/provinces/ogooue-ivindo.jpg" alt="" decoding="async"><figcaption><b>Ogooué-Ivindo</b>Les chutes de Kongou</figcaption></figure><figure><img src="icones/provinces/ogooue-lolo.jpg" alt="" decoding="async"><figcaption><b>Ogooué-Lolo</b>Les collines de Lastoursville</figcaption></figure><figure><img src="icones/provinces/ogooue-maritime.jpg" alt="" decoding="async"><figcaption><b>Ogooué-Maritime</b>Les éléphants de Loango</figcaption></figure><figure><img src="icones/provinces/woleu-ntem.jpg" alt="" decoding="async"><figcaption><b>Woleu-Ntem</b>Oyem, la capitale du Nord</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/estuaire.jpg" alt="" decoding="async"><figcaption><b>Estuaire</b>Libreville, le bord de mer</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/haut-ogooue.jpg" alt="" decoding="async"><figcaption><b>Haut-Ogooué</b>Franceville et ses collines</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/moyen-ogooue.jpg" alt="" decoding="async"><figcaption><b>Moyen-Ogooué</b>Le fleuve Ogooué</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/ngounie.jpg" alt="" decoding="async"><figcaption><b>Ngounié</b>Mouila, au bord de la Ngounié</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/nyanga.jpg" alt="" decoding="async"><figcaption><b>Nyanga</b>La lagune de Mayumba</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/ogooue-ivindo.jpg" alt="" decoding="async"><figcaption><b>Ogooué-Ivindo</b>Les chutes de Kongou</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/ogooue-lolo.jpg" alt="" decoding="async"><figcaption><b>Ogooué-Lolo</b>Les collines de Lastoursville</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/ogooue-maritime.jpg" alt="" decoding="async"><figcaption><b>Ogooué-Maritime</b>Les éléphants de Loango</figcaption></figure><figure aria-hidden="true"><img src="icones/provinces/woleu-ntem.jpg" alt="" decoding="async"><figcaption><b>Woleu-Ntem</b>Oyem, la capitale du Nord</figcaption></figure></div></div>
-  <script>
-  /* 2.44 : les photos des provinces changent à chaque ouverture de l'application avec Internet :
-     chaque province passe à sa photo suivante (3 photos pour certaines provinces). Sans réseau, on garde les dernières. */
-  (function () {
-    var P = {
-      'estuaire': [['estuaire', 'Libreville, le bord de mer'], ['estuaire-2', "La baie du Cap, estuaire de Libreville"]],
-      'haut-ogooue': [['haut-ogooue', 'Franceville et ses collines'], ['haut-ogooue-2', 'Moanda, la ville du manganèse']],
-      'moyen-ogooue': [['moyen-ogooue', 'Le fleuve Ogooué'], ['moyen-ogooue-2', "L'Ogooué à Lambaréné"]],
-      'ngounie': [['ngounie', 'Mouila, au bord de la Ngounié'], ['ngounie-2', 'La rivière Ngounié à Mouila'], ['ngounie-3', 'Les collines de Mimongo']],
-      'nyanga': [['nyanga', 'La lagune de Mayumba']],
-      'ogooue-ivindo': [['ogooue-ivindo', 'Les chutes de Kongou'], ['ogooue-ivindo-2', "Cascade du parc de l'Ivindo"]],
-      'ogooue-lolo': [['ogooue-lolo', 'Les collines de Lastoursville'], ['ogooue-lolo-2', 'La forêt de Lastoursville'], ['ogooue-lolo-3', 'Koulamoutou, la capitale']],
-      'ogooue-maritime': [['ogooue-maritime', 'Les éléphants de Loango'], ['ogooue-maritime-2', 'Le phare de Ngombé'], ['ogooue-maritime-3', "La lagune d'Omboué"]],
-      'woleu-ntem': [['woleu-ntem', 'Oyem, la capitale du Nord']]
-    };
-    var tour = 0;
-    try {
-      tour = Number(localStorage.getItem('loc.provinces.tour')) || 0;
-      if (navigator.onLine) { tour += 1; localStorage.setItem('loc.provinces.tour', String(tour)); }   // Internet : photos suivantes
-    } catch (e) { /* stockage indisponible : premières photos */ }
-    var figs = document.querySelectorAll('.piste-images figure');
-    for (var i = 0; i < figs.length; i++) {
-      var img = figs[i].querySelector('img'), m = /provinces\/([a-z-]+?)(?:-\d)?\.jpg/.exec(img.getAttribute('src') || '');
-      var liste = m && P[m[1]]; if (!liste) continue;
-      var choix = liste[tour % liste.length];
-      img.src = 'icones/provinces/' + choix[0] + '.jpg';
-      var cap = figs[i].querySelector('figcaption'); if (cap) cap.lastChild.textContent = choix[1];
-    }
-  })();
-  </script>
+  <!-- 2.48 : bande de messages de sécurité HSE (sensibilisation et prévention) à la place des photos -->
+  <div class="annonce" role="marquee" aria-label="Messages de sécurité"><span class="annonce-titre" aria-hidden="true">🦺 HSE</span><div class="annonce-fenetre"><div class="piste-texte"><span class="msg">Ceinture attachée à chaque trajet, même pour quelques mètres.</span><span class="msg">Téléphone au volant = danger : arrête-toi pour appeler.</span><span class="msg">Fatigué ? Arrête-toi et repose-toi. Mieux vaut arriver en retard que jamais.</span><span class="msg">Avant de partir, fais le tour du véhicule : pneus, feux, freins, niveaux.</span><span class="msg">Respecte les limitations de vitesse, sur la piste comme sur la route.</span><span class="msg">Garde tes distances, surtout sur la piste et sous la pluie.</span><span class="msg">Feux allumés, même en plein jour.</span><span class="msg">Zéro alcool, zéro drogue avant et pendant le travail.</span><span class="msg">Porte tes EPI : gilet, chaussures de sécurité, casque sur le site.</span><span class="msg">Virage sans visibilité : ralentis et klaxonne.</span><span class="msg">Attention aux piétons, aux enfants et aux animaux près des villages.</span><span class="msg">Signale chaque incident et presque-accident : c'est comme ça qu'on évite le prochain.</span><span class="msg">Bois de l'eau régulièrement : la chaleur fatigue sans prévenir.</span><span class="msg">En cas de doute, arrête-toi : tout le monde a le droit de dire stop.</span><span class="msg">Veille sur tes collègues et sur toi-même : tout le monde rentre à la maison.</span><span class="msg" aria-hidden="true">Ceinture attachée à chaque trajet, même pour quelques mètres.</span><span class="msg" aria-hidden="true">Téléphone au volant = danger : arrête-toi pour appeler.</span><span class="msg" aria-hidden="true">Fatigué ? Arrête-toi et repose-toi. Mieux vaut arriver en retard que jamais.</span><span class="msg" aria-hidden="true">Avant de partir, fais le tour du véhicule : pneus, feux, freins, niveaux.</span><span class="msg" aria-hidden="true">Respecte les limitations de vitesse, sur la piste comme sur la route.</span><span class="msg" aria-hidden="true">Garde tes distances, surtout sur la piste et sous la pluie.</span><span class="msg" aria-hidden="true">Feux allumés, même en plein jour.</span><span class="msg" aria-hidden="true">Zéro alcool, zéro drogue avant et pendant le travail.</span><span class="msg" aria-hidden="true">Porte tes EPI : gilet, chaussures de sécurité, casque sur le site.</span><span class="msg" aria-hidden="true">Virage sans visibilité : ralentis et klaxonne.</span><span class="msg" aria-hidden="true">Attention aux piétons, aux enfants et aux animaux près des villages.</span><span class="msg" aria-hidden="true">Signale chaque incident et presque-accident : c'est comme ça qu'on évite le prochain.</span><span class="msg" aria-hidden="true">Bois de l'eau régulièrement : la chaleur fatigue sans prévenir.</span><span class="msg" aria-hidden="true">En cas de doute, arrête-toi : tout le monde a le droit de dire stop.</span><span class="msg" aria-hidden="true">Veille sur tes collègues et sur toi-même : tout le monde rentre à la maison.</span></div></div></div>
 </header>
 
 <main>

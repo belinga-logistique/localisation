@@ -10,7 +10,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#FFFFFF",
-  "theme_color": "#7CE3AB",
+  "theme_color": "#7CFF5C",
   "related_applications": [
     {
       "platform": "webapp",
