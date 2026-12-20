@@ -189,6 +189,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
         <button class="btn sec" id="btn-plein" type="button">⛶ Plein écran</button>
         <button class="btn sec" id="btn-imprimer" type="button">🖨️ Imprimer / PDF</button>
         <button class="btn sec" id="btn-sheets" type="button">📊 Google Sheets</button>
+        <button class="btn sec" id="btn-lien-sheets" type="button">🔗 Feuille reliée</button>
         <button class="btn wa" id="btn-resume" type="button">📋 Résumé du jour</button>
         <span class="info" id="info-maj"></span>
       </div>
@@ -791,6 +792,24 @@ async function fabriquerTableur(nomFichier) {
   const buf = await wb.xlsx.writeBuffer();
   return new File([buf], nomFichier, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
+/* 2.27 : feuille Google Sheets reliée (mise à jour automatique par =IMPORTDATA) et bouton pour couper le lien */
+const FEUILLE_RELIEE = 'https://docs.google.com/spreadsheets/d/1ZFlzF_dDog8tMThMbZmZC0aRATcrad-3OK-CanJaPZA/edit';
+$('#btn-lien-sheets').addEventListener('click', async () => {
+  let actif = false;
+  try { const r = await rpc('loc_export_lien'); actif = !!(r && r.actif); } catch (e) { toast(e.message, 'ko'); return; }
+  const choix = await modale('🔗 Feuille Google Sheets reliée', actif
+      ? `<p class="message ok" style="display:block">✅ Le lien est <b>actif</b> : la feuille se met à jour toute seule.</p>
+         <p class="doux">Couper le lien arrête aussitôt l'envoi des données : la feuille affichera une erreur et ne pourra plus être mise à jour. Pour la relier de nouveau, il faudra créer une nouvelle adresse.</p>`
+      : `<p class="message ko" style="display:block">⛔ Le lien est <b>coupé</b> : la feuille ne reçoit plus aucune donnée.</p>`,
+    [{ libelle: '📗 Ouvrir la feuille', valeur: 'ouvrir' }].concat(actif ? [{ libelle: '✂️ Couper le lien', valeur: 'couper', classe: 'danger' }] : [], [{ libelle: 'Fermer', valeur: 'fermer', classe: 'sec' }]));
+  if (choix === 'ouvrir') window.open(FEUILLE_RELIEE, '_blank', 'noopener');
+  if (choix === 'couper') {
+    const ok = await modale('Couper le lien ?', '<p>La feuille Google Sheets ne sera plus mise à jour et l\'adresse secrète ne fonctionnera plus.</p>',
+      [{ libelle: '✂️ Oui, couper le lien', valeur: 'oui', classe: 'danger' }, { libelle: 'Annuler', valeur: 'non', classe: 'sec' }]);
+    if (ok !== 'oui') return;
+    try { await rpc('loc_export_couper'); toast('🔗 Lien Google Sheets coupé.', 'ok', 6000); } catch (e) { toast(e.message, 'ko'); }
+  }
+});
 $('#btn-sheets').addEventListener('click', async () => {
   const d = etat.donnees;
   if (!d) { toast('La situation n\'est pas encore chargée. Réessayez dans un instant.', 'ko'); return; }
