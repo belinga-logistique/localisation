@@ -10,7 +10,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#A30C24">
+<meta name="theme-color" content="#7CE3AB">
 <meta name="description" content="Belinga Localisation — position des chauffeurs (Site Belinga et sous-sites)">
 <title>Belinga Localisation — Chauffeur</title>
 <link rel="manifest" href="manifest.json">
@@ -33,9 +33,6 @@
   --gab-vert: #009E60; --gab-jaune: #FCD116; --gab-bleu: #3A75C4;
   --drapeau: linear-gradient(90deg, #009E60 0 33.34%, #FCD116 33.34% 66.67%, #3A75C4 66.67% 100%);
   --vert: #00704A; --vert-f: #004D32; --foret: #A30C24; --vert-p: #D4F0E1;
-  /* 2.46 : thème rouge et blanc en relief (3D) */
-  --r: #C8102E; --r-clair: #E3324B; --r-fonce: #9E0B23; --r-bord: #6E0716; --r-p: #FDE9EC; --r-t: #7A0A1C;
-  --ombre-carte: 0 1px 0 rgba(255,255,255,.9) inset, 0 -1px 0 rgba(122,10,28,.06) inset, 0 3px 0 #E6D2D5, 0 12px 26px rgba(110,10,25,.13), 0 2px 6px rgba(110,10,25,.08);
   --terre: #8A6A00; --terre-p: #FFEFA6; --terre-t: #4A3A00; --violet: #2557A0; --violet-p: #D9E5F8; --violet-t: #183565;
   --rouge: #B01818; --rouge-p: #FBD9D7; --bleu: #2557A0; --rayon: 16px;
 }
@@ -169,81 +166,72 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 #alarme .petit { color: #fff; font-size: .95rem; margin-top: 16px; max-width: 420px; }
 @media (prefers-reduced-motion: reduce) { #alarme, #alarme .cloche { animation: none; } }
 
-/* ====================== 2.46 : THÈME ROUGE ET BLANC EN RELIEF (3D) ======================
-   Lumière venant du haut : dégradés brillants, arête sombre sous chaque bouton (qui s'enfonce au toucher),
-   cartes blanches qui flottent au-dessus du fond. Restent VERTS : le gros bouton « Signaler ma position »,
-   la barre de séjour sur site et les messages de réussite. */
-body { background: radial-gradient(120% 70% at 50% -10%, #FFFFFF 0%, #F8F1F2 45%, #EFE1E3 100%) fixed; }
-.barre { background: linear-gradient(180deg, var(--r-clair) 0%, var(--r) 38%, var(--r-fonce) 100%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -3px 0 var(--r-bord), 0 8px 22px rgba(110,10,25,.32); }
-.barre h1 { text-shadow: 0 2px 0 rgba(0,0,0,.25); letter-spacing: .2px; }
-.logo-barre { box-shadow: 0 0 0 2px #fff, 0 3px 6px rgba(0,0,0,.35); }
-.annonce { background: linear-gradient(180deg, var(--r-fonce), var(--r-bord)); box-shadow: inset 0 6px 10px -6px rgba(0,0,0,.45); }
-.piste-images figure { background: var(--r-bord); box-shadow: 0 3px 0 rgba(0,0,0,.35), 0 6px 12px rgba(0,0,0,.3); }
-.pastille { background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,.12)); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 0 rgba(0,0,0,.18); }
-.btn-menu { background: linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,.12)); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 3px 0 rgba(0,0,0,.25); transition: transform .08s, box-shadow .08s; }
-.btn-menu:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 1px 0 rgba(0,0,0,.25); }
-h2 { color: var(--r-t); }
-.carte { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 55%, #FBF5F6 100%); border: 1px solid #EBDADC; box-shadow: var(--ombre-carte); }
-.etiquette { color: var(--r); }
-.lieu { color: #1A0E10; text-shadow: 0 1px 0 #fff, 0 2px 3px rgba(110,10,25,.12); }
-.bonjour { color: var(--r-t); }
-.marque b { color: var(--r); text-shadow: 0 2px 0 #F2D3D8; }
-.logo-marque { box-shadow: 0 4px 0 #E6D2D5, 0 10px 22px rgba(110,10,25,.25); }
-/* Le gros bouton de signalement : VERT, en relief */
-.gros { background: linear-gradient(180deg, #1FB97C 0%, #00895A 45%, #006B45 100%); text-shadow: 0 2px 0 rgba(0,0,0,.25);
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.15), 0 7px 0 #00472E, 0 14px 24px rgba(0,90,55,.35);
+/* ====================== 2.47 : THÈME BLANC ET VERT CLAIR, EN RELIEF (3D) ======================
+   Deux couleurs seulement : fond blanc et un vert clair, textes en noir. Police Plus Jakarta Sans (dans l'appli, marche hors ligne).
+   Le relief vient de la 2.46 : dégradés éclairés par le haut, arête sous chaque bouton qui s'enfonce au toucher,
+   cartes qui flottent. Le rouge ne sert plus qu'aux erreurs et à l'alarme. */
+@font-face { font-family: "Plus Jakarta Sans"; src: url("polices/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+:root { --fond: #FFFFFF; --texte: #111614; --doux: #3A433E; --bord: #D3EBDD; --foret: #111614;
+  --v: #4CD38A; --v-clair: #7CE3AB; --v-fonce: #2FB36D; --v-arete: #23955A; --v-p: #EAF9F1; --v-pp: #F5FCF8;
+  --ombre-carte: 0 1px 0 #fff inset, 0 3px 0 #DDF1E5, 0 12px 26px rgba(20,90,55,.10), 0 2px 6px rgba(20,90,55,.06); }
+body { font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 60%, #F3FBF6 100%) fixed; color: var(--texte); }
+h1, h2, h3, .lieu, .bonjour, .marque b, .gros, .toujours, .btn { font-weight: 800; letter-spacing: -.01em; }
+h2, .bonjour { color: #111614; }
+/* Barre du haut : vert clair éclairé, texte noir */
+.barre { background: linear-gradient(180deg, #9BEBC0 0%, var(--v-clair) 40%, var(--v) 100%); color: #111614;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -3px 0 var(--v-fonce), 0 8px 20px rgba(20,110,60,.20); }
+.barre h1 { color: #111614; text-shadow: 0 1px 0 rgba(255,255,255,.55); }
+.logo-barre { box-shadow: 0 0 0 2px #fff, 0 3px 6px rgba(0,0,0,.2); }
+.pastille, .btn-menu { background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,.45)); color: #111614;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(20,110,60,.25); }
+.btn-menu { transition: transform .08s, box-shadow .08s; } .btn-menu:active { transform: translateY(2px); box-shadow: inset 0 1px 0 #fff, 0 0 0 rgba(0,0,0,0); }
+.annonce { background: linear-gradient(180deg, var(--v-p), #FFFFFF); box-shadow: inset 0 6px 8px -6px rgba(20,110,60,.35); border-bottom: 1px solid var(--bord); }
+.piste-images figure { background: var(--v-p); box-shadow: 0 3px 0 #CDEBDA, 0 6px 12px rgba(20,90,55,.18); }
+/* Cartes blanches qui flottent */
+.carte { background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 60%, var(--v-pp) 100%); border: 1px solid #E1F2E8; box-shadow: var(--ombre-carte); }
+.etiquette { color: #1E7A4C; letter-spacing: .06em; }
+.lieu { color: #111614; text-shadow: none; }
+.marque b { color: #111614; text-shadow: 0 2px 0 var(--v-p); }
+.logo-marque { box-shadow: 0 4px 0 #DDF1E5, 0 10px 22px rgba(20,90,55,.18); }
+/* Tous les boutons d'action : vert clair en relief, texte noir */
+.gros, .toujours, .btn, #btn-retour, .gros.bleu:not(:disabled) { background: linear-gradient(180deg, #A2EDC5 0%, var(--v-clair) 35%, var(--v) 100%); color: #111614; text-shadow: 0 1px 0 rgba(255,255,255,.5);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.6), inset 0 -2px 0 rgba(0,0,0,.06), 0 6px 0 var(--v-arete), 0 12px 22px rgba(20,110,60,.25);
   transition: transform .08s ease, box-shadow .08s ease; }
-.gros:active { transform: translateY(6px); box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 1px 0 #00472E, 0 4px 10px rgba(0,90,55,.3); }
-.gros.bleu, .gros:disabled { text-shadow: none; }
-.gros:disabled { background: linear-gradient(180deg, #B8BEC6, #9CA3AF); box-shadow: 0 5px 0 #7B828C; }
-.gros.secondaire-gros { background: linear-gradient(180deg, #fff, #FBF3F4); color: var(--r-t); border: 2px solid var(--r); text-shadow: none; box-shadow: 0 5px 0 var(--r-fonce), 0 10px 18px rgba(110,10,25,.15); }
-.gros.secondaire-gros:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--r-fonce); }
-/* Boutons rouges en relief */
-.btn, .toujours { background: linear-gradient(180deg, var(--r-clair) 0%, var(--r) 45%, var(--r-fonce) 100%); color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.25);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 5px 0 var(--r-bord), 0 10px 18px rgba(110,10,25,.25); transition: transform .08s ease, box-shadow .08s ease; }
-.btn:active, .toujours:active { transform: translateY(4px); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 1px 0 var(--r-bord), 0 3px 8px rgba(110,10,25,.25); }
-.toujours { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 0 var(--r-bord), 0 12px 20px rgba(110,10,25,.28); }
-.btn.secondaire, .btn.installer-ch, .corriger { background: linear-gradient(180deg, #FFFFFF, #F9EFF1); color: var(--r-t); border: 2px solid #E8C9CE; text-shadow: none;
-  box-shadow: inset 0 1px 0 #fff, 0 4px 0 #E2C2C8, 0 8px 14px rgba(110,10,25,.10); }
-.btn.installer-ch, .corriger { border-color: var(--r); color: var(--r); }
-.btn.secondaire:active, .btn.installer-ch:active, .corriger:active { transform: translateY(3px); box-shadow: 0 1px 0 #E2C2C8; }
-.btn.danger { background: linear-gradient(180deg, #8E0B20, #5E0715); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 5px 0 #3D040D; }
-/* Choix (statut du jour, type, mode) : touches blanches en relief */
-.statut-btn, .type-btn { background: linear-gradient(180deg, #FFFFFF, #F8EEF0); border: 2px solid #E8D0D4;
-  box-shadow: inset 0 1px 0 #fff, 0 4px 0 #E2C6CB, 0 8px 14px rgba(110,10,25,.08); transition: transform .08s, box-shadow .08s; }
-.statut-btn:active, .type-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #E2C6CB; }
-.statut-btn[aria-pressed="true"], .type-btn[aria-pressed="true"] { transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(0,0,0,.12), 0 1px 0 rgba(0,0,0,.08); }
-.type-btn[aria-pressed="true"] { border-color: var(--r); background: var(--r-p); color: var(--r-t); }
-/* Champs : creusés dans la page */
-input, select { border: 2px solid #E3CFD2; background: linear-gradient(180deg, #FBF6F7, #FFFFFF); box-shadow: inset 0 2px 4px rgba(110,10,25,.10); }
-select:focus, input:focus { outline: 3px solid rgba(200,16,46,.35); border-color: var(--r); }
-.lien { color: var(--r-t); }
-/* Barre de séjour sur site : TOUJOURS VERTE (rouge seulement si la date de sortie est dépassée) */
-.piste { background: #EAD9DC; box-shadow: inset 0 2px 4px rgba(110,10,25,.18); }
-.piste.dl i, .piste.dl.long i { background: linear-gradient(180deg, #2FCB8A 0%, #00965F 50%, #00704A 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.15); }
-.piste.dl.retard i { background: linear-gradient(180deg, #E3324B, #9E0B23); }
-.dl-tete b { color: #00704A; }
-/* Messages et menu */
-.message, .calcul, .info-alarme, .bandeau-correction { box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 2px 0 rgba(0,0,0,.05); }
-.info-alarme { background: var(--r-p); color: var(--r-t); }
-.feuille { border-top: 4px solid var(--r); box-shadow: 0 -10px 30px rgba(0,0,0,.25); }
-.toast { box-shadow: 0 4px 0 rgba(0,0,0,.25), 0 10px 24px rgba(0,0,0,.3); }
-.ok-rond { background: linear-gradient(180deg, #1FB97C, #00704A); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 6px 0 #00472E, 0 12px 20px rgba(0,90,55,.3); }
-@media (prefers-reduced-motion: reduce) { .gros, .btn, .toujours, .statut-btn, .type-btn, .btn-menu { transition: none; } }
-/* Confirmer ma position = fin du signalement : vert aussi ; Retour à l'accueil : rouge */
-.gros.bleu:not(:disabled) { background: linear-gradient(180deg, #1FB97C 0%, #00895A 45%, #006B45 100%); }
-#btn-retour { background: linear-gradient(180deg, var(--r-clair) 0%, var(--r) 45%, var(--r-fonce) 100%);
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 7px 0 var(--r-bord), 0 14px 24px rgba(110,10,25,.3); }
-#btn-retour:active { box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 1px 0 var(--r-bord); }
+.gros:active, .toujours:active, .btn:active, #btn-retour:active { transform: translateY(5px); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 1px 0 var(--v-arete), 0 3px 8px rgba(20,110,60,.2); }
+.toujours small { color: #1C2A22; opacity: 1; }
+.gros:disabled { background: linear-gradient(180deg, #E9EEEB, #D5DCD8); color: #5B655F; text-shadow: none; box-shadow: 0 5px 0 #B9C2BD; }
+/* Boutons secondaires : blancs en relief, bord vert clair */
+.btn.secondaire, .btn.installer-ch, .corriger, .gros.secondaire-gros { background: linear-gradient(180deg, #FFFFFF, var(--v-pp)); color: #111614; border: 2px solid var(--v); text-shadow: none;
+  box-shadow: inset 0 1px 0 #fff, 0 5px 0 #BFE8D1, 0 10px 16px rgba(20,90,55,.10); }
+.btn.secondaire:active, .btn.installer-ch:active, .corriger:active, .gros.secondaire-gros:active { transform: translateY(4px); box-shadow: 0 1px 0 #BFE8D1; }
+.btn.danger { background: linear-gradient(180deg, #FFFFFF, #FFF5F5); color: #A11212; border: 2px solid #E9A3A3; text-shadow: none; box-shadow: 0 5px 0 #F0C9C9; }
+/* Touches de choix (statut, type, mode) : blanches ; choisie = vert clair enfoncée */
+.statut-btn, .type-btn { background: linear-gradient(180deg, #FFFFFF, var(--v-pp)); border: 2px solid #D6EEDF; color: #111614;
+  box-shadow: inset 0 1px 0 #fff, 0 4px 0 #CDEBDA, 0 8px 14px rgba(20,90,55,.08); transition: transform .08s, box-shadow .08s; }
+.statut-btn:active, .type-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #CDEBDA; }
+.statut-btn[aria-pressed="true"], .type-btn[aria-pressed="true"],
+.statut-btn[aria-pressed="true"][data-statut] { transform: translateY(3px); background: linear-gradient(180deg, var(--v-p), #D2F4E1); border-color: var(--v); color: #111614;
+  box-shadow: inset 0 3px 6px rgba(20,110,60,.18), 0 1px 0 #CDEBDA; }
+.type-btn small { color: var(--doux); }
+/* Champs creusés */
+input, select { border: 2px solid #D6EEDF; background: linear-gradient(180deg, #F7FCF9, #FFFFFF); box-shadow: inset 0 2px 4px rgba(20,90,55,.08); color: #111614; }
+select:focus, input:focus { outline: 3px solid rgba(76,211,138,.45); border-color: var(--v-fonce); }
+.lien { color: #111614; }
+/* Barre de séjour : vert clair (rouge seulement si la date de sortie est dépassée) */
+.piste { background: #E6F2EB; box-shadow: inset 0 2px 4px rgba(20,90,55,.14); }
+.piste i, .piste.long i, .piste.repos i, .piste.conge i { background: var(--v); }
+.piste.dl i, .piste.dl.long i { background: linear-gradient(180deg, #9BEBC0 0%, var(--v) 55%, var(--v-fonce) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.08); }
+.piste.dl.retard i, .piste.retard i { background: linear-gradient(180deg, #F08A8A, #D64545); }
+.piste.dl .pct { color: #111614; }
+.dl-tete { color: var(--doux); } .dl-tete b { color: #111614; }
+/* Encadrés : vert très pâle et texte noir ; seules les erreurs restent rouges */
+.calcul, .calcul.repos, .calcul.conge, .message.succes, .message.attente, .info-alarme, .info-alarme.ok, .bandeau-correction, .attente-envoi {
+  background: var(--v-p); color: #111614; box-shadow: inset 0 1px 0 #fff, 0 2px 0 #DDF1E5; }
+.toast, .toast.succes, .toast.attente { background: #111614; color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.2), 0 10px 24px rgba(0,0,0,.25); }
+.ok-rond { background: linear-gradient(180deg, var(--v-clair), var(--v)); color: #111614; box-shadow: inset 0 2px 0 rgba(255,255,255,.55), 0 6px 0 var(--v-arete), 0 12px 20px rgba(20,110,60,.25); }
+.feuille { border-top: 4px solid var(--v); box-shadow: 0 -10px 30px rgba(0,0,0,.18); }
 #alarme .gros { text-shadow: none; }
-/* Signalement de position (gros bouton, « Toujours à … », « J'ai changé de position ») : toujours VERT */
-.toujours { background: linear-gradient(180deg, #1FB97C 0%, #00895A 45%, #006B45 100%);
-  box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 7px 0 #00472E, 0 14px 24px rgba(0,90,55,.35); }
-.toujours:active { transform: translateY(6px); box-shadow: inset 0 2px 0 rgba(255,255,255,.3), 0 1px 0 #00472E; }
-.gros.secondaire-gros { background: linear-gradient(180deg, #FFFFFF, #F1FAF5); color: #00603F; border: 2px solid #00895A;
-  box-shadow: inset 0 1px 0 #fff, 0 5px 0 #00603F, 0 10px 18px rgba(0,90,55,.18); }
-.gros.secondaire-gros:active { transform: translateY(4px); box-shadow: 0 1px 0 #00603F; }
+@media (prefers-reduced-motion: reduce) { .gros, .btn, .toujours, .statut-btn, .type-btn, .btn-menu { transition: none; } }
 </style>
 </head>
 <body>

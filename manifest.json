@@ -9,8 +9,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F4ECED",
-  "theme_color": "#A30C24",
+  "background_color": "#FFFFFF",
+  "theme_color": "#7CE3AB",
   "related_applications": [
     {
       "platform": "webapp",
