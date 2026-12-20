@@ -119,6 +119,10 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
   .grille2 { grid-template-columns:1fr; }
   .outils .info { margin-left:0; width:100%; }
 }
+/* 2.17 : copie hors écran servant à fabriquer le PDF sur téléphone (mise en page d'ordinateur, sans défilement) */
+.export-pdf { position:fixed; left:-12000px; top:0; width:1123px; background:#fff; }
+.export-pdf .sit .diapo { box-shadow:none !important; border-radius:0 !important; max-width:none !important; margin:0 0 20px !important; padding:28px 36px 20px !important; }
+.export-pdf .sit .defile { overflow:visible !important; } .export-pdf .sit table { min-width:0 !important; }
 @media print { .signalements, .bandeau-relance, .barre, .outils, .toast, .voile, .sortir-plein, #v-chauffeurs { display:none !important; } body { background:#fff; } main { padding:0; max-width:none; } }
 </style>
 </head>
@@ -639,12 +643,90 @@ function pleinEcran(oui) {
 $('#btn-plein').addEventListener('click', () => pleinEcran(true));
 $('#btn-sortir-plein').addEventListener('click', () => pleinEcran(false));
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('plein'); });
-$('#btn-imprimer').addEventListener('click', () => {
+/* 2.17 : « Imprimer / PDF ».
+   Sur ordinateur : impression du navigateur (« Enregistrer au format PDF »).
+   Sur téléphone, window.print() ne fait rien dans l'application installée (Chrome Android) ni dans
+   WhatsApp : on fabrique donc ici un VRAI fichier PDF (une page A4 paysage par diapositive), qu'on
+   peut enregistrer ou envoyer directement (WhatsApp, e-mail…). */
+const surTelephone = () => matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const scriptsCharges = {};
+function chargerScript(src) {
+  return scriptsCharges[src] ||= new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = src; s.onload = ok;
+    s.onerror = () => { delete scriptsCharges[src]; ko(new Error('Connexion internet nécessaire pour fabriquer le PDF.')); };
+    document.head.appendChild(s);
+  });
+}
+async function fabriquerPdf(nomFichier) {
+  await Promise.all([chargerScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'),
+                     chargerScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js')]);
+  const zone = document.createElement('div');
+  zone.className = 'export-pdf';
+  zone.innerHTML = $('#situation').innerHTML;
+  document.body.appendChild(zone);
+  try {
+    const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+    const L = 297, H = 210, M = 8, largeur = L - 2 * M, hauteurMax = H - 2 * M;
+    let premiere = true;
+    for (const diapo of zone.querySelectorAll('.diapo')) {
+      const echelle = 1.6;
+      const toile = await window.html2canvas(diapo, { scale: echelle, backgroundColor: '#ffffff', logging: false, useCORS: true });
+      // Hauteur d'une page en pixels de la toile ; si la diapositive est trop longue, on coupe entre deux lignes du tableau.
+      const pageH = Math.floor(toile.width * hauteurMax / largeur);
+      const haut = diapo.getBoundingClientRect().top;
+      const coupures = [...diapo.querySelectorAll('tr, .pied')].map(e => Math.round((e.getBoundingClientRect().bottom - haut) * echelle));
+      let debut = 0;
+      while (debut < toile.height - 2) {
+        let fin = Math.min(debut + pageH, toile.height);
+        if (fin < toile.height) { const c = coupures.filter(y => y > debut + 50 && y <= fin).pop(); if (c) fin = c; }
+        const morceau = document.createElement('canvas');
+        morceau.width = toile.width; morceau.height = fin - debut;
+        const ctx = morceau.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, morceau.width, morceau.height);
+        ctx.drawImage(toile, 0, debut, toile.width, fin - debut, 0, 0, toile.width, fin - debut);
+        if (!premiere) pdf.addPage('a4', 'landscape');
+        premiere = false;
+        pdf.addImage(morceau.toDataURL('image/jpeg', 0.88), 'JPEG', M, M, largeur, largeur * morceau.height / morceau.width);
+        debut = fin;
+      }
+    }
+    pdf.setProperties({ title: nomFichier.replace(/\.pdf$/, ''), author: 'Logistique Fortescue Belinga', creator: 'Belinga Localisation' });
+    return new File([pdf.output('blob')], nomFichier, { type: 'application/pdf' });
+  } finally { zone.remove(); }
+}
+function telechargerFichier(fichier) {
+  const url = URL.createObjectURL(fichier), a = document.createElement('a');
+  a.href = url; a.download = fichier.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+$('#btn-imprimer').addEventListener('click', async () => {
   afficherVue('situation');
-  const d = etat.donnees, titre = document.title;
-  if (d) document.title = `Situation chauffeurs ${S.fr(d.aujourdhui).replace(/\//g, '-')}`;   // nom proposé pour le PDF
-  window.print();
-  setTimeout(() => { document.title = titre; }, 1000);
+  const d = etat.donnees;
+  const nom = `Situation chauffeurs ${d ? S.fr(d.aujourdhui).replace(/\//g, '-') : ''}`.trim();
+  if (!surTelephone()) {
+    const titre = document.title;
+    document.title = nom;   // nom proposé pour le PDF
+    window.print();
+    setTimeout(() => { document.title = titre; }, 1000);
+    return;
+  }
+  if (!d) { toast('La situation n\'est pas encore chargée. Réessayez dans un instant.', 'ko'); return; }
+  const btn = $('#btn-imprimer'), texte = btn.textContent;
+  btn.disabled = true; btn.textContent = '⏳ Fabrication du PDF…';
+  let fichier;
+  try { fichier = await fabriquerPdf(nom + '.pdf'); }
+  catch (e) { toast('PDF impossible : ' + (e.message || e), 'ko', 7000); return; }
+  finally { btn.disabled = false; btn.textContent = texte; }
+  const partage = !!(navigator.canShare && navigator.canShare({ files: [fichier] }));
+  const choix = await modale('📄 PDF prêt', `<p><b>${esc(fichier.name)}</b> (${Math.max(1, Math.round(fichier.size / 1024))} Ko)</p>
+      <p class="doux">${partage ? '« Envoyer » ouvre WhatsApp, Gmail… pour l\'envoyer directement à vos collègues. ' : ''}« Enregistrer » le range dans les Téléchargements du téléphone.</p>`,
+    (partage ? [{ libelle: '📤 Envoyer', valeur: 'envoyer' }] : []).concat([{ libelle: '⬇️ Enregistrer', valeur: 'enregistrer', classe: partage ? 'sec' : '' }, { libelle: 'Fermer', valeur: 'fermer', classe: 'sec' }]));
+  if (choix === 'envoyer') {
+    try { await navigator.share({ files: [fichier], title: fichier.name }); }
+    catch (e) { if (e && e.name !== 'AbortError') { telechargerFichier(fichier); toast('Envoi impossible : le PDF est enregistré dans les Téléchargements.', '', 6000); } }
+  } else if (choix === 'enregistrer') {
+    telechargerFichier(fichier);
+    toast('✅ PDF enregistré dans les Téléchargements.', 'ok', 5000);
+  }
 });
 
 /* ------------------------------------------------- Chauffeurs */
