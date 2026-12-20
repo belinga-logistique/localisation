@@ -270,7 +270,40 @@
     return `<div class="sit">${out.join('\n')}</div>`;
   }
 
-  const api = { raisonAuto, LIEUX, SITES, ZONES_GPS, PRECISION_MAX_M, distanceKm, controleGps, SEUIL_LONG, SEUIL_MAJORE, REPOS_COURT, REPOS_LONG, situation, reposDu, joursEntre, ajouter, fr, esc, tableau, nomComplet, gabon, CSS };
+  /** 2.26 : lignes du tableau Google Sheets / Excel (une ligne par chauffeur actif, triées par rubrique puis par nom).
+      donnees = { aujourdhui, chauffeurs:[chauffeur à plat avec lieu, dates, horodatage, automatique, corrige_motif, push] } */
+  const RUBRIQUES = ['Sur site', 'Disponible à Libreville pour travailler', 'Disponible pour retourner sur site',
+    'Fin de repos / congé (à affecter)', 'En repos', 'Congé, maladie ou absence', 'Sans pointage'];
+  function lignesExport(donnees) {
+    const auj = donnees.aujourdhui, frv = (d) => d ? fr(d) : '';
+    const tel = (t) => { const d = String(t || '').replace(/\D/g, ''); return d.length === 9 ? `${d.slice(0, 3)} ${d.slice(3, 5)} ${d.slice(5, 7)} ${d.slice(7)}` : d; };
+    const lignes = (donnees.chauffeurs || []).map(k => {
+      const L = LIEUX[k.lieu], s = L ? situation(k, auj) : { groupe: 'inconnu' };
+      let rubrique = 'Sans pointage', debut = '', fin = '', jours = '', reste = '', detail = '';
+      if (s.groupe === 'site') {
+        rubrique = 'Sur site'; debut = frv(k.debut_site); fin = frv(s.sortie); jours = s.jours ?? ''; reste = s.reste ?? '';
+        detail = s.sortie ? (s.depasse ? 'Date de sortie dépassée' : `Repos prévu : ${s.repos} jours`) : 'Date de sortie non indiquée';
+      } else if (s.groupe === 'poste') {
+        rubrique = k.lieu === 'retour_site' ? 'Disponible pour retourner sur site' : 'Disponible à Libreville pour travailler';
+        detail = k.automatique ? `${raisonAuto(k.corrige_motif)} · passé automatiquement (à confirmer)` : '';
+      } else if (s.groupe === 'repos') {
+        rubrique = s.disponible ? 'Fin de repos / congé (à affecter)' : 'En repos';
+        debut = frv(k.arrivee); fin = frv(s.reprise); jours = s.reel ?? s.repos ?? ''; reste = s.reste ?? '';
+        detail = k.chauffeur_ville ? 'Chauffeur de ville' : s.travailles != null ? `${s.travailles} jours sur site` : 'Chauffeur de site';
+      } else if (s.groupe === 'conge') {
+        rubrique = s.disponible ? 'Fin de repos / congé (à affecter)' : 'Congé, maladie ou absence';
+        debut = frv(k.debut_conge); fin = frv(k.fin_conge); jours = s.total ?? ''; reste = s.reste ?? '';
+      }
+      const g = k.horodatage ? gabon(k.horodatage) : null;
+      return { rubrique, valeurs: [rubrique, (k.nom || '').toUpperCase(), k.prenom || '', k.matricule || '', tel(k.telephone), L ? L.nom : '',
+        debut, fin, jours, reste, detail, g ? `${fr(g.jour)} ${g.heure}${k.automatique ? ' (automatique)' : ''}` : 'jamais', k.push ? 'Oui' : 'Non'] };
+    });
+    lignes.sort((a, b) => RUBRIQUES.indexOf(a.rubrique) - RUBRIQUES.indexOf(b.rubrique) || a.valeurs[1].localeCompare(b.valeurs[1], 'fr'));
+    return { entetes: ['Rubrique', 'Nom', 'Prénom', 'Matricule', 'Téléphone', 'Position', 'Début', 'Fin / sortie / reprise', 'Jours', 'Reste (jours)', 'Détail', 'Dernier pointage', 'Alarmes'],
+             rubriques: RUBRIQUES, lignes: lignes.map(l => l.valeurs) };
+  }
+
+  const api = { lignesExport, raisonAuto, LIEUX, SITES, ZONES_GPS, PRECISION_MAX_M, distanceKm, controleGps, SEUIL_LONG, SEUIL_MAJORE, REPOS_COURT, REPOS_LONG, situation, reposDu, joursEntre, ajouter, fr, esc, tableau, nomComplet, gabon, CSS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.LocSituation = api;
 })(typeof window !== 'undefined' ? window : globalThis);

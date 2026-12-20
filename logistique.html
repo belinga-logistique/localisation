@@ -188,6 +188,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
         <button class="btn" id="btn-actualiser" type="button">🔄 Actualiser</button>
         <button class="btn sec" id="btn-plein" type="button">⛶ Plein écran</button>
         <button class="btn sec" id="btn-imprimer" type="button">🖨️ Imprimer / PDF</button>
+        <button class="btn sec" id="btn-sheets" type="button">📊 Google Sheets</button>
         <button class="btn wa" id="btn-resume" type="button">📋 Résumé du jour</button>
         <span class="info" id="info-maj"></span>
       </div>
@@ -716,17 +717,92 @@ $('#btn-imprimer').addEventListener('click', async () => {
   try { fichier = await fabriquerPdf(nom + '.pdf'); }
   catch (e) { toast('PDF impossible : ' + (e.message || e), 'ko', 7000); return; }
   finally { btn.disabled = false; btn.textContent = texte; }
+  await proposerFichier(fichier, '📄 PDF prêt');
+});
+
+/** Fenêtre « Envoyer / Enregistrer » pour un fichier fabriqué sur le téléphone (PDF ou tableau). */
+async function proposerFichier(fichier, titre, aide = '') {
   const partage = !!(navigator.canShare && navigator.canShare({ files: [fichier] }));
-  const choix = await modale('📄 PDF prêt', `<p><b>${esc(fichier.name)}</b> (${Math.max(1, Math.round(fichier.size / 1024))} Ko)</p>
-      <p class="doux">${partage ? '« Envoyer » ouvre WhatsApp, Gmail… pour l\'envoyer directement à vos collègues. ' : ''}« Enregistrer » le range dans les Téléchargements du téléphone.</p>`,
+  const choix = await modale(titre, `<p><b>${esc(fichier.name)}</b> (${Math.max(1, Math.round(fichier.size / 1024))} Ko)</p>
+      <p class="doux">${partage ? '« Envoyer » ouvre WhatsApp, Gmail, Drive… pour l\'envoyer directement. ' : ''}« Enregistrer » le range dans les Téléchargements.</p>${aide}`,
     (partage ? [{ libelle: '📤 Envoyer', valeur: 'envoyer' }] : []).concat([{ libelle: '⬇️ Enregistrer', valeur: 'enregistrer', classe: partage ? 'sec' : '' }, { libelle: 'Fermer', valeur: 'fermer', classe: 'sec' }]));
   if (choix === 'envoyer') {
     try { await navigator.share({ files: [fichier], title: fichier.name }); }
-    catch (e) { if (e && e.name !== 'AbortError') { telechargerFichier(fichier); toast('Envoi impossible : le PDF est enregistré dans les Téléchargements.', '', 6000); } }
+    catch (e) { if (e && e.name !== 'AbortError') { telechargerFichier(fichier); toast('Envoi impossible : le fichier est enregistré dans les Téléchargements.', '', 6000); } }
   } else if (choix === 'enregistrer') {
     telechargerFichier(fichier);
-    toast('✅ PDF enregistré dans les Téléchargements.', 'ok', 5000);
+    toast('✅ Fichier enregistré dans les Téléchargements.', 'ok', 5000);
   }
+}
+
+/* 2.26 : « Google Sheets » : tableau .xlsx bien présenté (couleurs par rubrique, filtres, onglet Résumé),
+   qui s'ouvre tel quel dans Google Sheets (Drive › Ouvrir avec Google Sheets) ou dans Excel. */
+async function fabriquerTableur(nomFichier) {
+  await chargerScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
+  const d = etat.donnees;
+  const chauffeurs = d.chauffeurs.filter(c => c.actif && !c.est_demo).map(aPlat);
+  const { entetes, rubriques, lignes } = S.lignesExport({ aujourdhui: d.aujourdhui, chauffeurs });
+  const heure = new Date(d.maintenant).toLocaleTimeString('fr-FR', { timeZone: 'Africa/Libreville', hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+  const VERT = 'FF00593A', JAUNE = 'FFFCD116', GRIS = 'FFD1D5DB';
+  const COULEURS = { 'Sur site': 'FFDCFCE7', 'Disponible à Libreville pour travailler': 'FFE0F2FE', 'Disponible pour retourner sur site': 'FFFEF3C7',
+    'Fin de repos / congé (à affecter)': 'FFCCFBF1', 'En repos': 'FFF3E8FF', 'Congé, maladie ou absence': 'FFE6EEF9', 'Sans pointage': 'FFFEE2E2' };
+  const wb = new window.ExcelJS.Workbook();
+  wb.creator = 'Belinga Localisation'; wb.created = new Date();
+  const ws = wb.addWorksheet('Situation', { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  ws.mergeCells(1, 1, 1, entetes.length);
+  ws.getCell(1, 1).value = 'Situation des chauffeurs — Belinga Localisation';
+  ws.getCell(1, 1).font = { name: 'Arial', bold: true, size: 15, color: { argb: VERT } };
+  ws.mergeCells(2, 1, 2, entetes.length);
+  ws.getCell(2, 1).value = `Au ${S.fr(d.aujourdhui)} à ${heure} (heure du Gabon) · ${lignes.length} chauffeurs actifs`;
+  ws.getCell(2, 1).font = { name: 'Arial', size: 10, color: { argb: 'FF4B5563' } };
+  const h = ws.getRow(4);
+  entetes.forEach((e, i) => { const c = h.getCell(i + 1); c.value = e; c.font = { name: 'Arial', bold: true, color: { argb: 'FFFFFFFF' } };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: VERT } }; c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    c.border = { bottom: { style: 'medium', color: { argb: JAUNE } } }; });
+  h.height = 30;
+  lignes.forEach((l, i) => {
+    const r = ws.getRow(5 + i);
+    l.forEach((v, j) => { const c = r.getCell(j + 1); c.value = v === '' ? null : v;
+      c.font = { name: 'Arial', size: 10, bold: j === 1 || (j === 12 && v === 'Non'), color: j === 12 && v === 'Non' ? { argb: 'FFB91C1C' } : undefined };
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COULEURS[l[0]] || 'FFFFFFFF' } };
+      c.border = { bottom: { style: 'thin', color: { argb: GRIS } } };
+      c.alignment = { vertical: 'middle', horizontal: j >= 3 && j <= 9 || j === 12 ? 'center' : 'left', wrapText: j === 10 }; });
+  });
+  [36, 22, 20, 11, 14, 30, 12, 14, 8, 10, 40, 26, 10].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + lignes.length, column: entetes.length } };
+  // Onglet Résumé : nombres calculés par formules à partir de l'onglet Situation
+  const rs = wb.addWorksheet('Résumé');
+  const fin = 4 + Math.max(lignes.length, 1);
+  rs.getCell('A1').value = 'Résumé par rubrique'; rs.getCell('A1').font = { name: 'Arial', bold: true, size: 14, color: { argb: VERT } };
+  rs.getCell('A2').value = `Au ${S.fr(d.aujourdhui)} à ${heure}`; rs.getCell('A2').font = { name: 'Arial', size: 10, color: { argb: 'FF4B5563' } };
+  ['Rubrique', 'Chauffeurs'].forEach((e, i) => { const c = rs.getCell(4, i + 1); c.value = e; c.font = { name: 'Arial', bold: true, color: { argb: 'FFFFFFFF' } };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: VERT } }; });
+  rubriques.forEach((rb, i) => { const r = 5 + i;
+    rs.getCell(r, 1).value = rb; rs.getCell(r, 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COULEURS[rb] } };
+    rs.getCell(r, 2).value = { formula: `COUNTIF(Situation!$A$5:$A$${fin},A${r})` }; });
+  const t = 5 + rubriques.length;
+  rs.getCell(t, 1).value = 'Total'; rs.getCell(t, 1).font = { name: 'Arial', bold: true };
+  rs.getCell(t, 2).value = { formula: `SUM(B5:B${t - 1})` }; rs.getCell(t, 2).font = { name: 'Arial', bold: true };
+  rs.getCell(t + 2, 1).value = 'Alarmes activées';
+  rs.getCell(t + 2, 2).value = { formula: `COUNTIF(Situation!$M$5:$M$${fin},"Oui")` };
+  rs.getCell(t + 3, 1).value = 'Alarmes non activées';
+  rs.getCell(t + 3, 2).value = { formula: `COUNTIF(Situation!$M$5:$M$${fin},"Non")` };
+  rs.getColumn(1).width = 40; rs.getColumn(2).width = 14;
+  const buf = await wb.xlsx.writeBuffer();
+  return new File([buf], nomFichier, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+$('#btn-sheets').addEventListener('click', async () => {
+  const d = etat.donnees;
+  if (!d) { toast('La situation n\'est pas encore chargée. Réessayez dans un instant.', 'ko'); return; }
+  const btn = $('#btn-sheets'), texte = btn.textContent;
+  btn.disabled = true; btn.textContent = '⏳ Préparation du tableau…';
+  let fichier;
+  try { fichier = await fabriquerTableur(`Situation chauffeurs ${S.fr(d.aujourdhui).replace(/\//g, '-')}.xlsx`); }
+  catch (e) { toast('Tableau impossible : ' + (e.message || e), 'ko', 7000); return; }
+  finally { btn.disabled = false; btn.textContent = texte; }
+  const aide = `<p class="doux">Pour l'avoir dans <b>Google Sheets</b> : ouvrez le fichier depuis Google Drive puis « Ouvrir avec › Google Sheets ». Vous pourrez ensuite le partager comme n'importe quelle feuille Google.</p>`;
+  if (!surTelephone()) { telechargerFichier(fichier); await modale('📊 Tableau prêt', `<p><b>${esc(fichier.name)}</b> est dans vos Téléchargements.</p>${aide}`); return; }
+  await proposerFichier(fichier, '📊 Tableau prêt', aide);
 });
 
 /* ------------------------------------------------- Chauffeurs */
