@@ -5,7 +5,7 @@
 /*
  * securite.js (v2.31) — commun à l'application chauffeur et à la page logistique.
  * 1. À chaque ouverture : message sécurité HSE plein écran pendant 10 secondes (touchez pour passer).
- * 2. Ensuite, chaque rubrique de l'écran arrive de côté et « se pose » l'une après l'autre, comme un puzzle.
+ * 2. Ensuite, chaque rubrique de l'écran tombe du haut et se pose l'une après l'autre : l'application se construit.
  * La page indique quelles rubriques animer dans window.SECU_CIBLES (sélecteur CSS), avant de charger ce fichier.
  */
 (function () {
@@ -70,7 +70,7 @@
 
   var reduit = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* Arrivée « en puzzle » : chaque rubrique vient d'un côté différent, tourne un peu, puis se pose. */
+  /* Construction de l'écran : les rubriques tombent du haut et se posent l'une après l'autre. */
   function poserRubriques() {
     if (reduit || !Element.prototype.animate) return;
     var sel = window.SECU_CIBLES || 'header, main > *';
@@ -79,15 +79,15 @@
       var r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.top < window.innerHeight * 1.4;
     }).slice(0, 16);
-    var departs = [[-120, 30, -8], [120, 40, 7], [0, -90, -5], [-90, 90, 6], [90, -60, -7], [0, 110, 5]];
+    // 2.32 : chaque rubrique tombe du haut et se pose avec un petit rebond (« boum »), l'une après l'autre :
+    // l'application se construit sous les yeux de l'utilisateur.
     liste.forEach(function (e, n) {
-      var d = departs[n % departs.length];
       e.animate([
-        { opacity: 0, transform: 'translate(' + d[0] + 'px,' + d[1] + 'px) rotate(' + d[2] + 'deg) scale(.82)' },
-        { opacity: 1, transform: 'translate(0,0) rotate(' + (-d[2] / 4) + 'deg) scale(1.04)', offset: .72 },
-        { opacity: 1, transform: 'translate(0,0) rotate(0deg) scale(.99)', offset: .88 },
-        { opacity: 1, transform: 'none' }
-      ], { duration: 620, delay: 380 + n * 140, easing: 'cubic-bezier(.22,.9,.3,1)', fill: 'backwards' });
+        { opacity: 0, transform: 'translateY(-180px)', easing: 'cubic-bezier(.55,0,1,.45)' },   // chute
+        { opacity: 1, transform: 'translateY(0) scale(1.02, .94)', offset: .62, easing: 'ease-out' },  // impact
+        { opacity: 1, transform: 'translateY(-10px) scale(.99, 1.02)', offset: .8, easing: 'ease-in' }, // rebond
+        { opacity: 1, transform: 'none' }                                                          // posé
+      ], { duration: 650, delay: 380 + n * 200, fill: 'backwards' });
     });
   }
 
