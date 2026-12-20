@@ -148,7 +148,14 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 </head>
 <body>
 <!-- 2.31 : message sécurité (10 s) puis arrivée des rubriques « en puzzle » : voir securite.js -->
-<script>window.SECU_CIBLES = '.barre, main > section:not([hidden]) > *';</script>
+<script>
+window.SECU_CIBLES = '.barre, main > section:not([hidden]) > *';
+/* déjà connecté = session gardée sur le téléphone, PIN personnel choisi et accord donné */
+window.SECU_CONNECTE = function () {
+  var j = JSON.parse(localStorage.getItem('loc.jeton') || 'null'), p = JSON.parse(localStorage.getItem('loc.profil') || 'null');
+  return !!(j && p && !p.pin_a_changer && p.consentement);
+};
+</script>
 <script src="securite.js"></script>
 
 <header class="barre">

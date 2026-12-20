@@ -4,13 +4,20 @@
  */
 /*
  * securite.js (v2.31) — commun à l'application chauffeur et à la page logistique.
+ * Seulement pour quelqu'un qui s'est DÉJÀ connecté (chauffeur avec son propre PIN, coordinateur connecté) :
+ * rien de tout cela sur l'écran de première connexion.
  * 1. À chaque ouverture : message sécurité HSE plein écran pendant 10 secondes (touchez pour passer).
- * 2. Ensuite, chaque rubrique de l'écran tombe du haut et se pose l'une après l'autre : l'application se construit.
- * La page indique quelles rubriques animer dans window.SECU_CIBLES (sélecteur CSS), avant de charger ce fichier.
+ * 2. Ensuite l'écran se construit comme un puzzle : la 1re rubrique descend du haut et se pose,
+ *    puis la 2e descend et se pose sous la 1re, puis la 3e… jusqu'à ce que l'écran soit complet.
+ * La page indique avant ce fichier : window.SECU_CIBLES (rubriques à poser, dans l'ordre)
+ * et window.SECU_CONNECTE (fonction : la personne s'est-elle déjà connectée ?).
  */
 (function () {
   'use strict';
   var DUREE = 10000;
+  var connecte = false;
+  try { connecte = typeof window.SECU_CONNECTE === 'function' ? !!window.SECU_CONNECTE() : false; } catch (e) { connecte = false; }
+  if (!connecte) return;   // première ouverture / pas encore de PIN : ni message, ni animation
   var css = `/* 2.28 : message sécurité (HSE) à chaque ouverture de l'application — 2.30 : 10 secondes */
 #msg-securite { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 22px;
   background: #00593A; color: #fff; transition: opacity .45s ease; }
@@ -77,17 +84,19 @@
     var liste = Array.prototype.slice.call(document.querySelectorAll(sel)).filter(function (e) {
       if (e.id === 'msg-securite' || e.tagName === 'SCRIPT') return false;
       var r = e.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 && r.top < window.innerHeight * 1.4;
-    }).slice(0, 16);
-    // 2.32 : chaque rubrique tombe du haut et se pose avec un petit rebond (« boum »), l'une après l'autre :
-    // l'application se construit sous les yeux de l'utilisateur.
+      return r.width > 0 && r.height > 0 && r.top < window.innerHeight;
+    }).slice(0, 10);
+    // 2.33 : puzzle — chaque rubrique descend depuis le haut de l'écran et vient se poser à sa place,
+    // l'une après l'autre, de haut en bas : l'écran se construit pièce par pièce.
+    liste.sort(function (x, y) { return x.getBoundingClientRect().top - y.getBoundingClientRect().top; });
     liste.forEach(function (e, n) {
+      var r = e.getBoundingClientRect(), chute = Math.round(r.top + r.height + 40);   // part juste au-dessus de l'écran
       e.animate([
-        { opacity: 0, transform: 'translateY(-180px)', easing: 'cubic-bezier(.55,0,1,.45)' },   // chute
-        { opacity: 1, transform: 'translateY(0) scale(1.02, .94)', offset: .62, easing: 'ease-out' },  // impact
-        { opacity: 1, transform: 'translateY(-10px) scale(.99, 1.02)', offset: .8, easing: 'ease-in' }, // rebond
-        { opacity: 1, transform: 'none' }                                                          // posé
-      ], { duration: 650, delay: 380 + n * 200, fill: 'backwards' });
+        { opacity: 1, transform: 'translateY(' + (-chute) + 'px)', easing: 'cubic-bezier(.5,0,.9,.4)' },      // descend
+        { opacity: 1, transform: 'translateY(0) scale(1.015, .95)', offset: .7, easing: 'ease-out' },        // se pose (boum)
+        { opacity: 1, transform: 'translateY(-6px) scale(.995, 1.01)', offset: .85, easing: 'ease-in' },     // petit rebond
+        { opacity: 1, transform: 'none' }
+      ], { duration: 560, delay: 380 + n * 420, fill: 'backwards' });
     });
   }
 
