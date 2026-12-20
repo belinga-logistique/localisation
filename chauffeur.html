@@ -112,6 +112,10 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 .statut-btn { border: 2px solid #CBD5D1; background: #fff; border-radius: 12px; padding: 14px 8px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; color: #1F2937; }
 .statut-btn[aria-pressed="true"][data-statut="disponible"] { border-color: var(--vert); background: var(--vert-p); color: var(--vert-f); }
 .statut-btn[aria-pressed="true"][data-statut="mission"] { border-color: #B45309; background: #FEF3C7; color: #78350F; }
+/* 2.45 : chauffeurs de Libreville — jour de repos / indisponible */
+.statut-btn[aria-pressed="true"][data-statut="repos_ville"] { border-color: #475569; background: #E2E8F0; color: #1E293B; }
+.statut-btn[aria-pressed="true"][data-statut="indisponible"] { border-color: #C2410C; background: #FFEDD5; color: #7C2D12; }
+.statut-btn[hidden] { display: none; }
 /* 2.11 : chauffeur de site / chauffeur de ville (Libreville) */
 .choix-type { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .type-btn { border: 2px solid #CBD5D1; background: #fff; color: var(--texte, #1F2937); border-radius: 12px; padding: 14px 8px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; line-height: 1.25; }
@@ -291,10 +295,12 @@ window.SECU_CONNECTE = function () {
     <button class="gros" id="btn-signaler" type="button">📍 SIGNALER MA POSITION ACTUELLE</button>
     <button class="corriger" id="btn-corriger" type="button" hidden>✏️ Corriger une erreur (dates ou position)</button>
     <div class="carte" id="bloc-statut" style="margin-top:14px" hidden>
-      <b>En ce moment, je suis :</b>
+      <b id="statut-titre">En ce moment, je suis :</b>
       <div class="statut-choix" role="group" aria-label="Mon statut">
         <button type="button" class="statut-btn" data-statut="disponible" aria-pressed="false">🟢 Disponible</button>
         <button type="button" class="statut-btn" data-statut="mission" aria-pressed="false">🚗 En mission</button>
+        <button type="button" class="statut-btn" data-statut="repos_ville" aria-pressed="false" hidden>😴 Jour de repos</button>
+        <button type="button" class="statut-btn" data-statut="indisponible" aria-pressed="false" hidden>🟠 Indisponible</button>
       </div>
       <div class="aide" id="statut-info"></div>
     </div>
@@ -1133,10 +1139,14 @@ function monStatut() { const s = lsGet('loc.statut'); return s && etat.profil &&
 function majStatut() {
   const bloc = $('#bloc-statut'); bloc.hidden = !statutConcerne();
   if (bloc.hidden) return;
+  // 2.45 : à Libreville, 4 choix pour la journée (en mission, disponible, jour de repos, indisponible)
+  const m = maSituation(), ville = !!(m && m.lieu === 'libreville');
+  document.querySelectorAll('.statut-btn[data-statut="repos_ville"], .statut-btn[data-statut="indisponible"]').forEach(b => { b.hidden = !ville; });
+  $('#statut-titre').textContent = ville ? "Aujourd'hui, je suis :" : 'En ce moment, je suis :';
   const s = monStatut(), duJour = s && aujourdhui(new Date(s.le).getTime()) === aujourdhui();
   document.querySelectorAll('.statut-btn').forEach(b => b.setAttribute('aria-pressed', String(!!(duJour && b.dataset.statut === s.statut))));
   $('#statut-info').textContent = duJour ? `Indiqué à ${heureGabon(s.le)}${s.attente ? ' · envoi dès le retour du réseau' : ' · la logistique le voit'}`
-    : 'Touchez votre statut : la logistique sait qui peut partir tout de suite.';
+    : ville ? 'Touchez votre statut du jour : la logistique répartit les missions entre les chauffeurs de Libreville.' : 'Touchez votre statut : la logistique sait qui peut partir tout de suite.';
 }
 async function envoyerStatut() {
   const s = monStatut(); if (!s || !s.attente || !etat.jeton) return;
@@ -1149,7 +1159,7 @@ document.querySelectorAll('.statut-btn').forEach(b => b.addEventListener('click'
   lsSet('loc.statut', { cid: etat.profil.chauffeur.id, statut: b.dataset.statut, le: new Date().toISOString(), attente: true });
   majStatut();
   await envoyerStatut();
-  toast(b.dataset.statut === 'disponible' ? '🟢 Disponible ✓' : '🚗 En mission ✓', 'succes');
+  toast(({ disponible: '🟢 Disponible ✓', mission: '🚗 En mission ✓', repos_ville: '😴 Jour de repos ✓', indisponible: '🟠 Indisponible ✓' })[b.dataset.statut] || 'Statut enregistré ✓', 'succes');
 }));
 
 /* ------------------------------------------------- Envoi de la file */

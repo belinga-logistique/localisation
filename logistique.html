@@ -88,7 +88,15 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .btn.wa { background:#128C7E; }
 .btn.appel { background:#fff; color:var(--vert-t); border:1px solid #9CC9B3; padding:6px 9px; } .btn.appel.wa2 { color:#128C7E; border-color:#9FD8CF; }
 .resume-texte { width:100%; min-height:320px; box-sizing:border-box; font:15px/1.55 inherit; font-family:inherit; padding:12px; border:1px solid #CBD5D1; border-radius:10px; white-space:pre-wrap; }
-.puce.dispo { background:#DCFCE7; color:#166534; } .puce.mission { background:#FEF3C7; color:#78350F; } .btn.wa.fait { background:#fff; color:#128C7E; border:1px solid #128C7E; }
+.puce.dispo { background:#DCFCE7; color:#166534; } .puce.mission { background:#FEF3C7; color:#78350F; }
+.puce.repos_ville { background:#E2E8F0; color:#1E293B; } .puce.indisponible { background:#FFEDD5; color:#7C2D12; } .puce.non-indique { background:#F1F5F9; color:#475569; }
+/* 2.45 : réserve de Libreville */
+.reserve h2 { margin:0 0 4px; font-size:18px; color:var(--foret); } .reserve .doux { margin:0 0 10px; }
+.reserve .compte { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+.reserve td.rang { font-weight:800; color:var(--doux); width:34px; text-align:center; }
+.jours { display:inline-block; min-width:74px; text-align:center; font-weight:800; font-size:13px; padding:4px 8px; border-radius:8px; }
+.jours.j0 { background:#FEF3C7; color:#78350F; } .jours.j1 { background:#DCFCE7; color:#166534; } .jours.j2 { background:#FFEDD5; color:#9A3412; } .jours.j3 { background:#FEE2E2; color:#991B1B; }
+.reserve tr.pause td { opacity:.6; } .btn.wa.fait { background:#fff; color:#128C7E; border:1px solid #128C7E; }
 .relance-info { display:block; font-size:11px; color:var(--doux); margin-top:3px; text-align:right; }
 .bandeau-relance { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#fff; border-radius:12px; padding:10px 14px; margin-bottom:14px;
                    box-shadow:0 1px 3px rgba(0,0,0,.06); font-weight:600; }
@@ -214,6 +222,16 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
         </select>
         <button class="btn" id="btn-ajout" type="button">➕ Ajouter un chauffeur</button>
         <span class="info" id="info-chauffeurs"></span>
+      </div>
+      <!-- 2.45 : réserve des chauffeurs de Libreville, du plus longtemps sans mission au plus récent -->
+      <div class="carte reserve" id="reserve-ville">
+        <h2>🏙️ Réserve de Libreville — chauffeurs disponibles pour travailler</h2>
+        <p class="doux">Classés du plus longtemps sans mission au plus récent : donnez la prochaine mission au premier de la liste (tour de rôle).</p>
+        <div class="compte" id="reserve-compte"></div>
+        <div class="defile"><table class="tab">
+          <thead><tr><th>N°</th><th>Nom et prénom</th><th>Statut aujourd'hui</th><th>Sans mission depuis</th><th>Dernière mission</th><th></th></tr></thead>
+          <tbody id="tab-reserve"></tbody>
+        </table></div>
       </div>
       <div class="carte defile">
         <table class="tab">
@@ -585,7 +603,7 @@ async function charger() {
   etat.chargement = true; $('#btn-actualiser').disabled = true;
   try {
     etat.donnees = await rpc('loc_situation_chauffeurs');
-    rendreSituation(); rendreChauffeurs();
+    rendreSituation(); rendreChauffeurs(); rendreReserve();
   } catch (e) {
     toast(e.message, 'ko', 6000);
     if (!etat.donnees) $('#situation').innerHTML = `<p class="message ko">${esc(e.message)}</p>`;
@@ -837,7 +855,7 @@ function positionTexte(c) {
   const g = S.LIEUX[x.lieu].groupe, classe = g === 'site' || g === 'poste' ? 'vert' : g === 'repos' ? 'terre' : 'violet';
   const st = statutDuJour(c);
   return `<span class="puce ${classe}">${esc(S.LIEUX[x.lieu].nom)}${g === 'poste' ? ' · en poste' : x.chauffeur_ville ? ' · ville' : ''}</span> <span class="doux" style="font-size:12px">${esc(dateHeure(x.horodatage))}</span>`
-    + (st ? `<br><span class="puce ${st.statut === 'disponible' ? 'dispo' : 'mission'}">${st.statut === 'disponible' ? '🟢 Disponible' : '🚗 En mission'} · ${esc(dateHeure(st.le).slice(-5))}</span>` : '')
+    + (st && S.STATUTS[st.statut] ? `<br><span class="puce ${st.statut === 'disponible' ? 'dispo' : esc(st.statut)}">${S.STATUTS[st.statut].icone} ${S.STATUTS[st.statut].libelle} · ${esc(dateHeure(st.le).slice(-5))}</span>` : '')
     + (x.corrige_le ? `<br><span class="corrige" title="${esc(x.corrige_motif || '')}">✏️ ${x.corrige_chauffeur ? 'corrigée par le chauffeur' : x.saisie_logistique ? 'saisie par la logistique' : 'corrigée par la logistique'} le ${esc(dateHeure(x.corrige_le))}</span>` : '');
 }
 
@@ -878,6 +896,11 @@ function texteResume() {
     `🏙️ *Disponibles à Libreville pour travailler : ${poste.length + finRepos.length}* (${poste.length} pointé${poste.length > 1 ? 's' : ''} à Libreville · ${finRepos.length} fin de repos / congé)`,
     `🟢 *Disponibles maintenant : ${dispoMaint.length}* — ${liste(dispoMaint, o => `${court(o.c)} (${S.LIEUX[o.x.lieu].nom})`)}`,
     `🚗 En mission : ${mission.length}`,
+    (() => { const v = L.filter(o => o.x.lieu === 'libreville'), st = (o) => { const s = statutDuJour(o.c); return s ? s.statut : null; };
+      const prets = v.filter(o => !['mission', 'repos_ville', 'indisponible'].includes(st(o)))
+        .map(o => ({ o, j: S.joursSansMission(o.c.derniere_mission, auj) })).sort((a, b) => (b.j == null ? 1e9 : b.j) - (a.j == null ? 1e9 : a.j));
+      return `🏙️ *Réserve de Libreville (tour de rôle) : ${prets.length}* — ${prets.length ? prets.slice(0, 6).map(p => `${court(p.o.c)} (${p.j == null ? 'aucune mission' : p.j + ' j'})`).join(', ') : '—'}`
+        + ` · 😴 repos ${v.filter(o => st(o) === 'repos_ville').length} · 🟠 indispo ${v.filter(o => st(o) === 'indisponible').length}`; })(),
     `✅ *Fin de repos / congé, à affecter : ${finRepos.length}* — ${liste(finRepos)}`,
     `🚪 *Sorties de site dans les 3 jours : ${sorties.length}* — ${liste(sorties, o => `${court(o.c)} (${S.LIEUX[o.x.lieu].nom}, ${o.s.reste === 0 ? "aujourd'hui" : S.fr(o.s.sortie).slice(0, 5)})`)}`,
     `😴 En repos : ${repos.length} · 🌴 En congé : ${conges.length}`,
@@ -989,6 +1012,41 @@ function rendreChauffeurs() {
         <button class="btn sec petit" type="button" data-action="pin" data-id="${esc(c.id)}">PIN</button>
         ${c.bloque ? `<button class="btn sec petit" type="button" data-action="debloquer" data-id="${esc(c.id)}">Débloquer</button>` : ''}
       </td></tr>`).join('') || `<tr><td colspan="7" class="vide">${filtre === 'relancer' ? 'Personne à relancer 👍' : filtre === 'disponibles' ? 'Aucun chauffeur en fin de repos / congé pour le moment.' : 'Aucun chauffeur.'}</td></tr>`;
+}
+/* 2.45 : réserve de Libreville — chauffeurs dont la position actuelle est Libreville */
+function rendreReserve() {
+  const d = etat.donnees; if (!d) return;
+  const auj = d.aujourdhui;
+  const L = d.chauffeurs.filter(c => c.actif && !c.est_demo && aPlat(c).lieu === 'libreville').map(c => {
+    const st = c.statut && c.statut_le && S.gabon(c.statut_le).jour === auj && S.STATUTS[c.statut] ? c.statut : null;
+    const j = S.joursSansMission(c.derniere_mission, auj);
+    // ordre : 1. prêts (disponibles ou statut non indiqué), 2. en mission aujourd'hui, 3. jour de repos / indisponible
+    const groupe = st === 'mission' ? 1 : st === 'repos_ville' || st === 'indisponible' ? 2 : 0;
+    return { c, st, j, groupe };
+  }).sort((a, b) => a.groupe - b.groupe || (b.j == null ? 1e9 : b.j) - (a.j == null ? 1e9 : a.j) || nom(a.c).localeCompare(nom(b.c), 'fr'));
+  const n = (f) => L.filter(f).length;
+  const prets = n(o => o.groupe === 0);
+  $('#reserve-compte').innerHTML = [
+    `<span class="puce vert">🏙️ ${L.length} à Libreville</span>`,
+    `<span class="puce dispo">🟢 ${n(o => o.st === 'disponible')} disponible${n(o => o.st === 'disponible') > 1 ? 's' : ''}</span>`,
+    `<span class="puce mission">🚗 ${n(o => o.st === 'mission')} en mission</span>`,
+    `<span class="puce repos_ville">😴 ${n(o => o.st === 'repos_ville')} jour de repos</span>`,
+    `<span class="puce indisponible">🟠 ${n(o => o.st === 'indisponible')} indisponible${n(o => o.st === 'indisponible') > 1 ? 's' : ''}</span>`,
+    `<span class="puce non-indique">❔ ${n(o => !o.st)} sans statut aujourd'hui</span>`,
+  ].join('');
+  const joursHtml = (o) => o.st === 'mission' ? '<span class="jours j0">en mission</span>'
+    : o.j == null ? '<span class="jours j3">aucune mission</span>'
+    : `<span class="jours ${o.j >= 3 ? 'j3' : o.j === 2 ? 'j2' : 'j1'}">${o.j === 0 ? "aujourd'hui" : o.j + ' jour' + (o.j > 1 ? 's' : '')}</span>`;
+  let rang = 0;
+  $('#tab-reserve').innerHTML = L.map(o => `<tr class="${o.groupe === 2 ? 'pause' : ''}">
+      <td class="rang">${o.groupe === 0 ? ++rang : ''}</td>
+      <td><b>${esc(nom(o.c))}</b><br><span class="doux" style="font-size:12px">${esc(o.c.matricule)} · ${esc(o.c.telephone)}</span></td>
+      <td>${o.st ? `<span class="puce ${o.st === 'disponible' ? 'dispo' : esc(o.st)}">${S.STATUTS[o.st].icone} ${S.STATUTS[o.st].libelle}</span> <span class="doux" style="font-size:12px">${esc(dateHeure(o.c.statut_le).slice(-5))}</span>` : '<span class="puce non-indique">❔ pas indiqué</span>'}</td>
+      <td>${joursHtml(o)}</td>
+      <td>${o.c.derniere_mission ? esc(dateHeure(o.c.derniere_mission)) : '—'}</td>
+      <td class="actions">${appelHtml(o.c)}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="vide">Aucun chauffeur pointé à Libreville pour le moment.</td></tr>';
+  $('#reserve-ville').dataset.prets = prets;
 }
 $('#ch-recherche').addEventListener('input', rendreChauffeurs);
 $('#ch-filtre').addEventListener('change', rendreChauffeurs);

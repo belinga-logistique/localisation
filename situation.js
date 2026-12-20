@@ -189,8 +189,9 @@
     const gps = !c.gps ? '<span class="gps att-txt">sans GPS</span>'
       : c.distance_km != null && c.rayon_km != null && Number(c.distance_km) > Number(c.rayon_km)
         ? `<span class="gps retard-txt">⚠️ à ${Math.round(c.distance_km)} km</span>` : '<span class="gps ok-txt">📍 vérifiée</span>';
-    const st = c.statut && c.statut_le && gabon(c.statut_le).jour === auj
-      ? (c.statut === 'disponible' ? `<br><span class="gps ok-txt">🟢 dispo ${gabon(c.statut_le).heure}</span>` : `<br><span class="gps att-txt">🚗 en mission</span>`) : '';
+    const lib = c.statut && STATUTS[c.statut];
+    const st = lib && c.statut_le && gabon(c.statut_le).jour === auj
+      ? `<br><span class="gps ${c.statut === 'disponible' ? 'ok-txt' : 'att-txt'}">${lib.icone} ${lib.court}${c.statut === 'disponible' ? ' ' + gabon(c.statut_le).heure : ''}</span>` : '';
     return `${quand}<br>${gps}${st}${c.corrige_le ? '<br><span class="gps" style="color:#6D28D9">✏️ corrigée</span>' : ''}`;
   }
 
@@ -322,7 +323,20 @@
              rubriques: RUBRIQUES, lignes: lignes.map(l => l.valeurs) };
   }
 
-  const api = { lignesExport, raisonAuto, LIEUX, SITES, ZONES_GPS, PRECISION_MAX_M, distanceKm, controleGps, SEUIL_LONG, SEUIL_MAJORE, REPOS_COURT, REPOS_LONG, situation, reposDu, joursEntre, ajouter, fr, esc, tableau, nomComplet, gabon, CSS };
+  /* 2.45 : statut du jour (chauffeurs de Libreville : 4 choix ; sur site : disponible / en mission) */
+  const STATUTS = {
+    disponible:   { icone: '🟢', libelle: 'Disponible',    court: 'dispo' },
+    mission:      { icone: '🚗', libelle: 'En mission',    court: 'en mission' },
+    repos_ville:  { icone: '😴', libelle: 'Jour de repos', court: 'jour de repos' },
+    indisponible: { icone: '🟠', libelle: 'Indisponible',  court: 'indisponible' },
+  };
+  /** Jours sans mission (jour du Gabon) depuis la dernière mission ; null si aucune mission enregistrée. */
+  function joursSansMission(derniereMission, aujourdhui) {
+    if (!derniereMission) return null;
+    const j = (() => { const d = new Date(new Date(derniereMission).getTime() + 36e5).toISOString(); return d.slice(0, 10); })();
+    return Math.max(0, joursEntre(j, aujourdhui));
+  }
+  const api = { STATUTS, joursSansMission, lignesExport, raisonAuto, LIEUX, SITES, ZONES_GPS, PRECISION_MAX_M, distanceKm, controleGps, SEUIL_LONG, SEUIL_MAJORE, REPOS_COURT, REPOS_LONG, situation, reposDu, joursEntre, ajouter, fr, esc, tableau, nomComplet, gabon, CSS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.LocSituation = api;
 })(typeof window !== 'undefined' ? window : globalThis);
