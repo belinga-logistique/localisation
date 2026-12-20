@@ -138,9 +138,77 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 #alarme #alarme-toujours + #alarme-pointer { margin-top: 12px; background: transparent; color: #fff; border: 2px solid #fff; box-shadow: none; font-size: 17px; padding: 14px; }
 #alarme .petit { color: #fff; font-size: .95rem; margin-top: 16px; max-width: 420px; }
 @media (prefers-reduced-motion: reduce) { #alarme, #alarme .cloche { animation: none; } }
+/* 2.28 : message sécurité (HSE) affiché 3 secondes à chaque ouverture de l'application */
+#msg-securite { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 22px;
+  background: linear-gradient(160deg, #00593A 0%, #007A4D 55%, #0B4F8A 100%); color: #fff; transition: opacity .45s ease; }
+#msg-securite.part { opacity: 0; pointer-events: none; }
+#msg-securite .carte-secu { width: 100%; max-width: 420px; text-align: center; animation: secu-entre .5s ease-out both; }
+#msg-securite .bandeau-secu { display: inline-block; background: #FCD116; color: #3B2F00; font-weight: 800; letter-spacing: .06em;
+  font-size: 13px; padding: 6px 14px; border-radius: 999px; text-transform: uppercase; }
+#msg-securite .icone-secu { font-size: 74px; line-height: 1; margin: 22px 0 10px; filter: drop-shadow(0 6px 12px rgba(0,0,0,.25)); }
+#msg-securite h2 { color: #fff; font-size: 1.55rem; line-height: 1.2; margin: 6px 0 10px; }
+#msg-securite p { font-size: 1.08rem; line-height: 1.45; margin: 0 auto; max-width: 360px; color: #ECFDF5; }
+#msg-securite .signature-secu { margin-top: 22px; font-size: .85rem; color: #BBF7D0; }
+#msg-securite .temps-secu { height: 5px; background: rgba(255,255,255,.25); border-radius: 99px; overflow: hidden; margin: 18px auto 0; max-width: 260px; }
+#msg-securite .temps-secu i { display: block; height: 100%; width: 100%; background: #FCD116; transform-origin: left; animation: secu-temps 3s linear forwards; }
+#msg-securite .drapeau-secu { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(90deg, #009E60 33.3%, #FCD116 33.3% 66.6%, #3A75C4 66.6%); }
+@keyframes secu-entre { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes secu-temps { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { #msg-securite .carte-secu, #msg-securite .temps-secu i { animation: none; } }
 </style>
 </head>
 <body>
+<!-- 2.28 : message sécurité (3 s, touchez pour passer) -->
+<div id="msg-securite" role="dialog" aria-live="polite" aria-label="Message sécurité">
+  <div class="carte-secu">
+    <span class="bandeau-secu">⚠️ Message sécurité · HSE</span>
+    <div class="icone-secu" id="secu-icone">🦺</div>
+    <h2 id="secu-titre">La sécurité avant tout</h2>
+    <p id="secu-texte">Chaque trajet compte. Rentrez sain et sauf auprès des vôtres.</p>
+    <div class="temps-secu"><i></i></div>
+    <div class="signature-secu">Logistique Fortescue Belinga · Zéro accident</div>
+  </div>
+  <div class="drapeau-secu"></div>
+</div>
+<script>
+/* 2.28 : un message sécurité différent à chaque ouverture (tiré au hasard, sans répéter le précédent) */
+(function () {
+  var M = [
+    ['🚗', 'Ceinture attachée', 'Avant de démarrer, tout le monde attache sa ceinture, à l\'avant comme à l\'arrière. Même pour un court trajet.'],
+    ['📵', 'Téléphone : zéro au volant', 'Pas d\'appel, pas de message, pas de WhatsApp en roulant. Arrêtez-vous en lieu sûr pour téléphoner.'],
+    ['🐢', 'Respectez les limites de vitesse', 'Sur le site comme sur la route nationale : la vitesse affichée est un maximum, pas un objectif.'],
+    ['😴', 'Fatigue = danger', 'Paupières lourdes, bâillements ? Arrêtez-vous et reposez-vous. Faites une pause toutes les 2 heures de conduite.'],
+    ['🍺', 'Zéro alcool, zéro drogue', 'Tolérance zéro avant et pendant le service. Ni alcool, ni drogue, ni médicament qui endort.'],
+    ['🔎', 'Tour du véhicule avant de partir', 'Pneus, freins, feux, niveaux, essuie-glaces, trousse de secours : contrôlez avant chaque départ et signalez toute anomalie.'],
+    ['↔️', 'Gardez vos distances', 'Laissez au moins 3 secondes avec le véhicule devant, et doublez la distance sur la latérite, la pluie ou la poussière.'],
+    ['🌧️', 'Route mouillée, conduite adaptée', 'Pluie, boue, latérite glissante : ralentissez, allumez vos feux et évitez les freinages brusques.'],
+    ['🛡️', 'Conduite défensive', 'Anticipez les erreurs des autres. Regardez loin devant, contrôlez vos rétroviseurs et restez maître de votre véhicule.'],
+    ['🚧', 'Sur le site, les engins ont la priorité', 'Restez visible, gardez vos distances avec les engins miniers et attendez le signal avant de passer.'],
+    ['🦺', 'Portez vos EPI', 'Gilet haute visibilité, chaussures de sécurité, casque et lunettes : vos équipements de protection vous protègent quand vous descendez du véhicule.'],
+    ['🐒', 'Attention aux animaux et aux piétons', 'Dans les villages et en forêt, réduisez la vitesse : un enfant, un piéton ou un animal peut traverser à tout moment.'],
+    ['🚙', 'En convoi, restez en contact', 'Gardez l\'ordre et la distance du convoi, et signalez tout arrêt par radio au chef de convoi.'],
+    ['🔦', 'Conduite de nuit', 'Évitez de rouler de nuit hors autorisation. Si vous devez le faire : feux propres, vitesse réduite et vigilance renforcée.'],
+    ['🅿️', 'Stationnez en marche arrière', 'Garez-vous prêt à repartir, frein à main serré, moteur coupé, clés retirées et véhicule bien en vue.'],
+    ['🗣️', 'Signalez les dangers et les incidents', 'Un presque-accident aujourd\'hui peut éviter un accident demain. Signalez-le tout de suite à votre superviseur et au HSE.'],
+    ['🛑', 'Stop si ce n\'est pas sûr', 'Vous avez le droit et le devoir d\'arrêter une tâche ou un trajet dangereux. Personne ne vous le reprochera.'],
+    ['🧯', 'Connaissez votre trousse d\'urgence', 'Extincteur, triangle, trousse de secours, numéro d\'urgence de la logistique : vérifiez qu\'ils sont à bord et que vous savez vous en servir.'],
+    ['💧', 'Hydratez-vous', 'La chaleur fatigue et ralentit les réflexes. Gardez de l\'eau à bord et buvez régulièrement pendant le service.'],
+    ['👨‍👩‍👧', 'On vous attend à la maison', 'Chaque trajet compte. Conduisez prudemment : votre famille vous attend ce soir.']
+  ];
+  var dernier = -1;
+  try { dernier = Number(localStorage.getItem('loc.secu.dernier')); } catch (e) { /* stockage indisponible */ }
+  var i = Math.floor(Math.random() * M.length);
+  if (i === dernier) i = (i + 1) % M.length;
+  try { localStorage.setItem('loc.secu.dernier', String(i)); } catch (e) { /* ignoré */ }
+  document.getElementById('secu-icone').textContent = M[i][0];
+  document.getElementById('secu-titre').textContent = M[i][1];
+  document.getElementById('secu-texte').textContent = M[i][2];
+  var el = document.getElementById('msg-securite'), fini = false;
+  function fermer() { if (fini) return; fini = true; el.classList.add('part'); setTimeout(function () { el.remove(); }, 500); }
+  setTimeout(fermer, 3000);
+  el.addEventListener('click', fermer);
+})();
+</script>
 
 <header class="barre">
   <h1><img class="logo-barre" src="icones/icone-192.png" alt="">Belinga Localisation</h1>
