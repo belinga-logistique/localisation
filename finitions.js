@@ -19,9 +19,9 @@
     '.btn, .gros, .type-btn, button { -webkit-tap-highlight-color: transparent; }',
     '.btn:active, .type-btn:active, .btn-menu:active { transform: scale(.97); filter: brightness(.95); }',
     '.btn, .type-btn, .gros { transition: transform .12s ease, filter .12s ease, box-shadow .12s ease; }',
-    ':focus-visible { outline: 3px solid #FCD116; outline-offset: 2px; }',
+    ':focus-visible { outline: 3px solid #14A896; outline-offset: 2px; }',
     /* tampon du jour */
-    '.tampon-jour { width: 168px; height: 168px; margin: 4px auto 10px; display: block; color: #0A6B45; }',
+    '.tampon-jour { width: 168px; height: 168px; margin: 4px auto 10px; display: block; color: #0B8578; }',
     '.tampon-jour .encre { fill: none; stroke: currentColor; }',
     '.tampon-jour text { fill: currentColor; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 800; }',
     '#e-confirme .ok-rond.remplace { display: none; }',

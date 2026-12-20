@@ -10,7 +10,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#00593A">
+<meta name="theme-color" content="#0F1B2D">
 <meta name="robots" content="noindex, nofollow">
 <title>Belinga Localisation — Logistique</title>
 <link rel="icon" href="icones/icone-192.png">
@@ -133,6 +133,22 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .export-pdf .sit .defile { overflow:visible !important; } .export-pdf .sit table { min-width:0 !important; }
 .export-pdf .sit .piste.dl i, .export-pdf .sit .piste.dl i::before, .export-pdf .sit .piste.dl i::after { animation:none !important; } /* 2.44 : PDF net, sans reflet */
 @media print { .signalements, .bandeau-relance, .barre, .outils, .toast, .voile, .sortir-plein, #v-chauffeurs { display:none !important; } body { background:#fff; } main { padding:0; max-width:none; } }
+
+/* ====================== 2.49 : THÈME « MIDNIGHT NAVY & TEAL » (proposition A) ====================== */
+@font-face { font-family: "Plus Jakarta Sans"; src: url("polices/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
+:root { --fond:#F4F7FA; --texte:#0F1B2D; --doux:#475467; --bord:#D5DEE6; --foret:#0F1B2D; --vert:#0B8578; --vert-p:#E8F6F4; --vert-t:#06594F;
+        --violet:#22385A; --gab-jaune:#5FD3C2; --drapeau: linear-gradient(90deg, #0B8578, #5FD3C2); }
+body { font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1, h2, h3 { letter-spacing: -.01em; }
+.barre { background: linear-gradient(180deg, #22385A 0%, #0F1B2D 100%); border-bottom: 4px solid #0B8578; border-image: var(--drapeau) 1; box-shadow: 0 6px 18px rgba(8,40,60,.22); }
+.connexion { border-top: 6px solid #0B8578; border-image: var(--drapeau) 1; box-shadow: 0 10px 30px rgba(8,40,60,.12); }
+.btn { background: linear-gradient(180deg, #14A896 0%, #0B8578 100%); box-shadow: 0 3px 0 #06594F; }
+.btn.sec { background:#fff; color:#0F1B2D; border:1px solid var(--bord); box-shadow: 0 2px 0 #E4E9EE; }
+.btn.danger { background: var(--rouge); box-shadow: 0 3px 0 #7A1010; }
+.btn.lien { background:none; box-shadow:none; }
+.btn.appel { background:#fff; color:#0B8578; border-color:#BFE3DD; box-shadow:none; }
+input:focus, select:focus { outline:3px solid rgba(20,168,150,.40); border-color:#0B8578; }
+.toast.ok { background:#0F1B2D; }
 </style>
 </head>
 <body>

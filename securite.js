@@ -19,17 +19,17 @@
   if (!connecte) return;   // première ouverture / pas encore de PIN : ni message, ni animation
   var css = `/* 2.28 : message sécurité (HSE) à chaque ouverture de l'application — 2.30 : 10 secondes */
 #msg-securite { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 22px;
-  background: #00593A; color: #fff; transition: opacity .45s ease; }
+  background: linear-gradient(180deg, #22385A, #0F1B2D); color: #fff; transition: opacity .45s ease; }
 #msg-securite.part { opacity: 0; pointer-events: none; }
 #msg-securite .carte-secu { width: 100%; max-width: 420px; text-align: center; animation: secu-entre .5s ease-out both; }
-#msg-securite .bandeau-secu { display: inline-block; background: #FCD116; color: #3B2F00; font-weight: 800; letter-spacing: .06em;
+#msg-securite .bandeau-secu { display: inline-block; background: #5FD3C2; color: #06312B; font-weight: 800; letter-spacing: .06em;
   font-size: 13px; padding: 6px 14px; border-radius: 999px; text-transform: uppercase; }
 #msg-securite .icone-secu { font-size: 74px; line-height: 1; margin: 22px 0 10px; filter: drop-shadow(0 6px 12px rgba(0,0,0,.25)); }
 #msg-securite h2 { color: #fff; font-size: 1.55rem; line-height: 1.2; margin: 6px 0 10px; }
-#msg-securite p { font-size: 1.08rem; line-height: 1.45; margin: 0 auto; max-width: 360px; color: #ECFDF5; }
-#msg-securite .signature-secu { margin-top: 22px; font-size: .85rem; color: #BBF7D0; }
+#msg-securite p { font-size: 1.08rem; line-height: 1.45; margin: 0 auto; max-width: 360px; color: #E6EEF5; }
+#msg-securite .signature-secu { margin-top: 22px; font-size: .85rem; color: #9FE3D8; }
 #msg-securite .temps-secu { height: 5px; background: rgba(255,255,255,.25); border-radius: 99px; overflow: hidden; margin: 18px auto 0; max-width: 260px; }
-#msg-securite .temps-secu i { display: block; height: 100%; width: 100%; background: #FCD116; transform-origin: left; animation: secu-temps 10s linear forwards; }
+#msg-securite .temps-secu i { display: block; height: 100%; width: 100%; background: #5FD3C2; transform-origin: left; animation: secu-temps 10s linear forwards; }
 @keyframes secu-entre { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes secu-temps { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { #msg-securite .carte-secu, #msg-securite .temps-secu i { animation: none; } }

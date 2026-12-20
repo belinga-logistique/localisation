@@ -137,6 +137,18 @@
   .sit .pied { font-size:12px; color:var(--doux); margin-top:12px; display:flex; justify-content:space-between; }
   .sit .couv .pied { color:#CDEBDC; }
   .sit .vide { color:var(--doux); font-style:italic; padding:10px 0; }
+  /* 2.49 : thème Midnight Navy & Teal */
+  .sit { --foret:#0F1B2D; --vert:#0B8578; --violet:#22385A; --doux:#475467; color:#0F1B2D; font-family:"Plus Jakarta Sans", Calibri, "Segoe UI", system-ui, sans-serif; }
+  .sit .diapo { border-color:#D5DEE6; box-shadow:0 3px 12px rgba(8,40,60,.10); }
+  .sit .couv { background:linear-gradient(90deg, #0B8578, #5FD3C2) bottom / 100% 8px no-repeat, linear-gradient(180deg, #22385A, #0F1B2D); }
+  .sit .couv .sous, .sit .total, .sit .couv .pied { color:#B9CBD9; }
+  .sit .graphe div { color:#DCE6EE; } .sit .graphe i { background:linear-gradient(180deg, #5FD3C2, #14A896); }
+  .sit .c-site { background:#D2EFEA; color:#06594F; }
+  .sit th { color:#0F1B2D; border-bottom-color:#B7C4D0; background:#EEF2F6; }
+  .sit td { border-bottom-color:#E4E9EE; } .sit tbody tr:nth-child(even) td { background:#F6F8FA; }
+  .sit .piste { background:#E3E9EE; }
+  .sit .piste.dl i { background:linear-gradient(180deg, #5FD3C2 0%, #14A896 50%, #0B8578 100%); }
+  .sit .piste.dl .pct { color:#0F1B2D; }
   @media (max-width: 760px) {
     .sit .diapo { padding:18px 14px; } .sit h2 { font-size:24px; } .sit .couv h2 { font-size:28px; }
     .sit .chiffres { grid-template-columns:repeat(2,1fr); } .sit .chiffre b { font-size:36px; }
