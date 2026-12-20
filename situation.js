@@ -11,7 +11,8 @@
     ikei:       { nom: 'Ikei Boka Boka', groupe: 'site' },
     booue:      { nom: 'Booué',          groupe: 'site' },
     batouala:   { nom: 'Batouala',       groupe: 'site' },
-    libreville: { nom: 'Libreville',     groupe: 'poste' },   // 2.13 : en poste à Libreville, sans dates
+    libreville: { nom: 'Libreville',     groupe: 'poste' },
+    retour_site: { nom: 'Disponible pour retourner sur site', groupe: 'poste' },   // 2.23 : fin d'un repos long (rotation de plus de 14 jours)   // 2.13 : en poste à Libreville, sans dates
     repos:      { nom: 'En repos',       groupe: 'repos' },
     conge:      { nom: 'En congé',       groupe: 'conge' },
     maladie:    { nom: 'En congé maladie', groupe: 'conge' },   // 2.21 : nombre de jours accordés
@@ -219,16 +220,17 @@
 
     // 2.20 : une seule rubrique « Disponibles à Libreville pour travailler » : les chauffeurs qui ont pointé
     // « Disponible à Libreville » + ceux dont le repos ou le congé est terminé (marqués « Fin de repos » / « Fin de congé »).
-    const poste = parLieu('libreville').sort((a, b) => nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
+    const poste = liste.filter(x => x.s.groupe === 'poste').sort((a, b) => nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
     const finRepos = liste.filter(x => x.s.disponible).sort((a, b) => a.s.reste - b.s.reste || nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
     const nbDispoTotal = poste.length + finRepos.length;
     diapo('✅ Disponibles à Libreville pour travailler', `${pluriel(nbDispoTotal, 'chauffeur')} disponible${nbDispoTotal > 1 ? 's' : ''}`
-        + (() => { const auto = poste.filter(x => x.c.automatique).length, pt = poste.length - auto;
-            return ` · ${pt} ${pt > 1 ? 'ont' : 'a'} pointé à Libreville` + (auto ? ` · ${auto} passé${auto > 1 ? 's' : ''} automatiquement en fin de repos` : ''); })()
+        + (() => { const auto = poste.filter(x => x.c.automatique).length, pt = poste.length - auto, rs = poste.filter(x => x.c.lieu === 'retour_site').length;
+            return ` · ${pt} ${pt > 1 ? 'ont' : 'a'} pointé` + (auto ? ` · ${auto} passé${auto > 1 ? 's' : ''} automatiquement en fin de repos` : '')
+              + (rs ? ` · <b>${rs} prêt${rs > 1 ? 's' : ''} à retourner sur site</b>` : ''); })()
         + ` · ${finRepos.length} fin de repos / congé (à affecter)`,
       ['Nom et prénom', 'Matr.', 'Téléphone', 'Situation', 'Depuis', 'Signalé'],
       poste.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
-        <td>${x.c.automatique ? 'Disponible à Libreville<br><small class="dispo-txt">fin de repos · passé automatiquement</small>' : 'Disponible à Libreville'}</td><td>${x.c.automatique ? fr(gabon(x.c.horodatage).jour) : '—'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`)
+        <td>${x.c.lieu === 'retour_site' ? '<b>Disponible pour retourner sur site</b>' : 'Disponible à Libreville'}${x.c.automatique ? '<br><small class="dispo-txt">fin de repos · passé automatiquement</small>' : ''}</td><td>${x.c.automatique ? fr(gabon(x.c.horodatage).jour) : '—'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`)
       .concat(finRepos.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
         <td class="dispo-txt">${x.s.groupe !== 'conge' ? 'Fin de repos' : x.c.lieu === 'maladie' ? 'Fin de congé maladie' : x.c.lieu === 'absence' ? "Fin d'absence" : 'Fin de congé'}<br><small>${x.s.groupe === 'conge' ? `${x.s.total ?? '—'} j` : x.s.ville ? `chauffeur de ville · ${x.s.reel} j` : `chauffeur de site · ${x.s.reel ?? x.s.repos} j`} · fini le ${fr(x.s.reprise)}</small></td>
         <td class="dispo-txt">${x.s.reste === 0 ? "aujourd'hui" : `${-x.s.reste} jour${x.s.reste < -1 ? 's' : ''}`}</td>

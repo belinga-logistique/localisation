@@ -958,7 +958,7 @@ document.addEventListener('click', (e) => {
 const OPTIONS_LIEUX = `<option value="">— Choisissez la position —</option>
   <optgroup label="En activité (sur site)"><option value="belinga">Site Belinga</option><option value="makokou">Makokou</option>
   <option value="ikei">Ikei Boka Boka</option><option value="booue">Booué</option><option value="batouala">Batouala</option></optgroup>
-  <optgroup label="À Libreville"><option value="libreville">Disponible à Libreville pour travailler</option></optgroup>
+  <optgroup label="À Libreville"><option value="libreville">Disponible à Libreville pour travailler</option><option value="retour_site">Disponible pour retourner sur site</option></optgroup>
   <optgroup label="Hors activité"><option value="repos">En repos</option><option value="conge">En congé</option><option value="maladie">Congé maladie</option><option value="absence">Absence autorisée</option></optgroup>`;
 function lirePosition() {
   const lieu = $('#cp-lieu').value, g = S.LIEUX[lieu] && S.LIEUX[lieu].groupe;
