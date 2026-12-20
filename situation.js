@@ -111,7 +111,7 @@
   .sit .c-conge { background:#D3E1F7; color:#183565; } .sit .c-poste { background:#E0F2FE; color:#075985; } .sit .c-dispo { background:#CCFBF1; color:#134E4A; outline:3px solid #5EEAD4; }
   .sit .dispo-txt { color:#0F766E; font-weight:700; } .sit .h-dispo { color:#0F766E; } .sit .c-inconnu { background:#FCD3D3; color:#7A1414; }
   .sit .graphe { display:flex; align-items:flex-end; gap:14px; height:170px; margin-top:24px; }
-  .sit .graphe div { flex:1; text-align:center; font-size:14px; color:#E3F5EC; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
+  .sit .graphe div { flex:1; min-width:0; text-align:center; font-size:14px; color:#E3F5EC; display:flex; flex-direction:column; justify-content:flex-end; height:100%; overflow-wrap:anywhere; }
   .sit .graphe i { display:block; background:#FCD116; border-radius:6px 6px 0 0; margin:4px 18% 6px; min-height:3px; }
   .sit .graphe em { font-style:normal; color:#fff; font-weight:700; }
   .sit .total { text-align:right; color:#CDEBDC; font-size:13px; margin-top:8px; }
@@ -131,7 +131,12 @@
   @media (max-width: 760px) {
     .sit .diapo { padding:18px 14px; } .sit h2 { font-size:24px; } .sit .couv h2 { font-size:28px; }
     .sit .chiffres { grid-template-columns:repeat(2,1fr); } .sit .chiffre b { font-size:36px; }
-    .sit .graphe div { font-size:11px; }
+    /* 2.42 : sur téléphone, le graphique passe en barres horizontales (une ligne par lieu) pour rester dans la carte */
+    .sit .graphe { flex-direction:column; align-items:stretch; height:auto; gap:7px; margin-top:20px; }
+    .sit .graphe div { flex-direction:row; align-items:center; justify-content:flex-start; height:auto; text-align:left; gap:8px; font-size:13px; }
+    .sit .graphe span { order:1; flex:0 0 42%; line-height:1.2; }
+    .sit .graphe i { order:2; height:14px !important; width:calc(var(--p) * .45); min-width:3px; margin:0; border-radius:0 6px 6px 0; flex:none; }
+    .sit .graphe em { order:3; min-width:1.5em; }
     .sit .defile { overflow-x:auto; } .sit table { min-width:640px; }
   }
   @media print {
@@ -201,7 +206,8 @@
         <div class="chiffre c-inconnu"><b>${nb('inconnu')}</b><span>Sans pointage</span></div>
       </div>
       <div class="graphe">${cles.map(k => { const n = parLieu(k).length;
-        return `<div><em>${n}</em><i style="height:${Math.round(n / max * 100)}%"></i>${esc(LIEUX[k].nom)}</div>`; }).join('')}</div>
+        const pct = Math.round(n / max * 100);
+        return `<div style="--p:${pct}%"><em>${n}</em><i style="height:${pct}%"></i><span>${esc(LIEUX[k].nom)}</span></div>`; }).join('')}</div>
       <div class="total">Total : ${pluriel(liste.length, 'chauffeur')}</div>${pied(1)}</section>`);
 
     function diapo(titre, sous, entetes, lignes, classe = '') {
