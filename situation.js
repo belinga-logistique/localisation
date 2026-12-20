@@ -14,6 +14,8 @@
     libreville: { nom: 'Libreville',     groupe: 'poste' },   // 2.13 : en poste à Libreville, sans dates
     repos:      { nom: 'En repos',       groupe: 'repos' },
     conge:      { nom: 'En congé',       groupe: 'conge' },
+    maladie:    { nom: 'En congé maladie', groupe: 'conge' },   // 2.21 : nombre de jours accordés
+    absence:    { nom: 'Absence autorisée', groupe: 'conge' },  // 2.21 : nombre de jours accordés
   };
   const SITES = ['belinga', 'makokou', 'ikei', 'booue', 'batouala'];
   /* Version 2.7 : lieux où le chauffeur doit ÊTRE sur place pour signaler sa position (mêmes valeurs que
@@ -182,7 +184,7 @@
       <div class="chiffres">
         <div class="chiffre c-site"><b>${nb('site')}</b><span>En activité sur site</span></div>
         <div class="chiffre c-repos"><b>${nb('repos')}</b><span>En repos</span></div>
-        <div class="chiffre c-conge"><b>${nb('conge')}</b><span>En congé</span></div>
+        <div class="chiffre c-conge"><b>${nb('conge')}</b><span>En congé, maladie ou absence</span></div>
         <div class="chiffre c-dispo"><b>${nb('poste') + nbDispo}</b><span>Disponibles à Libreville pour travailler${nbDispo ? `<br><small>dont ${nbDispo} fin de repos / congé</small>` : ''}</span></div>
         <div class="chiffre c-inconnu"><b>${nb('inconnu')}</b><span>Sans pointage</span></div>
       </div>
@@ -224,7 +226,7 @@
       poste.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
         <td>Disponible à Libreville</td><td>—</td><td class="signale">${signale(x.c, auj)}</td></tr>`)
       .concat(finRepos.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
-        <td class="dispo-txt">${x.s.groupe === 'conge' ? 'Fin de congé' : 'Fin de repos'}<br><small>${x.s.groupe === 'conge' ? 'congé' : x.s.ville ? `chauffeur de ville · ${x.s.reel} j` : `chauffeur de site · ${x.s.reel ?? x.s.repos} j`} · fini le ${fr(x.s.reprise)}</small></td>
+        <td class="dispo-txt">${x.s.groupe !== 'conge' ? 'Fin de repos' : x.c.lieu === 'maladie' ? 'Fin de congé maladie' : x.c.lieu === 'absence' ? "Fin d'absence" : 'Fin de congé'}<br><small>${x.s.groupe === 'conge' ? `${x.s.total ?? '—'} j` : x.s.ville ? `chauffeur de ville · ${x.s.reel} j` : `chauffeur de site · ${x.s.reel ?? x.s.repos} j`} · fini le ${fr(x.s.reprise)}</small></td>
         <td class="dispo-txt">${x.s.reste === 0 ? "aujourd'hui" : `${-x.s.reste} jour${x.s.reste < -1 ? 's' : ''}`}</td>
         <td class="signale">${signale(x.c, auj)}</td></tr>`)), 'dispo');
 
@@ -237,10 +239,10 @@
           <td class="${r && !x.s.ville ? 'retard-txt' : ''}">${x.s.ville ? '— <small>(reste en ville)</small>' : x.s.reprise ? `${frCourt(x.s.reprise)} · ${x.s.reste > 0 ? 'J-' + x.s.reste : x.s.reste === 0 ? "aujourd'hui" : 'dépassée'}` : '—'}</td></tr>`; }));
 
     const conges = liste.filter(x => x.s.groupe === 'conge' && !x.s.disponible).sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
-    diapo('Congés', `${pluriel(conges.length, 'chauffeur')} en congé`,
-      ['Nom et prénom', 'Matr.', 'Du', 'Au', 'Décompte du congé', 'Reste'],
+    diapo('Congés, congés maladie et absences', `${pluriel(conges.length, 'chauffeur')} en congé, en congé maladie ou en absence autorisée`,
+      ['Nom et prénom', 'Type', 'Du', 'Au', 'Décompte', 'Reste'],
       conges.map(x => { const r = x.s.reste != null && x.s.reste < 0;
-        return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${fr(x.c.debut_conge)}</td><td>${fr(x.c.fin_conge)}</td>
+        return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${x.c.lieu === 'maladie' ? 'Congé maladie' : x.c.lieu === 'absence' ? 'Absence autorisée' : 'Congé'} <small>(${x.s.total ?? '—'} j)</small></td><td>${fr(x.c.debut_conge)}</td><td>${fr(x.c.fin_conge)}</td>
           <td>${barre(x.s.part, r ? 'retard' : 'conge')}</td>
           <td class="${r ? 'retard-txt' : ''}">${x.s.reste == null ? '—' : x.s.reste > 0 ? x.s.reste + ' jours' : x.s.reste === 0 ? "retour aujourd'hui" : 'dépassé'}</td></tr>`; }));
 

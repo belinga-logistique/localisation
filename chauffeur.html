@@ -192,12 +192,12 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
     <h2>Votre accord</h2>
     <div class="carte texte-consentement">
       <h3>Pourquoi ?</h3>
-      <p>Permettre au département logistique de Fortescue Belinga de savoir où se trouve chaque chauffeur (Site Belinga, Makokou, Ikei Boka Boka, Booué, Batouala, Libreville, repos, congé) et de calculer les jours de repos.</p>
+      <p>Permettre au département logistique de Fortescue Belinga de savoir où se trouve chaque chauffeur (Site Belinga, Makokou, Ikei Boka Boka, Booué, Batouala, Libreville, repos, congé, congé maladie, absence autorisée) et de calculer les jours de repos.</p>
       <h3>Quelles données ?</h3>
       <ul>
         <li>Seulement quand <b>vous</b> touchez « Confirmer ma position » : le lieu choisi et les dates que vous indiquez (entrée sur site, arrivée à Libreville, congé).</li>
         <li>Sur un site d'activité (Site Belinga, Makokou, Ikei Boka Boka, Booué, Batouala) et à Libreville : la <b>position GPS</b> du téléphone à ce moment-là, pour vérifier que vous êtes bien sur place. <b>Hors du lieu, la déclaration est refusée.</b> À Libreville, seule la distance est gardée. En repos ou en congé : pas de GPS.</li>
-        <li>Libreville, repos, congé : <b>aucune position</b> n'est envoyée.</li>
+        <li>Repos, congé, congé maladie, absence autorisée : <b>aucune position</b> n'est envoyée.</li>
         <li><b>Aucun suivi en continu</b>, aucune localisation en arrière-plan.</li>
       </ul>
       <h3>Qui les voit ?</h3>
@@ -264,8 +264,10 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
           <option value="libreville">Disponible à Libreville pour travailler</option>
         </optgroup>
         <optgroup label="Hors activité">
-          <option value="repos">En repos</option>
+          <option value="repos">En repos (chauffeur de site)</option>
           <option value="conge">En congé</option>
+          <option value="maladie">Congé maladie</option>
+          <option value="absence">Absence autorisée</option>
         </optgroup>
       </select>
       <div id="bloc-type" hidden>
@@ -289,6 +291,8 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
         <div class="aide">Le jour où vous devez quitter le site.</div>
       </div>
       <div id="bloc-repos" hidden>
+        <!-- 2.21 : le repos est réservé aux chauffeurs de site ; un chauffeur de ville choisit « Disponible à Libreville pour travailler » -->
+        <div class="aide" style="margin:2px 0 10px">🏙️ <b>Chauffeur de ville ?</b> Vous n'avez pas de repos : choisissez <b>« Disponible à Libreville pour travailler »</b> (ou « Absence autorisée » / « Congé maladie » si on vous en a accordé).</div>
         <!-- 2.18 : chauffeur de site en repos : nombre de jours OU dates de rotation -->
         <label id="mode-question">Comment indiquer votre repos ?</label>
         <div class="choix-type" role="group" aria-labelledby="mode-question">
@@ -311,6 +315,13 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
         <input type="date" id="d-depart">
         <div class="aide">Proposée selon votre repos : 7 jours jusqu'à 14 jours sur site, puis 1 jour de repos en plus par jour au-delà (ex. : 21 jours sur site → 14 jours de repos). Modifiable si la logistique vous a donné une autre date.</div>
         </div>
+      </div>
+      <div id="bloc-jours-accordes" hidden>
+        <label for="d-ja-debut">Premier jour</label>
+        <input type="date" id="d-ja-debut">
+        <label for="d-ja-nb" id="d-ja-libelle">Nombre de jours accordés</label>
+        <input type="number" id="d-ja-nb" inputmode="numeric" min="1" max="180" step="1" placeholder="Ex. : 3">
+        <div class="aide">Le nombre de jours qui vous a été accordé. Retour au travail calculé automatiquement.</div>
       </div>
       <div id="bloc-conge" hidden>
         <label for="d-conge1">Début du congé</label>
@@ -724,13 +735,22 @@ function lireFormulaire() {
   const lieu = $('#lieu').value, g = S.LIEUX[lieu] && S.LIEUX[lieu].groupe;
   // 2.13 : en repos, le chauffeur dit d'abord s'il est chauffeur de site (dates de rotation) ou chauffeur de ville (jours de repos).
   // En poste à Libreville : aucune date.
-  const enRepos = g === 'repos', type = enRepos ? etat.typeChauffeur : null;
+  // 2.21 : plus de choix « chauffeur de ville » en repos (les chauffeurs de ville n'ont pas de repos)
+  const enRepos = g === 'repos', type = enRepos ? 'site' : null;
+  const joursAccordes = lieu === 'maladie' || lieu === 'absence';
   document.querySelectorAll('.type-btn[data-type]').forEach(b => b.setAttribute('aria-pressed', String(enRepos && b.dataset.type === type)));
-  $('#bloc-type').hidden = !enRepos;
+  $('#bloc-type').hidden = true;
+  $('#bloc-jours-accordes').hidden = !joursAccordes;
+  if (joursAccordes) $('#d-ja-libelle').textContent = lieu === 'maladie' ? 'Nombre de jours de congé maladie accordés' : "Nombre de jours d'absence accordés";
   $('#bloc-ville').hidden = !(enRepos && type === 'ville');
-  $('#bloc-site').hidden = g !== 'site'; $('#bloc-repos').hidden = !(enRepos && type === 'site'); $('#bloc-conge').hidden = g !== 'conge';
+  $('#bloc-site').hidden = g !== 'site'; $('#bloc-repos').hidden = !(enRepos && type === 'site'); $('#bloc-conge').hidden = g !== 'conge' || joursAccordes;
   if (!g) return null;
   if (g === 'poste') return { lieu };
+  if (joursAccordes) {
+    const deb = $('#d-ja-debut').value, brut = $('#d-ja-nb').value.trim(), n = Number(brut);
+    return { lieu, jours_accordes: brut === '' ? null : n, debut_conge: deb,
+             fin_conge: deb && brut !== '' && Number.isInteger(n) && n >= 1 && n <= 180 ? S.ajouter(deb, n) : null };
+  }
   if (enRepos && !type) return { lieu, type_manquant: true };
   if (enRepos && type === 'ville') {
     const auj = aujourdhui(), brut = $('#d-jours').value.trim(), n = Number(brut);
@@ -758,6 +778,15 @@ function lireFormulaire() {
 /** Mêmes contrôles que la base (loc_declarer). */
 function erreurFormulaire(c, auj = aujourdhui()) {
   const g = S.LIEUX[c.lieu].groupe;
+  if (c.lieu === 'maladie' || c.lieu === 'absence') {
+    const quoi = c.lieu === 'maladie' ? 'de congé maladie' : "d'absence";
+    if (!c.debut_conge) return 'Indiquez le premier jour.';
+    if (S.joursEntre(c.debut_conge, auj) > 180 || S.joursEntre(auj, c.debut_conge) > 180) return 'Premier jour incorrect.';
+    if (c.jours_accordes == null) return `Indiquez le nombre de jours ${quoi} accordés.`;
+    if (!Number.isInteger(c.jours_accordes) || c.jours_accordes < 1) return 'Le nombre de jours doit être un nombre entier, au moins 1.';
+    if (c.jours_accordes > 180) return '180 jours au maximum.';
+    return null;
+  }
   if (c.type_manquant) return 'Touchez « Chauffeur de site » ou « Chauffeur de ville ».';
   if (c.chauffeur_ville) {
     if (c.jours_repos == null) return 'Indiquez le nombre de jours de repos.';
@@ -829,7 +858,8 @@ function majCalcul() {
       + (s.reel !== s.repos ? `<br><small>Date choisie : ${s.reel} jours de repos au lieu de ${s.repos}.</small>` : '');
   } else {
     bloc.className = 'calcul conge';
-    bloc.innerHTML = `<b>Congé de ${s.total} jours</b> · reprise le <b>${S.fr(c.fin_conge)}</b>`;
+    const quoi = c.lieu === 'maladie' ? 'Congé maladie' : c.lieu === 'absence' ? 'Absence autorisée' : 'Congé';
+    bloc.innerHTML = `<b>${quoi} de ${s.total} jour${s.total > 1 ? 's' : ''}</b> · retour au travail le <b>${S.fr(c.fin_conge)}</b>`;
   }
   if (etat.correction && etat.correction.lieu === c.lieu) bloc.insertAdjacentHTML('beforeend', '<br><small>✏️ Même position : seules les dates sont corrigées.</small>');
   else if (S.ZONES_GPS[c.lieu]) bloc.insertAdjacentHTML('beforeend', `<br><small>📍 Votre position GPS sera vérifiée : vous devez être à ${S.esc(S.LIEUX[c.lieu].nom)}.</small>`);
@@ -857,6 +887,8 @@ function ouvrirCorrection() {
   $('#d-arrivee-j').value = m.arrivee || auj;
   $('#d-jours-site').value = m.lieu === 'repos' && !m.debut_site && m.arrivee && m.depart_site ? S.joursEntre(m.arrivee, m.depart_site) : '';
   $('#d-conge1').value = m.debut_conge || ''; $('#d-conge2').value = m.fin_conge || '';
+  $('#d-ja-debut').value = m.debut_conge || auj;
+  $('#d-ja-nb').value = (m.lieu === 'maladie' || m.lieu === 'absence') && m.debut_conge && m.fin_conge ? S.joursEntre(m.debut_conge, m.fin_conge) : '';
   ['#d-site', '#d-site2', '#d-arrivee', '#d-arrivee-j'].forEach(s => { $(s).max = auj; });
   $('#d-sortie').min = auj;
   majCalcul();
@@ -882,6 +914,7 @@ function ouvrirFormulaire() {
   $('#d-arrivee-j').value = $('#d-arrivee').value || auj;
   $('#d-jours-site').value = g === 'repos' && !m.chauffeur_ville && !m.debut_site && m.arrivee && m.depart_site ? S.joursEntre(m.arrivee, m.depart_site) : '';
   $('#d-conge1').value = g === 'conge' ? m.debut_conge : auj;
+  $('#d-ja-debut').value = auj; $('#d-ja-nb').value = '';
   $('#d-conge2').value = g === 'conge' ? m.fin_conge : '';
   ['#d-site', '#d-site2', '#d-arrivee', '#d-arrivee-j'].forEach(s => { $(s).max = auj; });
   $('#d-sortie').min = auj;
@@ -906,7 +939,7 @@ document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', 
   const champ = b.dataset.mode === 'jours' ? $('#d-jours-site') : $('#d-site2');
   if (!champ.value) champ.focus();
 }));
-['#lieu', '#d-site', '#d-sortie', '#d-site2', '#d-arrivee', '#d-depart', '#d-conge1', '#d-conge2', '#d-jours', '#d-arrivee-j', '#d-jours-site'].forEach(s => {
+['#lieu', '#d-site', '#d-sortie', '#d-site2', '#d-arrivee', '#d-depart', '#d-conge1', '#d-conge2', '#d-jours', '#d-arrivee-j', '#d-jours-site', '#d-ja-debut', '#d-ja-nb'].forEach(s => {
   $(s).addEventListener('input', majCalcul); $(s).addEventListener('change', majCalcul);
 });
 
