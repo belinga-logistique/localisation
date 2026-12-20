@@ -691,7 +691,7 @@ function texteSituation(c) {
   }
   if (s.groupe === 'poste') {
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${c.lieu === 'retour_site' ? 'Disponible pour retourner sur site' : 'Disponible à Libreville'}</div>
-      <div class="detail">${c.automatique ? `🔄 <b>Votre repos est terminé</b> : vous êtes passé automatiquement « ${c.lieu === 'retour_site' ? 'Disponible pour retourner sur site' : 'Disponible à Libreville pour travailler'} ». Confirmez votre position.` : c.lieu === 'retour_site' ? 'Repos terminé : prêt à repartir sur site' : 'Disponible à Libreville pour travailler'}</div>${quand}`;
+      <div class="detail">${c.automatique ? `🔄 <b>${/travail à Libreville/.test(c.corrige_motif || '') ? 'Votre semaine de travail à Libreville est terminée' : 'Votre repos est terminé'}</b> : vous êtes passé automatiquement « ${c.lieu === 'retour_site' ? 'Disponible pour retourner sur site' : 'Disponible à Libreville pour travailler'} ». Confirmez votre position.` : c.lieu === 'retour_site' ? 'Repos terminé : prêt à repartir sur site' : 'Disponible à Libreville pour travailler'}</div>${quand}`;
   }
   if (s.groupe === 'repos' && c.chauffeur_ville) {
     // 2.18 : chauffeur de ville : pas de décompte ni de date de départ sur site

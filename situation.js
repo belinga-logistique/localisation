@@ -230,7 +230,7 @@
         + ` · ${finRepos.length} fin de repos / congé (à affecter)`,
       ['Nom et prénom', 'Matr.', 'Téléphone', 'Situation', 'Depuis', 'Signalé'],
       poste.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
-        <td>${x.c.lieu === 'retour_site' ? '<b>Disponible pour retourner sur site</b>' : 'Disponible à Libreville'}${x.c.automatique ? '<br><small class="dispo-txt">fin de repos · passé automatiquement</small>' : ''}</td><td>${x.c.automatique ? fr(gabon(x.c.horodatage).jour) : '—'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`)
+        <td>${x.c.lieu === 'retour_site' ? '<b>Disponible pour retourner sur site</b>' : 'Disponible à Libreville'}${x.c.automatique ? `<br><small class="dispo-txt">${/travail à Libreville/.test(x.c.corrige_motif || '') ? 'après sa semaine de travail à Libreville' : 'fin de repos'} · passé automatiquement</small>` : ''}</td><td>${x.c.automatique ? fr(gabon(x.c.horodatage).jour) : '—'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`)
       .concat(finRepos.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
         <td class="dispo-txt">${x.s.groupe !== 'conge' ? 'Fin de repos' : x.c.lieu === 'maladie' ? 'Fin de congé maladie' : x.c.lieu === 'absence' ? "Fin d'absence" : 'Fin de congé'}<br><small>${x.s.groupe === 'conge' ? `${x.s.total ?? '—'} j` : x.s.ville ? `chauffeur de ville · ${x.s.reel} j` : `chauffeur de site · ${x.s.reel ?? x.s.repos} j`} · fini le ${fr(x.s.reprise)}</small></td>
         <td class="dispo-txt">${x.s.reste === 0 ? "aujourd'hui" : `${-x.s.reste} jour${x.s.reste < -1 ? 's' : ''}`}</td>
