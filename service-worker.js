@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.59.0';   // nom Belinga Roster Chauffeur, logo et barre HSE en vert
+const VERSION = 'v2.60.0';   // thème sombre noir / bleu / orange / cyan
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',
@@ -33,6 +33,7 @@ const FICHIERS_APPLI = [
   './situation.js',
   './securite.js',
   './finitions.js',
+  './theme-sombre.css',
   './manifest.json',
   './icones/icone-192.png',
   './icones/icone-512.png',
