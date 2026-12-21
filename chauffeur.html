@@ -356,6 +356,13 @@ input, select { border-radius: 16px; border: 2px solid #D5E7E4; background: #fff
 .type-btn { border-radius: 20px; box-shadow: 0 6px 14px rgba(8,40,60,.07); }
 .toast, .toast.succes, .toast.attente { border-radius: 30px; }
 @media (prefers-reduced-motion: reduce) { #hero-trait, .hero-coeur { transition: none; } .hero.occupe .hero-coeur { animation: none; } }
+/* 2.54 : barre HSE clignotante rouge / orange */
+@keyframes hse-clignote { 0%,100% { background:#C62828; box-shadow:0 0 0 0 rgba(198,40,40,.0), 0 4px 14px rgba(198,40,40,.35); } 50% { background:#EF6C00; box-shadow:0 0 0 3px rgba(239,108,0,.35), 0 4px 14px rgba(239,108,0,.4); } }
+.annonce { animation: hse-clignote 1.2s ease-in-out infinite !important; background:#C62828; }
+.annonce-titre { background:#FFD600 !important; color:#1A1A1A !important; font-weight:800; }
+.piste-texte .msg { color:#FFFFFF !important; text-shadow:0 1px 1px rgba(0,0,0,.25); }
+.piste-texte .msg::before { color:#FFD600 !important; }
+@media (prefers-reduced-motion: reduce) { .annonce { animation:none !important; } }
 </style>
 </head>
 <body>
