@@ -198,3 +198,30 @@ tr:nth-child(even) td { background: #191919; }
 .hero-coeur small { color: #FFE45C !important; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.6); margin-top: 6px !important; }
 .hero-pct { background: #111 !important; color: #FFD000 !important; border: 1px solid #FFD000 !important; box-shadow: none !important; bottom: -6px !important; }
 .hero.retard .hero-pct { color: #FF6B6B !important; border-color: #FF6B6B !important; }
+
+/* ---------- 2.69 : tableau de bord logistique (situation) lisible en thème sombre ---------- */
+#situation .diapo { background: #1A1A1A !important; color: #FFFFFF !important; border: 1px solid #2C2C2C !important; box-shadow: 0 10px 26px rgba(0,0,0,.5) !important; }
+#situation .diapo.couv { background: linear-gradient(180deg, #1E2328, #15181B) !important; }
+#situation .diapo h2 { color: #FFFFFF !important; }
+#situation .sous, #situation .total, #situation .vide { color: #C8C8C8 !important; }
+#situation .pied, #situation .pied span { color: #8C8C8C !important; border-color: #2C2C2C !important; }
+/* cases chiffres : fond sombre, grand chiffre coloré, liseré de couleur */
+#situation .chiffre { background: #23272B !important; border: 1px solid #343A40 !important; border-left: 6px solid #00E5FF !important; box-shadow: none !important; }
+#situation .chiffre b { color: #00E5FF !important; text-shadow: 0 0 10px rgba(0,229,255,.35); }
+#situation .chiffre span, #situation .chiffre small { color: #E6E6E6 !important; }
+#situation .chiffre.c-repos { border-left-color: #FF8A00 !important; } #situation .chiffre.c-repos b { color: #FFA733 !important; text-shadow: 0 0 10px rgba(255,138,0,.35); }
+#situation .chiffre.c-conge { border-left-color: #8FB6FF !important; } #situation .chiffre.c-conge b { color: #A9C6FF !important; text-shadow: none; }
+#situation .chiffre.c-dispo { border-left-color: #3DDC84 !important; } #situation .chiffre.c-dispo b { color: #5CF29A !important; text-shadow: 0 0 10px rgba(61,220,132,.35); }
+#situation .chiffre.c-inconnu { border-left-color: #FF5252 !important; } #situation .chiffre.c-inconnu b { color: #FF7070 !important; text-shadow: none; }
+/* graphique des positions */
+#situation .graphe span, #situation .graphe em { color: #FFFFFF !important; }
+#situation .graphe i { background: linear-gradient(90deg, #00E5FF, #2F7BFF) !important; box-shadow: 0 0 8px rgba(0,229,255,.45) !important; }
+/* tableaux par site */
+#situation table { background: #1A1A1A !important; }
+#situation th { background: #0E0E0E !important; color: #00E5FF !important; }
+#situation td { background: #1E1E1E !important; color: #FFFFFF !important; border-color: #2C2C2C !important; }
+#situation tr:nth-child(even) td { background: #242424 !important; }
+#situation td *, #situation .nom { color: inherit; }
+#situation .ok-txt { color: #5CF29A !important; } #situation .att-txt { color: #FFA733 !important; } #situation .retard-txt { color: #FF7070 !important; }
+#situation .dispo-txt { color: #5CF29A !important; } #situation .signale { color: #C8C8C8 !important; }
+#situation .pct, #situation .sit { color: #FFFFFF !important; }
