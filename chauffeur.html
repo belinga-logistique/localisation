@@ -1266,20 +1266,69 @@ document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', 
   $(s).addEventListener('input', majCalcul); $(s).addEventListener('change', majCalcul);
 });
 
-/** Position GPS (v2.7) : obligatoire et contrôlée pour les sites et Libreville (S.controleGps), inutile en repos / congé. */
+/** Position GPS (v2.55) : on garde la CAUSE d'un échec pour donner le bon conseil.
+   1 = permission refusée (Chrome ou Android), 2 = position indisponible, 3 = délai dépassé. */
 function lireGps(options, attente) {
   return new Promise(resolve => {
-    if (!navigator.geolocation) return resolve(null);
-    const fin = setTimeout(() => resolve(null), attente);
-    navigator.geolocation.getCurrentPosition(
-      (p) => { clearTimeout(fin); resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude, precision_m: Math.round(p.coords.accuracy) }); },
-      () => { clearTimeout(fin); resolve(null); }, options);
+    if (!navigator.geolocation) return resolve({ erreur: 'absent' });
+    const fin = setTimeout(() => resolve({ erreur: 3 }), attente);
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (p) => { clearTimeout(fin); resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude, precision_m: Math.round(p.coords.accuracy) }); },
+        (e) => { clearTimeout(fin); resolve({ erreur: (e && e.code) || 2 }); }, options);
+    } catch { clearTimeout(fin); resolve({ erreur: 2 }); }
   });
 }
-/** Position FRAÎCHE (pas de position gardée en mémoire), GPS précis d'abord, puis réseau si le GPS ne répond pas. */
-async function positionGps() {
-  return (await lireGps({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }, 21000))
-      || (await lireGps({ enableHighAccuracy: false, timeout: 10000, maximumAge: 0 }, 11000));
+/** Suivi continu quelques secondes : certains téléphones Android ne donnent une position qu'avec watchPosition. */
+function suivreGps(duree) {
+  return new Promise(resolve => {
+    if (!navigator.geolocation) return resolve({ erreur: 'absent' });
+    let meilleure = null, derniereErreur = 3, id = null;
+    const fin = () => { try { navigator.geolocation.clearWatch(id); } catch {} clearTimeout(t); resolve(meilleure || { erreur: derniereErreur }); };
+    const t = setTimeout(fin, duree);
+    try {
+      id = navigator.geolocation.watchPosition((p) => {
+        const g = { latitude: p.coords.latitude, longitude: p.coords.longitude, precision_m: Math.round(p.coords.accuracy) };
+        if (!meilleure || g.precision_m < meilleure.precision_m) meilleure = g;
+        if (g.precision_m <= 150) fin();
+      }, (e) => { derniereErreur = (e && e.code) || 2; if (derniereErreur === 1) fin(); },
+      { enableHighAccuracy: true, timeout: duree, maximumAge: 0 });
+    } catch { fin(); }
+  });
+}
+const gpsOk = (g) => g && g.latitude != null;
+/** Position fraîche : GPS précis, puis suivi continu, puis position réseau / récente (10 min). */
+async function positionGps(btn) {
+  if (navigateurIntegre) return { erreur: 'integre' };
+  let demande = false;
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      const st = await navigator.permissions.query({ name: 'geolocation' });
+      if (st.state === 'denied') return { erreur: 1 };
+      if (st.state === 'prompt') demande = true;
+    }
+  } catch { /* pas pris en charge : on essaie quand même */ }
+  if (demande && btn) btn.textContent = '📍 Touchez « Autoriser » pour la position…';
+  // Première fois : on laisse 60 s au chauffeur pour répondre à la question « Autoriser la position ? »
+  let g = await lireGps({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }, demande ? 60000 : 16000);
+  if (gpsOk(g) || g.erreur === 1) return g;
+  if (btn) btn.textContent = '📡 Recherche des satellites…';
+  g = await suivreGps(20000);
+  if (gpsOk(g) || g.erreur === 1) return g;
+  if (btn) btn.textContent = '📡 Dernier essai (réseau)…';
+  const r = await lireGps({ enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 }, 16000);
+  return gpsOk(r) ? r : (r.erreur === 1 ? r : g);
+}
+/** Message clair selon la cause, avec la marche à suivre. */
+function messageErreurGps(code, nom) {
+  if (code === 'integre') return `Vous avez ouvert l'application dans WhatsApp, Facebook ou un autre navigateur intégré : la position y est bloquée.\n→ Touchez ⋮ puis « Ouvrir dans Chrome », ou ouvrez l'icône Belinga Loc de l'écran d'accueil.`;
+  if (code === 'absent') return `Ce navigateur ne donne pas la position. Ouvrez l'application dans Google Chrome.`;
+  if (code === 1) return `Le GPS est peut-être activé, mais Chrome n'a pas le droit de l'utiliser pour Belinga Loc.\n`
+    + `1) Dans Chrome (ou l'application) : touchez le cadenas 🔒 ou ⋮ → « Infos sur le site » → « Autorisations » → Position → « Autoriser ».\n`
+    + `2) Dans les Paramètres du téléphone : Applications → Chrome → Autorisations → Position → « Autoriser seulement si l'appli est en cours d'utilisation », et activez « Utiliser la position exacte ».\n`
+    + `Puis recommencez à ${nom}.`;
+  if (code === 2) return `Le téléphone n'arrive pas à calculer sa position.\n→ Vérifiez que la Localisation est activée, que « Précision de la localisation Google » (ou Wi-Fi / Bluetooth scan) est activée, désactivez le mode économie d'énergie, mettez-vous à découvert et recommencez à ${nom}.`;
+  return `Le GPS n'a pas répondu à temps (souvent à l'intérieur d'un bâtiment).\n→ Sortez à découvert, attendez 30 secondes, désactivez le mode économie d'énergie et recommencez à ${nom}.`;
 }
 
 /** Enregistre une position (formulaire, correction ou « Toujours à… ») : contrôle GPS, file d'attente, envoi. */
@@ -1288,8 +1337,9 @@ async function enregistrerPosition(c, { orig = null, btn, refusGps }) {
   // Correction sans changer de lieu : la position déjà vérifiée est gardée (pas de GPS)
   if (S.ZONES_GPS[c.lieu] && !(orig && orig.lieu === c.lieu)) {
     btn.textContent = '📡 Vérification de votre position…';
-    gps = await positionGps();
-    const refus = S.controleGps(c.lieu, gps);
+    gps = await positionGps(btn);
+    const refus = gpsOk(gps) ? S.controleGps(c.lieu, gps) : messageErreurGps(gps && gps.erreur, S.LIEUX[c.lieu].nom);
+    if (!gpsOk(gps)) gps = null;
     if (refus) { refusGps(refus); return false; }
   }
   const d = { id: uuid(), cid: etat.profil.chauffeur.id, ...c, ...(gps || {}), horodatage: new Date().toISOString(), hors_ligne: !navigator.onLine,
@@ -1318,7 +1368,7 @@ $('#btn-confirmer').addEventListener('click', async () => {
   const btn = $('#btn-confirmer'); btn.disabled = true;
   try {
     await enregistrerPosition(c, { orig: etat.correction, btn, refusGps: (refus) => {
-      const bloc = $('#calcul'); bloc.hidden = false; bloc.className = 'calcul erreur'; bloc.textContent = '📍 ' + refus;
+      const bloc = $('#calcul'); bloc.hidden = false; bloc.className = 'calcul erreur'; bloc.style.whiteSpace = 'pre-line'; bloc.textContent = '📍 ' + refus;
       bloc.scrollIntoView({ block: 'center' });
     } });
   } finally { btn.textContent = etat.correction ? '✅ ENREGISTRER LA CORRECTION' : '✅ CONFIRMER MA POSITION'; btn.disabled = false; }
@@ -1351,7 +1401,7 @@ $('#btn-toujours').addEventListener('click', async () => {
   const btn = $('#btn-toujours'), avant = btn.innerHTML; btn.disabled = true;
   try {
     await enregistrerPosition(c, { btn, refusGps: (refus) => dialogue({ titre: '📍 Position non confirmée',
-      html: `<p>${esc(refus)}</p><p class="aide">Si vous avez changé de lieu, touchez « J'ai changé de position ».</p>` }) });
+      html: `<p>${esc(refus).replace(/\n/g, '<br>')}</p><p class="aide">Si vous avez changé de lieu, touchez « J'ai changé de position ».</p>` }) });
   } finally { btn.innerHTML = avant; btn.disabled = false; }
 });
 

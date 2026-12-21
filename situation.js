@@ -29,7 +29,7 @@
     batouala:   { lat: 0.81,     lng: 13.4311,  rayon_km: 20 },
     libreville: { lat: 0.3901,   lng: 9.4544,   rayon_km: 20 },
   };
-  const PRECISION_MAX_M = 2000;
+  const PRECISION_MAX_M = 5000;   // 2.55 : la « position approximative » d'Android 12+ donne ± 2 à 3 km
   const distanceKm = (lat1, lon1, lat2, lon2) => {
     const r = (x) => x * Math.PI / 180;
     const a = Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
@@ -43,7 +43,7 @@
     if (!gps || gps.latitude == null || gps.longitude == null)
       return `Position GPS introuvable. Activez la localisation (GPS) du téléphone et autorisez-la pour Belinga Localisation, puis recommencez une fois à ${nom}.`;
     if (gps.precision_m != null && gps.precision_m > PRECISION_MAX_M)
-      return `Position GPS trop imprécise (± ${Math.round(gps.precision_m)} m). Mettez-vous à découvert, attendez quelques secondes et recommencez.`;
+      return `Position GPS trop imprécise (± ${Math.round(gps.precision_m)} m). Dans les Paramètres : Applications → Chrome → Autorisations → Position, activez « Utiliser la position exacte ». Puis mettez-vous à découvert et recommencez.`;
     const d = distanceKm(gps.latitude, gps.longitude, z.lat, z.lng);
     if (d > z.rayon_km)
       return `Vous êtes à ${Math.round(d)} km de ${nom}. Vous devez être sur place pour signaler « ${nom} ». Si vous n'y êtes pas, choisissez votre vraie position.`;

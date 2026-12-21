@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.54.0';   // barre HSE clignotante rouge/orange
+const VERSION = 'v2.55.0';   // GPS : cause de l'échec + suivi continu + position approx. ; installation tolérante
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',
@@ -46,7 +46,10 @@ const DELAI_RESEAU_MS = 4000;
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(FICHIERS_APPLI.map((f) => new Request(f, { cache: 'reload' }))))
+      // 2.55 : fichier par fichier — un fichier raté (réseau faible) ne bloque plus l'installation ;
+      // il sera copié au prochain passage par le réseau.
+      .then((cache) => Promise.allSettled(FICHIERS_APPLI.map((f) =>
+        fetch(new Request(f, { cache: 'reload' })).then((rep) => { if (rep.ok) return cache.put(f, rep); }))))
       .then(() => self.skipWaiting())
   );
 });
