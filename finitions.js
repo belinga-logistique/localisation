@@ -1,7 +1,7 @@
 /*
  * Belinga Localisation — © 2026 Samuel OLO OLO — Tous droits réservés. Voir LICENCE.
  *
- * finitions.js (v2.37) — dernières touches, communes aux deux pages. Uniquement du mouvement qui RÉPOND
+ * finitions.js (v2.37, 2.52 : effet « bouton appuyé » sur tout ce qu'on touche) — dernières touches, communes aux deux pages. Uniquement du mouvement qui RÉPOND
  * à une action de la personne (rien qui bouge tout seul), et tout s'arrête si le téléphone demande
  * moins d'animations (prefers-reduced-motion).
  *  - Chauffeur : « tampon du jour » quand la position est enregistrée (comme la fiche de pointage
@@ -102,6 +102,82 @@
       if (b && !b.disabled) vibrer(10);
     }, true);
   }
+
+
+  /* ------------------------------------------------------ 2.52 : effet « bouton appuyé » partout
+     Tout ce qu'on peut toucher (boutons, tuiles, onglets, liens, cases, rubriques…) s'enfonce
+     quand le doigt appuie, puis remonte avec un petit rebond, avec une onde à l'endroit du toucher.
+     Si le doigt glisse (défilement), l'effet s'annule tout de suite. */
+  (function () {
+    var SEL = 'button, a[href], [role="button"], [role="tab"], label, summary, select, ' +
+              'input[type="checkbox"], input[type="radio"], input[type="button"], input[type="submit"], ' +
+              '.btn, .gros, .hero, .statut-btn, .type-btn, .btn-menu, .toujours, .corriger, .tab, .puce, [data-vue], [onclick]';
+    var css2 = [
+      '.appuye { transform: scale(.955) translateY(1px) !important; filter: brightness(.9) saturate(1.05) !important;',
+      '  box-shadow: inset 0 3px 9px rgba(0,0,0,.22), 0 1px 1px rgba(0,0,0,.06) !important; transition: transform .07s ease, filter .07s ease, box-shadow .07s ease !important; }',
+      '.relache { animation: rebond-touche .26s cubic-bezier(.3,1.6,.5,1); }',
+      '@keyframes rebond-touche { 0% { transform: scale(.955); } 60% { transform: scale(1.025); } 100% { transform: scale(1); } }',
+      '.onde-touche { position: fixed; z-index: 9999; pointer-events: none; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;',
+      '  background: rgba(20,168,150,.35); box-shadow: 0 0 0 2px rgba(20,168,150,.35); animation: onde-touche .45s ease-out forwards; }',
+      '@keyframes onde-touche { from { transform: scale(1); opacity: 1; } to { transform: scale(6); opacity: 0; } }',
+      '@media (prefers-reduced-motion: reduce) { .appuye { transform: none !important; } .relache, .onde-touche { animation: none; display: none; } }'
+    ].join('\n');
+    var st2 = document.createElement('style'); st2.textContent = css2; document.head.appendChild(st2);
+
+    function cible(t) {
+      if (!t || !t.closest) return null;
+      if (t.closest('#msg-securite')) return null;
+      var c = t.closest(SEL);
+      if (!c) {   // autre élément cliquable (curseur « main »), 4 niveaux au plus
+        for (var e = t, n = 0; e && e !== document.body && n < 4; e = e.parentElement, n++) {
+          if (getComputedStyle(e).cursor === 'pointer') { c = e; break; }
+        }
+      }
+      if (!c || c.disabled || c.getAttribute('aria-disabled') === 'true') return null;
+      if (c.matches('input[type="text"], input[type="tel"], input[type="number"], input[type="password"], input[type="email"], input[type="date"], textarea')) return null;
+      /* une case ou un bouton radio : on enfonce plutôt son étiquette si elle existe */
+      if (c.matches('input[type="checkbox"], input[type="radio"]') && c.closest('label')) c = c.closest('label');
+      return c;
+    }
+
+    var actif = null, x0 = 0, y0 = 0, t0 = 0, minuteur = null;
+    function lacher(annule) {
+      if (!actif) return;
+      var el = actif; actif = null;
+      var reste = Math.max(0, 110 - (performance.now() - t0));   // un tapotement rapide se voit quand même
+      clearTimeout(minuteur);
+      minuteur = setTimeout(function () {
+        el.classList.remove('appuye');
+        if (!annule && anim) {
+          el.classList.remove('relache'); void el.offsetWidth; el.classList.add('relache');
+          setTimeout(function () { el.classList.remove('relache'); }, 300);
+        }
+      }, annule ? 0 : reste);
+      if (!annule) vibrer(8);
+    }
+    document.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      var c = cible(ev.target);
+      if (!c) return;
+      if (actif && actif !== c) actif.classList.remove('appuye');
+      actif = c; x0 = ev.clientX; y0 = ev.clientY; t0 = performance.now();
+      clearTimeout(minuteur);
+      c.classList.remove('relache');
+      c.classList.add('appuye');
+      if (anim) {
+        var o = document.createElement('span');
+        o.className = 'onde-touche'; o.style.left = ev.clientX + 'px'; o.style.top = ev.clientY + 'px';
+        document.body.appendChild(o);
+        setTimeout(function () { o.remove(); }, 500);
+      }
+    }, { capture: true, passive: true });
+    document.addEventListener('pointermove', function (ev) {
+      if (actif && (Math.abs(ev.clientX - x0) > 10 || Math.abs(ev.clientY - y0) > 10)) lacher(true);
+    }, { capture: true, passive: true });
+    document.addEventListener('pointerup', function () { lacher(false); }, true);
+    document.addEventListener('pointercancel', function () { lacher(true); }, true);
+    window.addEventListener('blur', function () { lacher(true); });
+  })();
 
   /* ------------------------------------------------------ Logistique */
   var situation = !chauffeur && document.getElementById('situation');
