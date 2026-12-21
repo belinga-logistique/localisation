@@ -144,3 +144,12 @@ tr:nth-child(even) td { background: #191919; }
 .hero-pct { color: #00E5FF !important; border-color: rgba(0,229,255,.45) !important; box-shadow: 0 0 12px rgba(0,229,255,.35) !important; }
 #hero-trait { filter: drop-shadow(0 0 6px rgba(0,229,255,.7)); }
 .hero.occupe .hero-coeur { box-shadow: 0 0 0 3px #00E5FF, 0 0 30px rgba(0,229,255,1), 0 0 60px rgba(0,229,255,.5), inset 0 0 30px rgba(0,229,255,.3) !important; }
+
+/* ---------- 2.65 : couronne de graduations (style jauge Figma) à la place de l'arc continu ---------- */
+.hero-couronne { position: absolute; inset: 0; width: 264px; height: 264px; pointer-events: none; }
+.hero-couronne line { transition: stroke .4s ease, filter .4s ease; }
+.hero-arc { display: none !important; }
+.hero-halo { inset: 14px !important; background: radial-gradient(circle, rgba(0,229,255,.12) 0%, rgba(0,229,255,.03) 70%) !important; }
+.hero-halo2 { inset: 30px !important; }
+.hero-coeur { inset: 44px !important; }
+.hero-pct { right: 50%; transform: translateX(50%); bottom: 2px; }
