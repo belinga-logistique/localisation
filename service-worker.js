@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.55.0';   // GPS : cause de l'échec + suivi continu + position approx. ; installation tolérante
+const VERSION = 'v2.56.0';   // bouton QR + bouton rouge de veille (1 min)
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',
@@ -36,6 +36,7 @@ const FICHIERS_APPLI = [
   './manifest.json',
   './icones/icone-192.png',
   './icones/icone-512.png',
+  './icones/qr-chauffeur.png',
   './icones/icone-maskable-512.png',
   './icones/apple-touch-icon.png',
   './polices/plus-jakarta-sans.woff2',
