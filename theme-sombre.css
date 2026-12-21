@@ -130,3 +130,17 @@ tr:nth-child(even) td { background: #191919; }
 .hero-coeur strong { background: linear-gradient(180deg, #FFA733, #FF8A00) !important; color: #121212 !important; padding: 6px 14px; border-radius: 12px;
   font-size: 16px !important; text-transform: uppercase; letter-spacing: .02em; box-shadow: 0 4px 12px rgba(255,138,0,.45); text-shadow: none !important; }
 .hero-coeur small { color: #FFB766 !important; margin-top: 7px !important; }
+
+/* ---------- 2.64 : modèle B « néon cyan » (choisi par Samuel), version plus vive ---------- */
+.hero-halo { background: radial-gradient(circle, rgba(0,229,255,.16) 0%, rgba(0,229,255,.04) 70%) !important; }
+.hero-halo2 { background: rgba(0,229,255,.12) !important; }
+.hero-coeur { background: radial-gradient(circle at 50% 30%, #0F2E3D 0%, #08161F 60%, #040A0F 100%) !important; color: #fff !important;
+  box-shadow: 0 0 0 3px #00E5FF, 0 0 18px rgba(0,229,255,.85), 0 0 42px rgba(0,229,255,.35), inset 0 0 26px rgba(0,229,255,.22), 0 14px 34px rgba(0,0,0,.6) !important; }
+.hero-coeur strong { background: none !important; padding: 0; box-shadow: none !important; color: #6CF2FF !important; font-size: 19px !important;
+  text-transform: uppercase; letter-spacing: .04em; font-weight: 800; text-shadow: 0 0 8px rgba(0,229,255,.95), 0 0 20px rgba(0,229,255,.55) !important; }
+.hero-coeur small { color: #E0FCFF !important; margin-top: 5px !important; }
+.hero-etoile { color: #00E5FF !important; text-shadow: 0 0 8px #00E5FF; }
+.hero-aiguille path { fill: #FF9F1C; } .hero-aiguille circle { stroke: #00E5FF; }
+.hero-pct { color: #00E5FF !important; border-color: rgba(0,229,255,.45) !important; box-shadow: 0 0 12px rgba(0,229,255,.35) !important; }
+#hero-trait { filter: drop-shadow(0 0 6px rgba(0,229,255,.7)); }
+.hero.occupe .hero-coeur { box-shadow: 0 0 0 3px #00E5FF, 0 0 30px rgba(0,229,255,1), 0 0 60px rgba(0,229,255,.5), inset 0 0 30px rgba(0,229,255,.3) !important; }

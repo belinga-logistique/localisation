@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.63.0';   // gros bouton : lieu sur plaque orange (modèle C)
+const VERSION = 'v2.64.0';   // gros bouton néon cyan (modèle B, plus vif)
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',
