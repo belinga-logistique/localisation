@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.67.0';   // manette de gaz : seule façon d'envoyer la position
+const VERSION = 'v2.68.0';   // gros bouton style arrêt d'urgence
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',

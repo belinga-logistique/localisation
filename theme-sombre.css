@@ -176,3 +176,25 @@ tr:nth-child(even) td { background: #191919; }
 .manette-texte { font-size: 13px; font-weight: 700; color: #E0FCFF; line-height: 1.35; max-width: 110px; }
 .manette.secoue { animation: manette-secoue .5s ease; } @keyframes manette-secoue { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
 .manette { gap: 34px !important; padding: 16px 22px !important; } .manette-fente { margin: 0 8px; }
+
+/* ---------- 2.68 : le gros bouton devient un bouton « arrêt d'urgence » (champignon rouge sur socle jaune) ---------- */
+.hero-couronne, .hero-cadran, .hero-etoile { display: none !important; }
+.hero { width: 250px !important; height: 250px !important; }
+/* socle jaune avec bord noir, comme sur les machines */
+.hero-halo { inset: 0 !important; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #FFE45C 0%, #FFD000 60%, #E0B000 100%) !important;
+  box-shadow: 0 0 0 4px #111, 0 0 0 7px #FFD000, 0 14px 30px rgba(0,0,0,.65) !important; }
+/* collier gris métal sous le champignon */
+.hero-halo2 { inset: 30px !important; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #6B7177, #2E3236 70%, #1A1D20) !important;
+  box-shadow: inset 0 3px 4px rgba(255,255,255,.25), 0 4px 10px rgba(0,0,0,.6) !important; }
+/* champignon rouge bombé */
+.hero-coeur { inset: 40px !important; background: radial-gradient(circle at 38% 28%, #FF8A80 0%, #F02B2B 32%, #C40C0C 68%, #7A0000 100%) !important;
+  color: #fff !important; animation: none;
+  box-shadow: inset 0 -10px 18px rgba(0,0,0,.45), inset 0 8px 14px rgba(255,255,255,.35), 0 10px 0 #5A0000, 0 16px 24px rgba(0,0,0,.6) !important;
+  transition: transform .12s ease, box-shadow .12s ease; }
+.hero:active .hero-coeur, .hero.occupe .hero-coeur { transform: translateY(7px) scale(.98) !important;
+  box-shadow: inset 0 -8px 14px rgba(0,0,0,.5), inset 0 6px 10px rgba(255,255,255,.25), 0 3px 0 #5A0000, 0 6px 12px rgba(0,0,0,.6) !important; }
+.hero-coeur strong { background: none !important; padding: 0 !important; box-shadow: none !important; color: #FFFFFF !important; font-size: 18px !important;
+  text-transform: uppercase; letter-spacing: .03em; text-shadow: 0 2px 3px rgba(0,0,0,.6) !important; margin-top: 0 !important; }
+.hero-coeur small { color: #FFE45C !important; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.6); margin-top: 6px !important; }
+.hero-pct { background: #111 !important; color: #FFD000 !important; border: 1px solid #FFD000 !important; box-shadow: none !important; bottom: -6px !important; }
+.hero.retard .hero-pct { color: #FF6B6B !important; border-color: #FF6B6B !important; }
