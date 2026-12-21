@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.56.0';   // bouton QR + bouton rouge de veille (1 min)
+const VERSION = 'v2.57.0';   // CRUD chauffeurs : bouton Supprimer (logistique)
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',

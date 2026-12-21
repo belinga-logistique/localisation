@@ -1035,6 +1035,7 @@ function rendreChauffeurs() {
         <button class="btn sec petit" type="button" data-action="position" data-id="${esc(c.id)}">📝 Position</button>
         <button class="btn sec petit" type="button" data-action="modifier" data-id="${esc(c.id)}">Modifier</button>
         <button class="btn sec petit" type="button" data-action="pin" data-id="${esc(c.id)}">PIN</button>
+        <button class="btn danger petit" type="button" data-action="supprimer" data-id="${esc(c.id)}" title="Supprimer définitivement">🗑 Supprimer</button>
         ${c.bloque ? `<button class="btn sec petit" type="button" data-action="debloquer" data-id="${esc(c.id)}">Débloquer</button>` : ''}
       </td></tr>`).join('') || `<tr><td colspan="7" class="vide">${filtre === 'relancer' ? 'Personne à relancer 👍' : filtre === 'disponibles' ? 'Aucun chauffeur en fin de repos / congé pour le moment.' : 'Aucun chauffeur.'}</td></tr>`;
 }
@@ -1078,6 +1079,7 @@ $('#ch-filtre').addEventListener('change', rendreChauffeurs);
 $('#tab-chauffeurs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-action]'); if (!b) return;
   if (b.dataset.action === 'modifier') editerChauffeur(b.dataset.id);
+  if (b.dataset.action === 'supprimer') supprimerChauffeur(b.dataset.id);
   if (b.dataset.action === 'pin') definirPin(b.dataset.id);
   if (b.dataset.action === 'debloquer') debloquer(b.dataset.id);
   if (b.dataset.action === 'relancer') relancer(b.dataset.id);
@@ -1112,6 +1114,25 @@ async function editerChauffeur(id) {
       return true;
     });
   if (choix === 'ok') { toast(c ? 'Chauffeur modifié ✓' : 'Chauffeur ajouté ✓ — donnez-lui un PIN provisoire.', 'ok', 6000); charger(); }
+}
+/* 2.57 : CRUD complet — suppression définitive d'un chauffeur (confirmation en tapant son matricule). */
+async function supprimerChauffeur(id) {
+  const c = etat.donnees.chauffeurs.find(x => x.id === id); if (!c) return;
+  const choix = await modale(`Supprimer — ${nom(c)}`,
+    `<p><b>⚠️ Suppression définitive.</b> Le compte et tout l'historique de ce chauffeur (déclarations de position, séjours, pointages, alertes) seront effacés. <b>Impossible d'annuler.</b></p>
+     <p class="doux">Pour un simple départ, utilisez plutôt « Modifier » puis décochez « Chauffeur actif » : l'historique est gardé.</p>
+     <label class="champ" for="sup-mat">Pour confirmer, tapez son matricule : <b>${esc(c.matricule)}</b></label>
+     <input id="sup-mat" type="text" autocomplete="off">`,
+    [{ libelle: '🗑 Supprimer définitivement', valeur: 'ok', classe: 'danger' }, { libelle: 'Annuler', valeur: 'annuler', classe: 'sec' }],
+    async () => {
+      if ($('#sup-mat').value.trim().toUpperCase() !== String(c.matricule).trim().toUpperCase())
+        throw new Error('Le matricule tapé ne correspond pas : rien n\'a été supprimé.');
+      await rpc('loc_journaliser', { p_action: 'suppression_chauffeur', p_chauffeur: null, p_details: { matricule: c.matricule, nom: nom(c), telephone: c.telephone } }).catch(() => {});
+      const r = await api(sb.from('loc_chauffeurs').delete().eq('id', c.id).select('id'));
+      if (!r || !r.length) throw new Error('Suppression refusée par le serveur.');
+      return true;
+    });
+  if (choix === 'ok') { toast(`${nom(c)} a été supprimé.`, 'ok', 6000); charger(); }
 }
 async function definirPin(id) {
   const c = etat.donnees.chauffeurs.find(x => x.id === id);
