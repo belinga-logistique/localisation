@@ -116,3 +116,12 @@ tr:nth-child(even) td { background: #191919; }
 @keyframes aiguille-envoi { from { transform: rotate(-110deg); } to { transform: rotate(110deg); } }
 @media (prefers-reduced-motion: reduce) { .hero-aiguille { transition: none; } .hero.occupe .hero-aiguille { animation: none; } }
 .hero-coeur small { color: #DCE8FF !important; opacity: 1 !important; }
+
+/* ---------- 2.62 : cadran « tableau de bord » : face noire, anneau orange, texte blanc bien lisible ---------- */
+.hero-halo { background: rgba(255,138,0,.07) !important; }
+.hero-halo2 { background: rgba(255,138,0,.12) !important; }
+.hero-coeur { background: radial-gradient(circle at 50% 35%, #2A2A2A 0%, #1A1A1A 55%, #0E0E0E 100%) !important; color: #FFFFFF !important;
+  box-shadow: 0 0 0 3px #FF8A00, 0 0 0 7px rgba(255,138,0,.18), 0 14px 34px rgba(0,0,0,.6), inset 0 2px 10px rgba(255,255,255,.06) !important; }
+.hero-coeur strong { color: #FFFFFF !important; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.hero-coeur small { color: #FFB766 !important; }
+.hero-etoile { color: #FF8A00 !important; }
