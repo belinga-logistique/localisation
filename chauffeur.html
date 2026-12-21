@@ -364,7 +364,7 @@ input, select { border-radius: 16px; border: 2px solid #D5E7E4; background: #fff
 .piste-texte .msg::before { color:#FFFFFF !important; }
 @media (prefers-reduced-motion: reduce) { .annonce { animation:none !important; } }
 </style>
-<link rel="stylesheet" href="theme-sombre.css?v=2.65">
+<link rel="stylesheet" href="theme-sombre.css?v=2.67">
 </head>
 <body>
 <!-- 2.31 : message sécurité (3 s) — 2.41 : puis l'écran apparaît en douceur (fondu simple), voir securite.js -->
@@ -466,11 +466,20 @@ window.SECU_CONNECTE = function () {
       <svg class="hero-arc" viewBox="0 0 226 226" aria-hidden="true"><defs><linearGradient id="hero-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00E5FF"/><stop offset="1" stop-color="#2F7BFF"/></linearGradient></defs>
         <circle cx="113" cy="113" r="104" fill="none" stroke="rgba(15,27,45,.10)" stroke-width="10"/>
         <circle id="hero-trait" cx="113" cy="113" r="104" fill="none" stroke="url(#hero-g)" stroke-width="10" stroke-linecap="round" stroke-dasharray="653.5" stroke-dashoffset="653.5"/></svg>
-      <span class="hero-coeur"><span class="hero-cadran"><svg class="hero-jauge" viewBox="0 0 120 74" aria-hidden="true"><path d="M13.0 79.1 A50 50 0 0 1 92.1 23.7" fill="none" stroke="#00B4F0" stroke-width="5" stroke-linecap="butt" opacity=".95"/><path d="M92.1 23.7 A50 50 0 0 1 109.2 53.3" fill="none" stroke="#FF8A00" stroke-width="5" stroke-linecap="butt" opacity=".95"/><path d="M109.2 53.3 A50 50 0 0 1 107.0 79.1" fill="none" stroke="#E53935" stroke-width="5" stroke-linecap="butt" opacity=".95"/><line x1="21.5" y1="76.0" x2="14.0" y2="78.8" stroke="#fff" stroke-width="2" opacity=".85"/><line x1="19.0" y1="62.0" x2="13.0" y2="62.0" stroke="#fff" stroke-width="1.2" opacity=".85"/><line x1="21.5" y1="48.0" x2="14.0" y2="45.2" stroke="#fff" stroke-width="2" opacity=".85"/><line x1="28.6" y1="35.6" x2="24.0" y2="31.8" stroke="#fff" stroke-width="1.2" opacity=".85"/><line x1="39.5" y1="26.5" x2="35.5" y2="19.6" stroke="#fff" stroke-width="2" opacity=".85"/><line x1="52.9" y1="21.6" x2="51.8" y2="15.7" stroke="#fff" stroke-width="1.2" opacity=".85"/><line x1="67.1" y1="21.6" x2="68.5" y2="13.7" stroke="#fff" stroke-width="2" opacity=".85"/><line x1="80.5" y1="26.5" x2="83.5" y2="21.3" stroke="#fff" stroke-width="1.2" opacity=".85"/><line x1="91.4" y1="35.6" x2="97.5" y2="30.5" stroke="#fff" stroke-width="2" opacity=".85"/><line x1="98.5" y1="48.0" x2="104.2" y2="45.9" stroke="#fff" stroke-width="1.2" opacity=".85"/><line x1="101.0" y1="62.0" x2="109.0" y2="62.0" stroke="#fff" stroke-width="2" opacity=".85"/><line x1="98.5" y1="76.0" x2="104.2" y2="78.1" stroke="#fff" stroke-width="1.2" opacity=".85"/><g id="hero-aiguille" class="hero-aiguille"><path d="M57.4 62 L60 18 L62.6 62 Z" fill="#FF8A00"/><circle cx="60" cy="62" r="7" fill="#121212" stroke="#FF8A00" stroke-width="2.5"/></g></svg><span class="hero-ic" id="hero-ic">📍</span></span><strong id="hero-titre">Signaler ma position</strong><small id="hero-sous">Touchez ici</small>
+      <span class="hero-coeur"><span class="hero-cadran"><svg class="hero-jauge" viewBox="0 0 120 74" aria-hidden="true"><path d="M13.0 79.1 A50 50 0 0 1 92.1 23.7" fill="none" stroke="#00B4F0" stroke-width="5" stroke-linecap="butt" opacity=".95"/><path d="M92.1 23.7 A50 50 0 0 1 109.2 53.3" fill="none" stroke="#FF8A00" stroke-width="5" stroke-linecap="butt" opacity=".95"/><path d="M109.2 53.3 A50 50 0 0 1 107.0 79.1" fill="none" stroke="#E53935" stroke-width="5" stroke-linecap="butt" opacity=".95"/><line x1="21.5" y1="76.0" x2="14.0" y2="78.8" stroke="#fff" stroke-width="2" opacity=".85"/><line x1="19.0" y1="62.0" x2="13.0" y2="62.0" stroke="#fff" stroke-width="1.2" opacity=".85"/><line x1="21.5" y1="48.0" x2="14.0" y2="45.2" stroke="#fff" stroke-width="2" opacity=".85"/><line x1="28.6" y1="35.6" x2="24.0" y2="31.8" stroke="#fff" stroke-width="1.2" opacity=".85"/><line x1="39.5" y1="26.5" x2="35.5" y2="19.6" stroke="#fff" stroke-width="2" opacity=".85"/><line x1="52.9" y1="21.6" x2="51.8" y2="15.7" stroke="#fff" stroke-width="1.2" opacity=".85"/><line x1="67.1" y1="21.6" x2="68.5" y2="13.7" stroke="#fff" stroke-width="2" opacity=".85"/><line x1="80.5" y1="26.5" x2="83.5" y2="21.3" stroke="#fff" stroke-width="1.2" opacity=".85"/><line x1="91.4" y1="35.6" x2="97.5" y2="30.5" stroke="#fff" stroke-width="2" opacity=".85"/><line x1="98.5" y1="48.0" x2="104.2" y2="45.9" stroke="#fff" stroke-width="1.2" opacity=".85"/><line x1="101.0" y1="62.0" x2="109.0" y2="62.0" stroke="#fff" stroke-width="2" opacity=".85"/><line x1="98.5" y1="76.0" x2="104.2" y2="78.1" stroke="#fff" stroke-width="1.2" opacity=".85"/><g id="hero-aiguille" class="hero-aiguille"><path d="M57.4 62 L60 18 L62.6 62 Z" fill="#FF8A00"/><circle cx="60" cy="62" r="7" fill="#121212" stroke="#FF8A00" stroke-width="2.5"/></g></svg><span class="hero-ic" id="hero-ic">📍</span></span><strong id="hero-titre">Signaler ma position</strong><small id="hero-sous">Poussez la manette</small>
         <span class="hero-etoile" style="top:30px;left:50px">✦</span><span class="hero-etoile" style="top:58px;right:40px;font-size:10px">✦</span></span>
       <span class="hero-pct" id="hero-pct" hidden>0 %</span>
     </button>
     <p class="hero-info" id="hero-info"></p>
+    <!-- 2.66 : manette de gaz (comme dans un cockpit) : poussez jusqu'en haut pour envoyer la position -->
+    <div class="manette" id="manette" aria-label="Manette : poussez vers le haut pour envoyer votre position">
+      <div class="manette-graduations"><span>ENVOI</span><span>·</span><span>·</span><span>·</span><span>ATTENTE</span></div>
+      <div class="manette-fente" id="manette-fente">
+        <div class="manette-remplissage" id="manette-remp"></div>
+        <button type="button" class="manette-poignee" id="manette-poignee" aria-label="Poussez la manette vers le haut pour envoyer"><span class="manette-grip"></span></button>
+      </div>
+      <div class="manette-texte" id="manette-texte">⬆ Poussez la manette<br>pour envoyer</div>
+    </div>
     <div class="carte" id="ma-situation"></div>
     <button class="toujours" id="btn-toujours" type="button" hidden></button>
     <button class="gros" id="btn-signaler" type="button">📍 SIGNALER MA POSITION ACTUELLE</button>
@@ -1021,11 +1030,11 @@ function majHero() {
     const dejaAuj = m.horodatage && aujourdhui(new Date(m.horodatage).getTime()) === auj;
     $('#hero-ic').textContent = '✅';
     $('#hero-titre').innerHTML = `Toujours à<br>${esc(S.LIEUX[c.lieu].nom)}`;
-    $('#hero-sous').textContent = dejaAuj ? 'Déjà signalé · touchez pour reconfirmer' : 'Touchez pour confirmer';
+    $('#hero-sous').textContent = dejaAuj ? 'Déjà signalé · poussez pour reconfirmer' : 'Poussez la manette ⬇';
   } else {
     $('#hero-ic').textContent = '📍';
     $('#hero-titre').innerHTML = 'Signaler ma<br>position';
-    $('#hero-sous').textContent = 'Touchez ici';
+    $('#hero-sous').textContent = 'Poussez la manette ⬇';
   }
   h.setAttribute('aria-label', $('#hero-titre').textContent + ' · ' + $('#hero-sous').textContent);
   // Phrase sous le cercle
@@ -1040,7 +1049,14 @@ function majHero() {
   // Sans « Toujours à… », le cercle fait le travail du bouton « Signaler » : on ne garde pas deux fois la même action
   $('#btn-signaler').hidden = !c;
 }
+let parManette = false;   // 2.66 : l'envoi se fait en poussant la manette de gaz
 $('#hero').addEventListener('click', () => {
+  if (!parManette) {         // simple toucher du cadran : on montre la manette
+    const m = $('#manette'); if (m) { m.classList.remove('secoue'); void m.offsetWidth; m.classList.add('secoue'); m.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    if (typeof vibrer === 'function') vibrer(20);
+    return;
+  }
+  parManette = false;
   const t = $('#btn-toujours');
   if (!positionReconfirmable()) { $('#btn-signaler').click(); return; }
   if (t.disabled) return;
@@ -1048,6 +1064,31 @@ $('#hero').addEventListener('click', () => {
   t.click();
   const fin = setInterval(() => { if (!t.disabled) { clearInterval(fin); h.classList.remove('occupe'); majHero(); } }, 300);
 });
+/* 2.66 : manette de gaz — glisser la poignée jusqu'en haut déclenche le gros bouton (envoi de la position). */
+(function () {
+  const fente = document.getElementById('manette-fente'), poignee = document.getElementById('manette-poignee'),
+        remp = document.getElementById('manette-remp'), texte = document.getElementById('manette-texte');
+  if (!fente) return;
+  let actif = false, y0 = 0, course = 0, pos = 0;
+  const placer = (p) => { pos = Math.max(0, Math.min(1, p)); poignee.style.transform = `translate(-50%, ${-pos * course}px)`; remp.style.height = (pos * 100) + '%';
+    fente.classList.toggle('pleine', pos > .97); };
+  const mesurer = () => { course = fente.clientHeight - poignee.offsetHeight - 8; };
+  poignee.addEventListener('pointerdown', (e) => { mesurer(); actif = true; y0 = e.clientY + pos * course; poignee.setPointerCapture(e.pointerId); fente.classList.add('tenue'); });
+  poignee.addEventListener('pointermove', (e) => { if (!actif) return; placer((y0 - e.clientY) / course);
+    if (pos > .97 && navigator.vibrate) try { navigator.vibrate(12); } catch {} });
+  const lacher = () => {
+    if (!actif) return; actif = false; fente.classList.remove('tenue');
+    if (pos > .97) {
+      texte.innerHTML = '✅ Envoi en cours…'; parManette = true; const h = document.getElementById('hero'); if (h) h.click();
+      setTimeout(() => { fente.classList.add('retour'); placer(0); texte.innerHTML = '⬆ Poussez la manette<br>pour envoyer'; setTimeout(() => fente.classList.remove('retour'), 600); }, 900);
+    } else { fente.classList.add('retour'); placer(0); setTimeout(() => fente.classList.remove('retour'), 600); }
+  };
+  poignee.addEventListener('pointerup', lacher); poignee.addEventListener('pointercancel', lacher);
+  // clavier / accessibilité : Entrée sur la poignée = envoi
+  poignee.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); parManette = true; document.getElementById('hero').click(); } });
+  window.addEventListener('resize', () => { mesurer(); placer(pos); }); mesurer();
+})();
+
 /** v2.8 : la dernière déclaration (envoyée, 7 jours au plus) peut être corrigée par le chauffeur. */
 function declarationCorrigeable() {
   const m = maSituation();

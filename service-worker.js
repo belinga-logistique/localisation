@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.65.0';   // gros bouton : couronne de graduations (jauge)
+const VERSION = 'v2.67.0';   // manette de gaz : seule façon d'envoyer la position
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',
