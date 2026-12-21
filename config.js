@@ -1,11 +1,11 @@
 /*
- * Belinga Localisation Chauffeurs — © 2026 Samuel OLO OLO — Tous droits réservés.
+ * Belinga Roster Chauffeur — © 2026 Samuel OLO OLO — Tous droits réservés.
  * Logiciel protégé par le droit d'auteur (Accord de Bangui révisé — OAPI, Annexe VII ; droit gabonais).
  * Reproduction, modification, vente ou réutilisation interdites sans autorisation écrite de l'auteur.
  * Voir LICENCE.
  */
 /*
- * Belinga Localisation Chauffeurs — configuration Supabase
+ * Belinga Roster Chauffeur — configuration Supabase
  * ---------------------------------------------------------
  * SEUL endroit où figurent l'adresse du projet et la clé publishable.
  *
@@ -20,7 +20,7 @@
 self.LOC_CONFIG = Object.freeze({
   SUPABASE_URL: 'https://pgoesbhdbmnjscmvsflv.supabase.co',
   SUPABASE_CLE: 'sb_publishable_QLqQLvr7DrGwfwXcM3EE2Q_x8vjMojB',
-  VERSION: '2.58.0',
+  VERSION: '2.59.0',
   // Version 1.10 : clé PUBLIQUE des notifications de rappel (la clé privée est seulement sur le serveur)
   VAPID_PUBLIC: 'BEhwh0QM8sdje8uNO-ZKXwILDsRNrROQpXSSS_GcbuhCAgEbgNs3RLVnJzAJkrN7V0ACDS9ZuF9RZ0Ooydkv4KU'
 });

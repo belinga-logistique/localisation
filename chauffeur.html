@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Belinga Localisation Chauffeurs — © 2026 Samuel OLO OLO — Tous droits réservés.
+  Belinga Roster Chauffeur — © 2026 Samuel OLO OLO — Tous droits réservés.
   Logiciel protégé par le droit d'auteur (Accord de Bangui révisé — OAPI, Annexe VII ; droit gabonais).
   Toute reproduction, modification, adaptation, vente, distribution ou réutilisation, totale ou partielle,
   sans l'autorisation écrite et préalable de l'auteur est interdite et constitue une contrefaçon.
@@ -11,8 +11,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#CDEBE7">
-<meta name="description" content="Belinga Localisation — position des chauffeurs (Site Belinga et sous-sites)">
-<title>Belinga Localisation — Chauffeur</title>
+<meta name="description" content="Belinga Roster Chauffeur — position des chauffeurs (Site Belinga et sous-sites)">
+<title>Belinga Roster Chauffeur</title>
 <link rel="manifest" href="manifest.json">
 <!-- 2.11 : l'invitation d'installation de Chrome est gardée dès l'ouverture de la page (elle peut arriver avant le script principal) -->
 <script>addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__invitationInstallation = e; });</script>
@@ -356,12 +356,12 @@ input, select { border-radius: 16px; border: 2px solid #D5E7E4; background: #fff
 .type-btn { border-radius: 20px; box-shadow: 0 6px 14px rgba(6,70,60,.07); }
 .toast, .toast.succes, .toast.attente { border-radius: 30px; }
 @media (prefers-reduced-motion: reduce) { #hero-trait, .hero-coeur { transition: none; } .hero.occupe .hero-coeur { animation: none; } }
-/* 2.54 : barre HSE clignotante rouge / orange */
-@keyframes hse-clignote { 0%,100% { background:#C62828; box-shadow:0 0 0 0 rgba(198,40,40,.0), 0 4px 14px rgba(198,40,40,.35); } 50% { background:#EF6C00; box-shadow:0 0 0 3px rgba(239,108,0,.35), 0 4px 14px rgba(239,108,0,.4); } }
-.annonce { animation: hse-clignote 1.2s ease-in-out infinite !important; background:#C62828; }
-.annonce-titre { background:#FFD600 !important; color:#1A1A1A !important; font-weight:800; }
+/* 2.59 : barre HSE clignotante en vert (vert foncé <-> vert vif) */
+@keyframes hse-clignote { 0%,100% { background:#06594F; box-shadow:0 4px 14px rgba(6,89,79,.35); } 50% { background:#14A896; box-shadow:0 0 0 3px rgba(20,168,150,.35), 0 4px 14px rgba(20,168,150,.4); } }
+.annonce { animation: hse-clignote 1.2s ease-in-out infinite !important; background:#06594F; }
+.annonce-titre { background:#FFFFFF !important; color:#06594F !important; font-weight:800; }
 .piste-texte .msg { color:#FFFFFF !important; text-shadow:0 1px 1px rgba(0,0,0,.25); }
-.piste-texte .msg::before { color:#FFD600 !important; }
+.piste-texte .msg::before { color:#FFFFFF !important; }
 @media (prefers-reduced-motion: reduce) { .annonce { animation:none !important; } }
 </style>
 </head>
@@ -379,7 +379,7 @@ window.SECU_CONNECTE = function () {
 <script src="finitions.js" defer></script>
 
 <header class="barre">
-  <h1><img class="logo-barre" src="icones/icone-192.png" alt="">Belinga Localisation</h1>
+  <h1><img class="logo-barre" src="icones/icone-192.png" alt="">Belinga Roster Chauffeur</h1>
   <span id="pastille-reseau" class="pastille" role="status">● En ligne</span>
   <button id="btn-menu" class="btn-menu" type="button" aria-label="Menu" hidden>⚙️</button>
   <!-- 2.35 : bande d'images qui défile (photos du terrain + photos libres de droits Unsplash, voir legal.html) -->
@@ -390,7 +390,7 @@ window.SECU_CONNECTE = function () {
 <main>
   <!-- CONNEXION -->
   <section id="e-connexion" class="ecran" hidden>
-    <div class="marque"><img class="logo-marque" src="icones/icone-192.png" alt=""><b>Belinga Localisation</b><span>Espace chauffeur · Logistique Fortescue Belinga</span></div>
+    <div class="marque"><img class="logo-marque" src="icones/icone-192.png" alt=""><b>Belinga Roster Chauffeur</b><span>Espace chauffeur · Logistique Fortescue Belinga</span></div>
     <div class="carte">
       <form id="f-connexion" novalidate>
         <label for="c-tel">Numéro de téléphone</label>
@@ -1321,9 +1321,9 @@ async function positionGps(btn) {
 }
 /** Message clair selon la cause, avec la marche à suivre. */
 function messageErreurGps(code, nom) {
-  if (code === 'integre') return `Vous avez ouvert l'application dans WhatsApp, Facebook ou un autre navigateur intégré : la position y est bloquée.\n→ Touchez ⋮ puis « Ouvrir dans Chrome », ou ouvrez l'icône Belinga Loc de l'écran d'accueil.`;
+  if (code === 'integre') return `Vous avez ouvert l'application dans WhatsApp, Facebook ou un autre navigateur intégré : la position y est bloquée.\n→ Touchez ⋮ puis « Ouvrir dans Chrome », ou ouvrez l'icône Belinga Roster de l'écran d'accueil.`;
   if (code === 'absent') return `Ce navigateur ne donne pas la position. Ouvrez l'application dans Google Chrome.`;
-  if (code === 1) return `Le GPS est peut-être activé, mais Chrome n'a pas le droit de l'utiliser pour Belinga Loc.\n`
+  if (code === 1) return `Le GPS est peut-être activé, mais Chrome n'a pas le droit de l'utiliser pour Belinga Roster.\n`
     + `1) Dans Chrome (ou l'application) : touchez le cadenas 🔒 ou ⋮ → « Infos sur le site » → « Autorisations » → Position → « Autoriser ».\n`
     + `2) Dans les Paramètres du téléphone : Applications → Chrome → Autorisations → Position → « Autoriser seulement si l'appli est en cours d'utilisation », et activez « Utiliser la position exacte ».\n`
     + `Puis recommencez à ${nom}.`;
@@ -1656,7 +1656,7 @@ function majBoutonsInstaller() {
   $('#m-installer').hidden = cacher;
 }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitationInstallation = e; majBoutonsInstaller(); });
-window.addEventListener('appinstalled', () => { invitationInstallation = null; toast("✅ Application installée : ouvrez-la depuis l'icône Belinga Loc de votre écran d'accueil.", 'ok', 7000); });
+window.addEventListener('appinstalled', () => { invitationInstallation = null; toast("✅ Application installée : ouvrez-la depuis l'icône Belinga Roster de votre écran d'accueil.", 'ok', 7000); });
 /* 2.11 : bouton « Télécharger » réparé.
    - l'invitation d'installation de Chrome arrive parfois quelques secondes après l'ouverture : on l'attend (6 s max) ;
    - application déjà installée sur le téléphone (Chrome n'affiche alors plus « Installer ») : on le dit ;
@@ -1697,8 +1697,8 @@ function modeEmploiInstallation() {
       <li>Touchez le menu <b>⋮</b> (en haut à droite).</li>
       <li>Touchez <b>« Ajouter à l'écran d'accueil »</b> (ou <b>« Installer l'application »</b>).</li>
       <li>Choisissez <b>« Installer »</b> puis confirmez.</li></ol>
-      <p class="aide">Si le menu affiche <b>« Ouvrir dans l'application »</b>, l'application est déjà installée : utilisez l'icône <b>Belinga Loc</b>.</p>`;
-  return etapes + `<p class="aide">Ensuite, ouvrez l'application avec l'icône <b>Belinga Loc</b> 📍 de votre écran d'accueil.</p>`;
+      <p class="aide">Si le menu affiche <b>« Ouvrir dans l'application »</b>, l'application est déjà installée : utilisez l'icône <b>Belinga Roster</b>.</p>`;
+  return etapes + `<p class="aide">Ensuite, ouvrez l'application avec l'icône <b>Belinga Roster</b> 📍 de votre écran d'accueil.</p>`;
 }
 /** 2.17 : l'invitation est prête mais le toucher est trop ancien pour Chrome -> on demande un nouveau toucher. */
 function demanderNouveauToucher(btn) {
@@ -1745,7 +1745,7 @@ async function installerAppli(ev) {
   }
   // 3. Déjà installée ?
   if (await dejaInstallee()) {
-    await dialogue({ titre: '✅ Application déjà installée', html: `<p>Belinga Loc est déjà sur ce téléphone. Fermez cette page et ouvrez l'application avec l'icône <b>Belinga Loc</b> 📍 de votre écran d'accueil (ou de la liste des applications).</p>`,
+    await dialogue({ titre: '✅ Application déjà installée', html: `<p>Belinga Roster est déjà sur ce téléphone. Fermez cette page et ouvrez l'application avec l'icône <b>Belinga Roster</b> 📍 de votre écran d'accueil (ou de la liste des applications).</p>`,
       boutons: [{ libelle: "J'ai compris", valeur: 'ok' }] });
     return;
   }

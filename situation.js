@@ -1,4 +1,4 @@
-/* Belinga Localisation 2.0 — situation des chauffeurs (calculs + tableau web imprimable en PDF).
+/* Belinga Roster Chauffeur 2.0 — situation des chauffeurs (calculs + tableau web imprimable en PDF).
    Fonctionne dans le navigateur (window.LocSituation) et dans Node (module.exports).
    Repos (version 2.5) : 7 jours jusqu'à 14 jours sur site, puis 1 jour de repos en plus par jour au-delà
    (15 j → 8 j, 21 j → 14 j, 28 j → 21 j…). */
@@ -41,7 +41,7 @@
     if (!z) return null;
     const nom = LIEUX[lieu].nom;
     if (!gps || gps.latitude == null || gps.longitude == null)
-      return `Position GPS introuvable. Activez la localisation (GPS) du téléphone et autorisez-la pour Belinga Localisation, puis recommencez une fois à ${nom}.`;
+      return `Position GPS introuvable. Activez la localisation (GPS) du téléphone et autorisez-la pour Belinga Roster Chauffeur, puis recommencez une fois à ${nom}.`;
     if (gps.precision_m != null && gps.precision_m > PRECISION_MAX_M)
       return `Position GPS trop imprécise (± ${Math.round(gps.precision_m)} m). Dans les Paramètres : Applications → Chrome → Autorisations → Position, activez « Utiliser la position exacte ». Puis mettez-vous à découvert et recommencez.`;
     const d = distanceKm(gps.latitude, gps.longitude, z.lat, z.lng);
@@ -213,7 +213,7 @@
   function tableau(donnees) {
     const auj = donnees.aujourdhui;
     const quand = `${fr(auj)}${donnees.heure ? ' à ' + donnees.heure : ''}`;
-    const pied = (n) => `<div class="pied"><span>Belinga Localisation · situation au ${esc(quand)} (heure du Gabon)</span><span>${n}</span></div>`;
+    const pied = (n) => `<div class="pied"><span>Belinga Roster Chauffeur · situation au ${esc(quand)} (heure du Gabon)</span><span>${n}</span></div>`;
     const liste = (donnees.chauffeurs || []).map(c => ({ c, s: situation(c, auj) }));
     // Fin de repos / congé (aujourd'hui ou avant), pas encore revenus sur site : comptés avec les disponibles à Libreville
     const nb = (g) => liste.filter(x => x.s.groupe === g && !x.s.disponible).length;

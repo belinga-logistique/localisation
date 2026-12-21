@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>📍 Touche pour voir ta province</title>
-<meta name="description" content="Carte du Gabon : touche ta province, puis signale ta position dans Belinga Localisation, l'application des chauffeurs de Belinga.">
+<meta name="description" content="Carte du Gabon : touche ta province, puis signale ta position dans Belinga Roster Chauffeur, l'application des chauffeurs de Belinga.">
 <meta name="theme-color" content="#7CE3AB">
 <!-- Aperçu WhatsApp / Facebook : grande image tactile -->
 <meta property="og:type" content="website">
@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icones/icone-192.png">
 <style>
-/* Invitation (2.48) : carte du Gabon, 9 provinces, puis ouverture de Belinga Localisation — thème blanc et vert clair */
+/* Invitation (2.48) : carte du Gabon, 9 provinces, puis ouverture de Belinga Roster Chauffeur — thème blanc et vert clair */
 @font-face { font-family: "Plus Jakarta Sans"; src: url("polices/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #111614; background: linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 55%, #EAF9F1 100%); min-height: 100vh; }
@@ -74,8 +74,8 @@ h1 { font-size: 27px; font-weight: 800; margin: 12px 0 4px; letter-spacing: -.01
     <div class="txt"><b id="fiche-nom"></b><span id="fiche-lieu"></span>
       <p class="compte" id="compte"></p></div>
   </div>
-  <a class="bouton" id="ouvrir" href="chauffeur.html">📍 Signaler ma position dans Belinga Localisation</a>
-  <p class="pied">Belinga Localisation — l'application des chauffeurs de Belinga (logistique). Photos : Wikimedia Commons, voir <a href="legal.html">informations légales</a>.</p>
+  <a class="bouton" id="ouvrir" href="chauffeur.html">📍 Signaler ma position dans Belinga Roster Chauffeur</a>
+  <p class="pied">Belinga Roster Chauffeur — l'application des chauffeurs de Belinga (logistique). Photos : Wikimedia Commons, voir <a href="legal.html">informations légales</a>.</p>
 </main>
 <script>
 'use strict';
@@ -89,10 +89,10 @@ document.querySelectorAll('.pin').forEach(b => b.addEventListener('click', () =>
   document.getElementById('fiche-lieu').textContent = b.dataset.lieu;
   f.hidden = false;
   document.getElementById('consigne').textContent = 'Voici ta province ! Maintenant, signale ta position 👇';
-  // Puis ouverture de Belinga Localisation (annoncée, avec compte à rebours)
+  // Puis ouverture de Belinga Roster Chauffeur (annoncée, avec compte à rebours)
   clearInterval(minuterie); let s = 5;
   const c = document.getElementById('compte');
-  const maj = () => { c.textContent = 'Ouverture de Belinga Localisation dans ' + s + ' s…'; };
+  const maj = () => { c.textContent = 'Ouverture de Belinga Roster Chauffeur dans ' + s + ' s…'; };
   maj();
   minuterie = setInterval(() => { s -= 1; if (s <= 0) { clearInterval(minuterie); location.href = 'chauffeur.html'; } else maj(); }, 1000);
   f.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });

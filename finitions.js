@@ -1,5 +1,5 @@
 /*
- * Belinga Localisation — © 2026 Samuel OLO OLO — Tous droits réservés. Voir LICENCE.
+ * Belinga Roster Chauffeur — © 2026 Samuel OLO OLO — Tous droits réservés. Voir LICENCE.
  *
  * finitions.js (v2.37, 2.52 : effet « bouton appuyé » sur tout ce qu'on touche) — dernières touches, communes aux deux pages. Uniquement du mouvement qui RÉPOND
  * à une action de la personne (rien qui bouge tout seul), et tout s'arrête si le téléphone demande

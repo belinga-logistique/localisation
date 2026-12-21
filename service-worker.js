@@ -1,11 +1,11 @@
 /*
- * Belinga Localisation Chauffeurs — © 2026 Samuel OLO OLO — Tous droits réservés.
+ * Belinga Roster Chauffeur — © 2026 Samuel OLO OLO — Tous droits réservés.
  * Logiciel protégé par le droit d'auteur (Accord de Bangui révisé — OAPI, Annexe VII ; droit gabonais).
  * Reproduction, modification, vente ou réutilisation interdites sans autorisation écrite de l'auteur.
  * Voir LICENCE.
  */
 /*
- * Belinga Localisation — service worker (mode hors ligne)
+ * Belinga Roster Chauffeur — service worker (mode hors ligne)
  * ---------------------------------------------------------------------------
  * 1. Garde en mémoire l'application chauffeur : elle s'ouvre même sans réseau.
  *    Stratégie « réseau d'abord » : la dernière version est prise quand le
@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.58.0';   // retrait QR + veille ; couleurs harmonisées vert et blanc
+const VERSION = 'v2.59.0';   // nom Belinga Roster Chauffeur, logo et barre HSE en vert
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',
@@ -200,7 +200,7 @@ self.addEventListener('notificationclick', (event) => {
 self.addEventListener('push', (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { corps: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(d.titre || 'Belinga Localisation', {
+  event.waitUntil(self.registration.showNotification(d.titre || 'Belinga Roster Chauffeur', {
     body: d.corps || 'Signalez votre position.',
     icon: 'icones/icone-192.png', badge: 'icones/icone-192.png',
     tag: d.tag || 'rappel-pointage', renotify: true, requireInteraction: true,

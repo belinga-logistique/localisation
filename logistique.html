@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  Belinga Localisation Chauffeurs — © 2026 Samuel OLO OLO — Tous droits réservés.
+  Belinga Roster Chauffeur — © 2026 Samuel OLO OLO — Tous droits réservés.
   Logiciel protégé par le droit d'auteur (Accord de Bangui révisé — OAPI, Annexe VII ; droit gabonais).
   Toute reproduction, modification, adaptation, vente, distribution ou réutilisation, totale ou partielle,
   sans l'autorisation écrite et préalable de l'auteur est interdite et constitue une contrefaçon.
@@ -12,7 +12,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0B3B34">
 <meta name="robots" content="noindex, nofollow">
-<title>Belinga Localisation — Logistique</title>
+<title>Belinga Roster Chauffeur — Logistique</title>
 <link rel="icon" href="icones/icone-192.png">
 <link rel="manifest" href="manifest-logistique.json">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
@@ -172,7 +172,7 @@ input, select { border-radius: 14px; }
   <div class="connexion">
     <div class="logo">
       <img src="icones/icone-192.png" alt="">
-      <div><h1>Belinga Localisation</h1><p class="sous-titre">Espace logistique · accès réservé</p></div>
+      <div><h1>Belinga Roster Chauffeur</h1><p class="sous-titre">Espace logistique · accès réservé</p></div>
     </div>
     <div id="l-msg" class="message ko" role="alert" hidden></div>
     <form id="f-connexion" novalidate>
@@ -207,7 +207,7 @@ input, select { border-radius: 14px; }
 <!-- APPLICATION -->
 <div id="app" hidden>
   <header class="barre">
-    <h1><img class="logo-barre" src="icones/icone-192.png" alt="">Belinga Localisation</h1>
+    <h1><img class="logo-barre" src="icones/icone-192.png" alt="">Belinga Roster Chauffeur</h1>
     <nav class="onglets" role="tablist">
       <button type="button" role="tab" data-vue="situation" aria-selected="true">📊 Situation</button>
       <button type="button" role="tab" data-vue="chauffeurs" aria-selected="false">👥 Chauffeurs</button>
@@ -740,7 +740,7 @@ async function fabriquerPdf(nomFichier) {
         debut = fin;
       }
     }
-    pdf.setProperties({ title: nomFichier.replace(/\.pdf$/, ''), author: 'Logistique Fortescue Belinga', creator: 'Belinga Localisation' });
+    pdf.setProperties({ title: nomFichier.replace(/\.pdf$/, ''), author: 'Logistique Fortescue Belinga', creator: 'Belinga Roster Chauffeur' });
     return new File([pdf.output('blob')], nomFichier, { type: 'application/pdf' });
   } finally { zone.remove(); }
 }
@@ -797,10 +797,10 @@ async function fabriquerTableur(nomFichier) {
   const COULEURS = { 'Sur site': 'FFDCFCE7', 'Disponible à Libreville pour travailler': 'FFE0F2FE', 'Disponible pour retourner sur site': 'FFFEF3C7',
     'Fin de repos / congé (à affecter)': 'FFCCFBF1', 'En repos': 'FFF3E8FF', 'Congé, maladie ou absence': 'FFE6EEF9', 'Sans pointage': 'FFFEE2E2' };
   const wb = new window.ExcelJS.Workbook();
-  wb.creator = 'Belinga Localisation'; wb.created = new Date();
+  wb.creator = 'Belinga Roster Chauffeur'; wb.created = new Date();
   const ws = wb.addWorksheet('Situation', { views: [{ state: 'frozen', ySplit: 4 }], pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
   ws.mergeCells(1, 1, 1, entetes.length);
-  ws.getCell(1, 1).value = 'Situation des chauffeurs — Belinga Localisation';
+  ws.getCell(1, 1).value = 'Situation des chauffeurs — Belinga Roster Chauffeur';
   ws.getCell(1, 1).font = { name: 'Arial', bold: true, size: 15, color: { argb: VERT } };
   ws.mergeCells(2, 1, 2, entetes.length);
   ws.getCell(2, 1).value = `Au ${S.fr(d.aujourdhui)} à ${heure} (heure du Gabon) · ${lignes.length} chauffeurs actifs`;
@@ -915,7 +915,7 @@ function texteResume() {
   const pasSignale = site.concat(poste).filter(o => !o.x.horodatage || S.gabon(o.x.horodatage).jour !== auj);
   const jamais = L.filter(o => o.s.groupe === 'inconnu');
   return [
-    `📋 *Belinga Localisation — ${S.fr(auj)} à ${heure}*`,
+    `📋 *Belinga Roster Chauffeur — ${S.fr(auj)} à ${heure}*`,
     ``,
     `🏗️ *Sur site : ${site.length}* (${parSite})`,
     `🏙️ *Disponibles à Libreville pour travailler : ${poste.length + finRepos.length}* (${poste.length} pointé${poste.length > 1 ? 's' : ''} à Libreville · ${finRepos.length} fin de repos / congé)`,
@@ -975,15 +975,15 @@ function messageRelance(c, motif) {
 }
 function messageRelanceSansPin(c, motif) {
   const p = c.prenom || c.nom, x = aPlat(c), debut = `Bonjour ${p}, ici la logistique Belinga.`;
-  const signaler = `Merci d'ouvrir l'application Belinga Localisation et de toucher « 📍 Signaler ma position actuelle » : ${URL_APPLI}`;
+  const signaler = `Merci d'ouvrir l'application Belinga Roster Chauffeur et de toucher « 📍 Signaler ma position actuelle » : ${URL_APPLI}`;
   if (motif === 'jamais') return `${debut} Vous n'avez pas encore signalé votre position dans la nouvelle version de l'application. ${signaler} Merci !`;
   if (motif === 'site') return `${debut} Vous n'avez pas encore signalé votre position aujourd'hui. ${signaler} Merci !`;
-  if (motif === 'sortie') return `${debut} Votre sortie du site était prévue le ${S.fr(x.fin_site)}. Merci de signaler votre nouvelle position (ou votre nouvelle date de sortie) dans Belinga Localisation : ${URL_APPLI} Merci !`;
+  if (motif === 'sortie') return `${debut} Votre sortie du site était prévue le ${S.fr(x.fin_site)}. Merci de signaler votre nouvelle position (ou votre nouvelle date de sortie) dans Belinga Roster Chauffeur : ${URL_APPLI} Merci !`;
   if (motif === 'reprise') {
     const s = S.situation(x, etat.donnees.aujourdhui), quoi = s.groupe === 'conge' ? 'congé' : 'repos';
-    return `${debut} Votre ${quoi} s'est terminé le ${S.fr(s.reprise)}. Merci de signaler votre nouvelle position dans Belinga Localisation : ${URL_APPLI} Merci !`;
+    return `${debut} Votre ${quoi} s'est terminé le ${S.fr(s.reprise)}. Merci de signaler votre nouvelle position dans Belinga Roster Chauffeur : ${URL_APPLI} Merci !`;
   }
-  return `${debut} Pensez à activer les alarmes de Belinga Localisation : ouvrez l'application et touchez « 🔔 Activer les alarmes ». ${URL_APPLI} Merci !`;
+  return `${debut} Pensez à activer les alarmes de Belinga Roster Chauffeur : ouvrez l'application et touchez « 🔔 Activer les alarmes ». ${URL_APPLI} Merci !`;
 }
 /** Numéro au format international pour WhatsApp : 077123456 -> 24177123456 */
 function numeroWhatsApp(tel) {
