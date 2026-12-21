@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.60.0';   // thème sombre noir / bleu / orange / cyan
+const VERSION = 'v2.61.0';   // cadran à aiguille dans le gros bouton
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',
