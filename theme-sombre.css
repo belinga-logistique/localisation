@@ -125,3 +125,8 @@ tr:nth-child(even) td { background: #191919; }
 .hero-coeur strong { color: #FFFFFF !important; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 .hero-coeur small { color: #FFB766 !important; }
 .hero-etoile { color: #FF8A00 !important; }
+
+/* ---------- 2.63 : modèle C — le lieu est écrit sur une plaque orange (comme un afficheur de tableau de bord) ---------- */
+.hero-coeur strong { background: linear-gradient(180deg, #FFA733, #FF8A00) !important; color: #121212 !important; padding: 6px 14px; border-radius: 12px;
+  font-size: 16px !important; text-transform: uppercase; letter-spacing: .02em; box-shadow: 0 4px 12px rgba(255,138,0,.45); text-shadow: none !important; }
+.hero-coeur small { color: #FFB766 !important; margin-top: 7px !important; }

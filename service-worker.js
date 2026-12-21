@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.62.0';   // cadran face noire + anneau orange
+const VERSION = 'v2.63.0';   // gros bouton : lieu sur plaque orange (modèle C)
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',
