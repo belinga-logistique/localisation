@@ -6,18 +6,18 @@
  * securite.js (v2.31) — commun à l'application chauffeur et à la page logistique.
  * Seulement pour quelqu'un qui s'est DÉJÀ connecté (chauffeur avec son propre PIN, coordinateur connecté) :
  * rien de tout cela sur l'écran de première connexion.
- * 1. À chaque ouverture : message sécurité HSE plein écran pendant 10 secondes (touchez pour passer).
+ * 1. À chaque ouverture : message sécurité HSE plein écran pendant 3 secondes (touchez pour passer).
  * 2. Ensuite l'écran apparaît en douceur (2.41 : simple fondu, plus de puzzle ni d'étoile).
  * La page indique avant ce fichier : window.SECU_CIBLES (rubriques à poser, dans l'ordre)
  * et window.SECU_CONNECTE (fonction : la personne s'est-elle déjà connectée ?).
  */
 (function () {
   'use strict';
-  var DUREE = 10000;
+  var DUREE = 3000;   // 2.51 : 3 secondes
   var connecte = false;
   try { connecte = typeof window.SECU_CONNECTE === 'function' ? !!window.SECU_CONNECTE() : false; } catch (e) { connecte = false; }
   if (!connecte) return;   // première ouverture / pas encore de PIN : ni message, ni animation
-  var css = `/* 2.28 : message sécurité (HSE) à chaque ouverture de l'application — 2.30 : 10 secondes */
+  var css = `/* 2.28 : message sécurité (HSE) à chaque ouverture de l'application — 2.30 : 10 secondes — 2.51 : 3 secondes */
 #msg-securite { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 22px;
   background: linear-gradient(180deg, #22385A, #0F1B2D); color: #fff; transition: opacity .45s ease; }
 #msg-securite.part { opacity: 0; pointer-events: none; }
@@ -29,7 +29,7 @@
 #msg-securite p { font-size: 1.08rem; line-height: 1.45; margin: 0 auto; max-width: 360px; color: #E6EEF5; }
 #msg-securite .signature-secu { margin-top: 22px; font-size: .85rem; color: #9FE3D8; }
 #msg-securite .temps-secu { height: 5px; background: rgba(255,255,255,.25); border-radius: 99px; overflow: hidden; margin: 18px auto 0; max-width: 260px; }
-#msg-securite .temps-secu i { display: block; height: 100%; width: 100%; background: #5FD3C2; transform-origin: left; animation: secu-temps 10s linear forwards; }
+#msg-securite .temps-secu i { display: block; height: 100%; width: 100%; background: #5FD3C2; transform-origin: left; animation: secu-temps 3s linear forwards; }
 @keyframes secu-entre { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes secu-temps { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { #msg-securite .carte-secu, #msg-securite .temps-secu i { animation: none; } }
