@@ -10,7 +10,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0F1B2D">
+<meta name="theme-color" content="#0B3B34">
 <meta name="robots" content="noindex, nofollow">
 <title>Belinga Localisation — Logistique</title>
 <link rel="icon" href="icones/icone-192.png">
@@ -28,9 +28,9 @@
    Version 2.10 : couleurs du drapeau gabonais (comme l'espace chauffeur depuis la 2.9).
    ========================================================================= */
 :root { --fond:#E5ECE6; --carte:#fff; --texte:#0E1511; --doux:#3C453E; --bord:#C3CDC4; --foret:#00553A; --vert:#00704A;
-        --vert-p:#D4F0E1; --vert-t:#004D32; --terre:#8A6A00; --terre-p:#FFEFA6; --terre-t:#4A3A00; --rouge:#B01818; --rouge-p:#FBD9D7;
-        --violet:#2557A0; --violet-p:#D9E5F8; --violet-t:#183565; --gab-jaune:#FCD116;
-        --drapeau: linear-gradient(90deg, #009E60 0 33.34%, #FCD116 33.34% 66.67%, #3A75C4 66.67% 100%); }
+        --vert-p:#D4F0E1; --vert-t:#004D32; --terre:#097568; --terre-p:#DDF3EF; --terre-t:#06594F; --rouge:#B01818; --rouge-p:#FBD9D7;
+        --violet:#0B8578; --violet-p:#E8F6F4; --violet-t:#06594F; --gab-jaune:#5FD3C2;
+        --drapeau: linear-gradient(90deg, #009E60 0 33.34%, #5FD3C2 33.34% 66.67%, #0B8578 66.67% 100%); }
 * { box-sizing: border-box; }
 body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--fond); color:var(--texte); font-size:15px; }
 [hidden] { display:none !important; }
@@ -81,21 +81,21 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .tab tr.inactif td { opacity:.55; }
 .tab .actions { white-space:nowrap; text-align:right; }
 .defile { overflow-x:auto; }
-.puce { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:999px; background:#F1F5F9; color:#334155; white-space:nowrap; }
+.puce { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:999px; background:#F6FBFA; color:#334155; white-space:nowrap; }
 .puce.vert { background:var(--vert-p); color:var(--vert-t); } .puce.terre { background:var(--terre-p); color:var(--terre-t); }
 .puce.rouge { background:var(--rouge-p); color:var(--rouge); } .puce.violet { background:var(--violet-p); color:var(--violet-t); }
 .vide { color:var(--doux); font-style:italic; text-align:center; padding:18px; }
 .btn.wa { background:#128C7E; }
 .btn.appel { background:#fff; color:var(--vert-t); border:1px solid #9CC9B3; padding:6px 9px; } .btn.appel.wa2 { color:#128C7E; border-color:#9FD8CF; }
 .resume-texte { width:100%; min-height:320px; box-sizing:border-box; font:15px/1.55 inherit; font-family:inherit; padding:12px; border:1px solid #CBD5D1; border-radius:10px; white-space:pre-wrap; }
-.puce.dispo { background:#DCFCE7; color:#166534; } .puce.mission { background:#FEF3C7; color:#78350F; }
-.puce.repos_ville { background:#E2E8F0; color:#1E293B; } .puce.indisponible { background:#FFEDD5; color:#7C2D12; } .puce.non-indique { background:#F1F5F9; color:#475569; }
+.puce.dispo { background:#DCFCE7; color:#166534; } .puce.mission { background:#E8F6F4; color:#06594F; }
+.puce.repos_ville { background:#DCEBE8; color:#1E293B; } .puce.indisponible { background:#E8F6F4; color:#7C2D12; } .puce.non-indique { background:#F6FBFA; color:#475569; }
 /* 2.45 : réserve de Libreville */
 .reserve h2 { margin:0 0 4px; font-size:18px; color:var(--foret); } .reserve .doux { margin:0 0 10px; }
 .reserve .compte { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
 .reserve td.rang { font-weight:800; color:var(--doux); width:34px; text-align:center; }
 .jours { display:inline-block; min-width:74px; text-align:center; font-weight:800; font-size:13px; padding:4px 8px; border-radius:8px; }
-.jours.j0 { background:#FEF3C7; color:#78350F; } .jours.j1 { background:#DCFCE7; color:#166534; } .jours.j2 { background:#FFEDD5; color:#9A3412; } .jours.j3 { background:#FEE2E2; color:#991B1B; }
+.jours.j0 { background:#E8F6F4; color:#06594F; } .jours.j1 { background:#DCFCE7; color:#166534; } .jours.j2 { background:#E8F6F4; color:#06594F; } .jours.j3 { background:#FEE2E2; color:#991B1B; }
 .reserve tr.pause td { opacity:.6; } .btn.wa.fait { background:#fff; color:#128C7E; border:1px solid #128C7E; }
 .relance-info { display:block; font-size:11px; color:var(--doux); margin-top:3px; text-align:right; }
 .bandeau-relance { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#fff; border-radius:12px; padding:10px 14px; margin-bottom:14px;
@@ -111,7 +111,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .fenetre { background:#fff; border-radius:16px; padding:20px; width:100%; max-width:560px; max-height:92vh; overflow:auto; }
 .fenetre h3 { margin:0 0 8px; }
 .actions-modale { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; }
-.toast { position:fixed; left:50%; transform:translateX(-50%); bottom:18px; z-index:60; background:#1F2937; color:#fff; padding:12px 16px; border-radius:10px; font-weight:600; max-width:92vw; }
+.toast { position:fixed; left:50%; transform:translateX(-50%); bottom:18px; z-index:60; background:#0B3B34; color:#fff; padding:12px 16px; border-radius:10px; font-weight:600; max-width:92vw; }
 .toast.ok { background:var(--foret); }
 /* Version 2.3 : bip + fil des signalements + installation */
 .btn.bip-off { opacity:.75; }
@@ -136,28 +136,28 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 
 /* ====================== 2.49 : THÈME « MIDNIGHT NAVY & TEAL » (proposition A) ====================== */
 @font-face { font-family: "Plus Jakarta Sans"; src: url("polices/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
-:root { --fond:#F4F7FA; --texte:#0F1B2D; --doux:#475467; --bord:#D5DEE6; --foret:#0F1B2D; --vert:#0B8578; --vert-p:#E8F6F4; --vert-t:#06594F;
-        --violet:#22385A; --gab-jaune:#5FD3C2; --drapeau: linear-gradient(90deg, #0B8578, #5FD3C2); }
+:root { --fond:#F6FBFA; --texte:#0B3B34; --doux:#3F5D56; --bord:#CFE7E3; --foret:#0B3B34; --vert:#0B8578; --vert-p:#E8F6F4; --vert-t:#06594F;
+        --violet:#06594F; --gab-jaune:#5FD3C2; --drapeau: linear-gradient(90deg, #0B8578, #5FD3C2); }
 body { font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 h1, h2, h3 { letter-spacing: -.01em; }
-.barre { background: linear-gradient(180deg, #22385A 0%, #0F1B2D 100%); border-bottom: 4px solid #0B8578; border-image: var(--drapeau) 1; box-shadow: 0 6px 18px rgba(8,40,60,.22); }
-.connexion { border-top: 6px solid #0B8578; border-image: var(--drapeau) 1; box-shadow: 0 10px 30px rgba(8,40,60,.12); }
+.barre { background: linear-gradient(180deg, #06594F 0%, #0B3B34 100%); border-bottom: 4px solid #0B8578; border-image: var(--drapeau) 1; box-shadow: 0 6px 18px rgba(6,70,60,.22); }
+.connexion { border-top: 6px solid #0B8578; border-image: var(--drapeau) 1; box-shadow: 0 10px 30px rgba(6,70,60,.12); }
 .btn { background: linear-gradient(180deg, #14A896 0%, #0B8578 100%); box-shadow: 0 3px 0 #06594F; }
-.btn.sec { background:#fff; color:#0F1B2D; border:1px solid var(--bord); box-shadow: 0 2px 0 #E4E9EE; }
+.btn.sec { background:#fff; color:#0B3B34; border:1px solid var(--bord); box-shadow: 0 2px 0 #E3EFEC; }
 .btn.danger { background: var(--rouge); box-shadow: 0 3px 0 #7A1010; }
 .btn.lien { background:none; box-shadow:none; }
 .btn.appel { background:#fff; color:#0B8578; border-color:#BFE3DD; box-shadow:none; }
 input:focus, select:focus { outline:3px solid rgba(20,168,150,.40); border-color:#0B8578; }
-.toast.ok { background:#0F1B2D; }
+.toast.ok { background:#0B3B34; }
 
 /* 2.50 : style « soft » : fond doux, cartes très arrondies, boutons pilules */
-body { background: linear-gradient(180deg, #DDEFEC 0%, #E3ECF7 40%, #EEF2F8 100%) fixed; }
-.btn { border-radius: 40px; background: linear-gradient(90deg, #14A896 0%, #0B8578 55%, #22385A 100%); box-shadow: 0 6px 14px rgba(8,90,80,.22); }
-.btn.sec { border-radius: 40px; box-shadow: 0 4px 10px rgba(8,40,60,.06); }
+body { background: linear-gradient(180deg, #DDEFEC 0%, #E8F6F4 40%, #F6FBFA 100%) fixed; }
+.btn { border-radius: 40px; background: linear-gradient(90deg, #14A896 0%, #0B8578 55%, #06594F 100%); box-shadow: 0 6px 14px rgba(8,90,80,.22); }
+.btn.sec { border-radius: 40px; box-shadow: 0 4px 10px rgba(6,70,60,.06); }
 .btn.danger { background: var(--rouge); box-shadow: 0 6px 14px rgba(160,20,20,.2); }
 .btn.lien, .btn.appel { box-shadow: none; }
 input, select { border-radius: 14px; }
-.connexion { border-radius: 26px; border-top: 0; border-image: none; box-shadow: 0 16px 40px rgba(8,40,60,.12); }
+.connexion { border-radius: 26px; border-top: 0; border-image: none; box-shadow: 0 16px 40px rgba(6,70,60,.12); }
 </style>
 </head>
 <body>
