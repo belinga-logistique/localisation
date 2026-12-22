@@ -61,6 +61,8 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .piste-images figcaption b { display: block; font-size: 12.5px; letter-spacing: .2px; color: #5FD3C2; }
 @keyframes images-defile { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .piste-images { animation: none; } }
+/* 2.71 : pause du défilement quand l'onglet/l'appli n'est pas affiché (économie de batterie) */
+html.page-cachee .piste-texte, html.page-cachee .piste-images { animation-play-state: paused; }
 .barre h1 { font-size: 18px; margin: 0; flex: 1; display: flex; align-items: center; gap: 9px; }
 .logo-barre { width: 30px; height: 30px; border-radius: 8px; flex: none; box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
 .logo-marque { display: block; width: 76px; height: 76px; margin: 0 auto 10px; border-radius: 18px; }
@@ -161,9 +163,11 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 .toast.succes { background: var(--vert-f); } .toast.erreur { background: var(--rouge); } .toast.attente { background: var(--terre-t); }
 /* Écran d'alarme (continue dès 6 h) */
 #alarme { position: fixed; inset: 0; z-index: 9999; background: #B91C1C; color: #fff; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; text-align: center; padding: 24px 20px; animation: alarme-clignote 1s steps(2) infinite; }
+  align-items: center; justify-content: center; text-align: center; padding: 24px 20px; }
 #alarme[hidden] { display: none !important; }
-@keyframes alarme-clignote { 50% { background: #7F1D1D; } }
+/* 2.71 : clignotement en opacité (overlay) plutôt qu'en recoloration du fond — moins coûteux à calculer sur les téléphones d'entrée de gamme */
+#alarme::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #7F1D1D; opacity: 0; animation: alarme-clignote 1s steps(2) infinite; }
+@keyframes alarme-clignote { 50% { opacity: 1; } }
 #alarme .cloche { font-size: 4.5rem; line-height: 1; animation: alarme-sonne .5s ease-in-out infinite alternate; }
 @keyframes alarme-sonne { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
 #alarme h2 { font-size: 1.7rem; line-height: 1.15; margin: 14px 0 8px; text-transform: uppercase; color: #fff; }
@@ -172,7 +176,7 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 #alarme #alarme-toujours { background: #5FD3C2; color: #3B2F00; }
 #alarme #alarme-toujours + #alarme-pointer { margin-top: 12px; background: transparent; color: #fff; border: 2px solid #fff; box-shadow: none; font-size: 17px; padding: 14px; }
 #alarme .petit { color: #fff; font-size: .95rem; margin-top: 16px; max-width: 420px; }
-@media (prefers-reduced-motion: reduce) { #alarme, #alarme .cloche { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #alarme::before, #alarme .cloche { animation: none; } }
 
 /* ====================== 2.47/2.48 : THÈME BLANC ET VERT FLUO, EN RELIEF (3D) ======================
    Deux couleurs seulement : fond blanc et un vert clair, textes en noir. Police Plus Jakarta Sans (dans l'appli, marche hors ligne).
@@ -1716,6 +1720,8 @@ $('#alarme-pointer').addEventListener('click', () => {
 });
 setInterval(() => { verifierAlarme(); if (etat.ecran === 'accueil') { $('#ma-situation').innerHTML = texteSituation(maSituation()); animerBarres($('#ma-situation')); } }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { verifierAlarme(); envoyerFile(); } });
+/* 2.71 : bandeau HSE défilant mis en pause quand l'onglet/l'appli n'est pas affiché (économie de batterie) */
+document.addEventListener('visibilitychange', () => { document.documentElement.classList.toggle('page-cachee', document.hidden); });
 
 /* ---------------------------------------------------------------- Menu */
 /* Télécharger (installer) l'application : bouton visible tant qu'elle n'est pas ouverte depuis l'écran d'accueil */

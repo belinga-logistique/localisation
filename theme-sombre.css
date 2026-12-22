@@ -84,11 +84,13 @@ tr:nth-child(even) td { background: #191919; }
 .piste.dl .pct, .dl-tete b { color: #FFFFFF !important; }
 
 /* ---------- barre HSE : clignote orange / orange foncé, texte blanc ---------- */
-@keyframes hse-sombre { 0%,100% { background:#FF8A00; box-shadow:0 0 0 0 rgba(255,138,0,0); } 50% { background:#C25E00; box-shadow:0 0 0 3px rgba(255,138,0,.30); } }
-.annonce { animation: hse-sombre 1.2s ease-in-out infinite !important; background: #FF8A00; border: 0 !important; }
+/* 2.71 : clignotement en opacité (overlay) plutôt qu'en recoloration du fond + ombre — moins coûteux à calculer sur les téléphones d'entrée de gamme */
+.annonce { position: relative; background: #FF8A00 !important; border: 0 !important; }
+.annonce::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #C25E00; opacity: 0; animation: hse-sombre 1.2s ease-in-out infinite !important; }
+@keyframes hse-sombre { 50% { opacity: 1; } }
 .annonce-titre { background: #121212 !important; color: #FF8A00 !important; }
 .piste-texte .msg, .piste-texte .msg::before { color: #FFFFFF !important; }
-@media (prefers-reduced-motion: reduce) { .annonce { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .annonce::after { animation: none !important; } }
 
 /* l'export PDF reste sur fond blanc */
 .export-pdf, .export-pdf * { background-color: initial; color: #111 !important; }
