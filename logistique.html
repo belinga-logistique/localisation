@@ -121,6 +121,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .signal .q { color:#6B7280; font-size:12px; margin-top:2px; }
 .signal.hl { border-color:var(--gab-jaune); }
 @keyframes arrive { from { transform:translateY(20px); opacity:0; } to { transform:none; opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .signal { animation:none; } }
 .btn-installer-cnx { margin-top:16px; width:100%; } .toast.ko { background:var(--rouge); } .toast.att { background:var(--terre-t); }
 @media (max-width: 700px) {
   .barre h1 { font-size:16px; } .barre .droite span { display:none; }
