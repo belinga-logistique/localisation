@@ -1,0 +1,59 @@
+/* =====================================================================
+   2.70 : SURCOUCHE « ROUGE FONCÉ & BLANC » — coordination logistique uniquement.
+   Chargée APRÈS theme-sombre.css, sur logistique.html seulement
+   (chauffeur.html continue de charger theme-sombre.css sans cette surcouche).
+   Remplace les accents bleu électrique / cyan / orange du thème sombre par
+   du rouge foncé, en gardant les mêmes fonds noirs et le texte blanc.
+   Le rouge « danger » (bouton Supprimer, erreurs) reste une teinte plus
+   sombre pour qu'on le distingue encore du rouge d'accent principal.
+   ===================================================================== */
+:root {
+  --cyan: #B01818; --bleu: #7A0E0E; --bleu-c: #A61B1B; --orange: #C62828; --orange-c: #D84343;
+  --vert: #7A0E0E; --vert-p: #3A1414; --vert-t: #FFC9C9; --vert-f: #5A0A0A;
+  --terre: #C62828; --terre-p: #3A1414; --terre-t: #FFADAD;
+  --violet: #7A0E0E; --violet-p: #3A1414; --violet-t: #FFC9C9;
+  --gab-jaune: #C62828; --drapeau: linear-gradient(90deg, #7A0E0E, #B01818);
+}
+
+.barre h1, .marque b { color: #FF6B6B !important; }
+.etiquette { color: #FF6B6B !important; }
+.logo-marque, .logo-barre { box-shadow: 0 0 0 2px #1E1E1E, 0 6px 18px rgba(176,24,24,.30) !important; }
+
+/* boutons principaux : rouge foncé au lieu de bleu électrique */
+.gros, .toujours, .btn, #btn-retour, .gros.bleu:not(:disabled), .ok-rond {
+  background: #8B0000 !important; box-shadow: 0 8px 22px rgba(139,0,0,.40) !important; }
+.gros:active, .toujours:active, .btn:active, #btn-retour:active { box-shadow: 0 2px 8px rgba(139,0,0,.35) !important; }
+#c-btn, #l-btn, button[type="submit"].btn, .btn.cyan { background: #B01818 !important; color: #FFFFFF !important; box-shadow: 0 8px 22px rgba(176,24,24,.35) !important; }
+.gros.secondaire-gros, .btn.orange, .btn.wa { background: #A61B1B !important; }
+.btn.lien { color: #FF6B6B !important; }
+/* le rouge « danger » reste distinct : plus sombre, presque bordeaux */
+.btn.danger { background: #4A0404 !important; box-shadow: 0 6px 16px rgba(74,4,4,.45) !important; }
+
+.statut-btn[aria-pressed="true"], .type-btn[aria-pressed="true"], .statut-btn[aria-pressed="true"][data-statut] {
+  background: #8B0000 !important; border-color: #8B0000 !important; box-shadow: 0 6px 18px rgba(139,0,0,.4) !important; }
+.onglets button[aria-selected="true"] { background: #B01818 !important; border-color: #B01818 !important; }
+
+input:focus, select:focus, textarea:focus { outline: 2px solid #B01818 !important; border-color: #B01818 !important; }
+
+.calcul, .calcul.repos, .calcul.conge, .message.succes, .message.attente, .info-alarme.ok, .bandeau-correction, .attente-envoi, .message.att {
+  border-left: 4px solid #B01818 !important; }
+.toast, .toast.succes, .toast.attente, .toast.ok { border: 1px solid #B01818 !important; }
+
+.puce.vert, .puce.dispo { background: #8B0000 !important; }
+.puce.repos_ville, .puce.repos { background: #3A1414 !important; color: #FFADAD !important; border-color: #C62828; }
+.jours.j0 { background: #3A1414 !important; }
+th { color: #FF6B6B !important; }
+
+.piste i, .piste.long i, .piste.repos i, .piste.conge i, .piste.dl i, .piste.dl.long i { background: linear-gradient(90deg, #7A0E0E, #B01818) !important; }
+.annonce-titre { color: #FF8A8A !important; }
+.onde-touche { background: rgba(176,24,24,.35) !important; }
+
+/* tableau de bord « situation » */
+#situation .chiffre { border-left: 6px solid #B01818 !important; }
+#situation .chiffre b { color: #FF6B6B !important; text-shadow: 0 0 10px rgba(176,24,24,.35); }
+#situation .chiffre.c-repos { border-left-color: #C62828 !important; } #situation .chiffre.c-repos b { color: #FF8A8A !important; text-shadow: 0 0 10px rgba(198,40,40,.35); }
+#situation .chiffre.c-conge { border-left-color: #8FB6FF !important; } #situation .chiffre.c-conge b { color: #A9C6FF !important; }
+#situation .chiffre.c-dispo { border-left-color: #3DDC84 !important; } #situation .chiffre.c-dispo b { color: #5CF29A !important; }
+#situation .chiffre.c-inconnu { border-left-color: #FF5252 !important; } #situation .chiffre.c-inconnu b { color: #FF7070 !important; }
+#situation .graphe i { background: linear-gradient(90deg, #B01818, #7A0E0E) !important; box-shadow: 0 0 8px rgba(176,24,24,.45) !important; }
+#situation th { background: #0E0E0E !important; color: #FF6B6B !important; }
