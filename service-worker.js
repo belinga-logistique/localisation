@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.69.0';   // tableau de bord logistique lisible en thème sombre
+const VERSION = 'v2.72.0';   // bascule chauffeur ↔ logistique en un toucher
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',

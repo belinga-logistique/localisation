@@ -144,6 +144,7 @@ select:focus, input:focus { outline: 3px solid var(--gab-jaune); border-color: v
 .info-alarme.urgent { background: var(--rouge-p); color: var(--rouge); }
 .info-alarme.ok { background: var(--vert-p); color: var(--vert-f); }
 .bonjour { font-size: 20px; font-weight: 700; margin: 4px 0 14px; }
+a.vers-logistique { text-align: center; text-decoration: none; } #btn-logistique { margin: 0 0 16px; }
 .ok-rond { width: 84px; height: 84px; border-radius: 50%; background: var(--vert); color: #fff; font-size: 46px; line-height: 84px; margin: 0 auto 14px; text-align: center; }
 .centre { text-align: center; }
 .attente-envoi { font-size: 14px; text-align: center; color: var(--terre-t); background: var(--terre-p); border-radius: 10px; padding: 8px; margin-top: 12px; }
@@ -368,7 +369,7 @@ input, select { border-radius: 16px; border: 2px solid #D5E7E4; background: #fff
 .piste-texte .msg::before { color:#FFFFFF !important; }
 @media (prefers-reduced-motion: reduce) { .annonce { animation:none !important; } }
 </style>
-<link rel="stylesheet" href="theme-sombre.css?v=2.69">
+<link rel="stylesheet" href="theme-sombre.css?v=2.72">
 </head>
 <body>
 <!-- 2.31 : message sécurité (3 s) — 2.41 : puis l'écran apparaît en douceur (fondu simple), voir securite.js -->
@@ -376,6 +377,8 @@ input, select { border-radius: 16px; border: 2px solid #D5E7E4; background: #fff
 window.SECU_CIBLES = '.barre, main > section:not([hidden]) > *';
 /* déjà connecté = session gardée sur le téléphone, PIN personnel choisi et accord donné */
 window.SECU_CONNECTE = function () {
+  /* 2.72 : retour depuis l'espace logistique = pas une nouvelle ouverture, le message n'est pas répété */
+  if (sessionStorage.getItem('loc-bascule')) { sessionStorage.removeItem('loc-bascule'); return false; }
   var j = JSON.parse(localStorage.getItem('loc.jeton') || 'null'), p = JSON.parse(localStorage.getItem('loc.profil') || 'null');
   return !!(j && p && !p.pin_a_changer && p.consentement);
 };
@@ -408,6 +411,7 @@ window.SECU_CONNECTE = function () {
       <button id="c-oubli" class="lien" type="button">PIN oublié ?</button>
     </div>
     <button class="btn installer-ch" type="button" data-installer hidden>📲 Télécharger l'application sur mon téléphone</button>
+    <a class="lien vers-logistique centre" href="logistique.html">🔁 Espace logistique (responsables)</a>
     <p class="info">La première connexion nécessite du réseau. Ensuite, l'application s'ouvre aussi sans réseau.</p>
   </section>
 
@@ -463,6 +467,8 @@ window.SECU_CONNECTE = function () {
   <!-- ACCUEIL -->
   <section id="e-accueil" class="ecran" hidden>
     <div class="bonjour" id="bonjour">Bonjour 👋</div>
+    <!-- 2.72 : visible seulement sur un téléphone où l'espace logistique a déjà été ouvert -->
+    <a class="btn secondaire vers-logistique" id="btn-logistique" href="logistique.html" hidden>🔁 Passer en espace logistique</a>
     <div id="info-alarme" class="info-alarme" role="status" hidden></div>
     <!-- 2.50 : style « soft » : grand cercle central (action principale) avec l'arc de progression du séjour -->
     <button class="hero" id="hero" type="button" aria-describedby="hero-info">
@@ -626,6 +632,7 @@ window.SECU_CONNECTE = function () {
     <p class="aide" id="menu-compte"></p>
     <button class="btn" id="m-notif" type="button">🔔 Activer les alarmes</button>
     <button class="btn secondaire" id="m-installer" type="button" hidden>📲 Télécharger l'application</button>
+    <a class="btn secondaire vers-logistique" href="logistique.html">🔁 Espace logistique (responsables)</a>
     <button class="btn secondaire" id="m-pin" type="button">🔑 Changer mon PIN</button>
     <button class="btn secondaire" id="m-deconnexion" type="button">Se déconnecter</button>
     <button class="lien" id="m-retirer" type="button">Retirer mon accord</button>
@@ -1832,6 +1839,12 @@ async function installerAppli(ev) {
 }
 document.querySelectorAll('[data-installer]').forEach(b => b.addEventListener('click', installerAppli));
 majBoutonsInstaller();
+/* 2.72 : bascule chauffeur → logistique. Les deux connexions restent gardées, on ne se déconnecte d'aucun côté. */
+document.querySelectorAll('.vers-logistique').forEach(a => a.addEventListener('click', (e) => {
+  if (!navigator.onLine) { e.preventDefault(); fermerMenu(); toast('Pas de réseau : l\'espace logistique a besoin d\'Internet.', 'attente'); return; }
+  try { sessionStorage.setItem('loc-bascule', '1'); } catch { /* ignoré */ }
+}));
+$('#btn-logistique').hidden = !(localStorage.getItem('loc-logistique-auth') || localStorage.getItem('loc-logistique-utilise'));
 $('#btn-menu').addEventListener('click', () => {
   const c = etat.profil && etat.profil.chauffeur;
   $('#menu-compte').innerHTML = c ? `<b>${esc((c.prenom ? c.prenom + ' ' : '') + c.nom)}</b> · matricule ${esc(c.matricule)} · ${esc(c.telephone)}` : '';

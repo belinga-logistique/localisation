@@ -122,9 +122,11 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .signal.hl { border-color:var(--gab-jaune); }
 @keyframes arrive { from { transform:translateY(20px); opacity:0; } to { transform:none; opacity:1; } }
 @media (prefers-reduced-motion: reduce) { .signal { animation:none; } }
+a.btn { text-decoration:none; }
 .btn-installer-cnx { margin-top:16px; width:100%; } .toast.ko { background:var(--rouge); } .toast.att { background:var(--terre-t); }
 @media (max-width: 700px) {
   .barre h1 { font-size:16px; } .barre .droite span { display:none; }
+  .barre .droite { margin-left:0; width:100%; flex-wrap:wrap; } .barre .droite .btn { white-space:nowrap; }   /* 2.72 : rien ne dépasse sur téléphone */
   .grille2 { grid-template-columns:1fr; }
   .outils .info { margin-left:0; width:100%; }
 }
@@ -160,13 +162,13 @@ body { background: linear-gradient(180deg, #DDEFEC 0%, #E8F6F4 40%, #F6FBFA 100%
 input, select { border-radius: 14px; }
 .connexion { border-radius: 26px; border-top: 0; border-image: none; box-shadow: 0 16px 40px rgba(6,70,60,.12); }
 </style>
-<link rel="stylesheet" href="theme-sombre.css?v=2.69">
+<link rel="stylesheet" href="theme-sombre.css?v=2.72">
 <link rel="stylesheet" href="theme-logistique-rouge.css?v=2.70">
 </head>
 <body>
 <!-- 2.31 : message sécurité (3 s) — 2.41 : puis la page apparaît en douceur (fondu simple), voir securite.js -->
 <script>window.SECU_CIBLES = '#e-connexion:not([hidden]) .connexion > *, #app:not([hidden]) .barre, #app:not([hidden]) main > section:not([hidden]) > .outils, #app:not([hidden]) #bandeau-relance:not([hidden]), #app:not([hidden]) .sit > .diapo, #app:not([hidden]) main > section:not([hidden]) > .tableau, #app:not([hidden]) main > section:not([hidden]) > table';</script>
-<script>window.SECU_CONNECTE = function () { return !!localStorage.getItem('loc-logistique-auth'); };</script>
+<script>window.SECU_CONNECTE = function () { if (sessionStorage.getItem('loc-bascule')) { sessionStorage.removeItem('loc-bascule'); return false; } return !!localStorage.getItem('loc-logistique-auth'); };</script>
 <script src="securite.js"></script>
 <script src="finitions.js" defer></script>
 
@@ -187,6 +189,7 @@ input, select { border-radius: 14px; }
       <button class="btn lien" id="l-oubli" type="button">Mot de passe oublié ?</button>
     </form>
     <button class="btn sec btn-installer-cnx installer" type="button" hidden>💻 Installer l'application sur cet ordinateur</button>
+    <a class="btn sec vers-chauffeur" href="chauffeur.html" style="display:block;margin-top:16px;text-align:center">🔁 Retour à l'espace chauffeur</a>
     <form id="f-oubli" novalidate hidden>
       <p class="doux">Saisissez votre e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
       <label class="champ" for="o-email">E-mail</label>
@@ -217,6 +220,7 @@ input, select { border-radius: 14px; }
     </nav>
     <div class="droite">
       <span id="utilisateur"></span>
+      <a class="btn vers-chauffeur" id="btn-chauffeur" href="chauffeur.html" title="Ouvrir l'application chauffeur sans se déconnecter">🔁 Espace chauffeur</a>
       <button class="btn" id="btn-bip" type="button" title="Bip à chaque signalement d'un chauffeur">🔔 Bip activé</button>
       <button class="btn installer" type="button" hidden>💻 Installer</button>
       <button class="btn" id="btn-mdp" type="button">🔑 Mot de passe</button>
@@ -476,6 +480,7 @@ async function ouvrirApplication(user) {
     return;
   }
   etat.user = user;
+  try { localStorage.setItem('loc-logistique-utilise', '1'); } catch { /* ignoré */ }   // 2.72 : affiche le bouton de bascule dans l'appli chauffeur
   $('#utilisateur').textContent = user.email;
   $('#e-connexion').hidden = true; $('#app').hidden = false;
   afficherVue(etat.vue);
@@ -485,6 +490,7 @@ async function ouvrirApplication(user) {
   etat.minuteur = setInterval(() => { if (!document.hidden) charger(); }, 5 * 60 * 1000);
   demarrerEcoute();
 }
+document.querySelectorAll('.vers-chauffeur').forEach(a => a.addEventListener('click', () => { try { sessionStorage.setItem('loc-bascule', '1'); } catch { /* ignoré */ } }));
 $('#btn-deconnexion').addEventListener('click', async () => {
   arreterEcoute();
   try { await sb.auth.signOut(); } catch { /* hors ligne */ }
