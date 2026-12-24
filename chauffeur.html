@@ -16,8 +16,8 @@
 <link rel="manifest" href="manifest.json">
 <!-- 2.11 : l'invitation d'installation de Chrome est gardée dès l'ouverture de la page (elle peut arriver avant le script principal) -->
 <script>addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__invitationInstallation = e; });</script>
-<link rel="icon" href="icones/icone-192.png">
-<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<link rel="icon" href="icones/icone-192.png?v=3.1">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png?v=3.1">
 <!-- Configuration Supabase (URL + clé publishable) : uniquement dans config.js -->
 <script src="config.js"></script>
 <!-- Lieux, calcul du repos (7 jours, +1 par jour au-delà de 14 jours sur site) et décomptes : mêmes règles que la page logistique -->
@@ -370,7 +370,7 @@ input, select { border-radius: 16px; border: 2px solid #D5E7E4; background: #fff
 @media (prefers-reduced-motion: reduce) { .annonce { animation:none !important; } }
 </style>
 <link rel="stylesheet" href="theme-sombre.css?v=2.72">
-<link rel="stylesheet" href="theme-drapeau.css?v=3.0">
+<link rel="stylesheet" href="theme-drapeau.css?v=3.1">
 </head>
 <body>
 <!-- 2.31 : message sécurité (3 s) — 2.41 : puis l'écran apparaît en douceur (fondu simple), voir securite.js -->
@@ -388,7 +388,7 @@ window.SECU_CONNECTE = function () {
 <script src="finitions.js" defer></script>
 
 <header class="barre">
-  <h1><img class="logo-barre" src="icones/icone-192.png" alt="">Belinga Roster Chauffeur</h1>
+  <h1><img class="logo-barre" src="icones/icone-192.png?v=3.1" alt="">Belinga Roster Chauffeur</h1>
   <span id="pastille-reseau" class="pastille" role="status">● En ligne</span>
   <button id="btn-menu" class="btn-menu" type="button" aria-label="Menu" hidden>⚙️</button>
   <!-- 2.35 : bande d'images qui défile (photos du terrain + photos libres de droits Unsplash, voir legal.html) -->
@@ -399,7 +399,7 @@ window.SECU_CONNECTE = function () {
 <main>
   <!-- CONNEXION -->
   <section id="e-connexion" class="ecran" hidden>
-    <div class="marque"><img class="logo-marque" src="icones/icone-192.png" alt=""><b>Belinga Roster Chauffeur</b><span>Espace chauffeur · Logistique Fortescue Belinga</span></div>
+    <div class="marque"><img class="logo-marque" src="icones/icone-192.png?v=3.1" alt=""><b>Belinga Roster Chauffeur</b><span>Espace chauffeur · Logistique Fortescue Belinga</span></div>
     <div class="carte">
       <form id="f-connexion" novalidate>
         <label for="c-tel">Numéro de téléphone</label>
@@ -512,7 +512,7 @@ window.SECU_CONNECTE = function () {
       <button class="btn" id="btn-notif" type="button">🔔 Activer les alarmes</button>
     </div>
     <div class="carte carte-installer" id="carte-installer" hidden>
-      <img src="icones/icone-192.png" alt="">
+      <img src="icones/icone-192.png?v=3.1" alt="">
       <div style="flex:1"><b>📲 Installez l'application</b>
         <div class="aide">Une icône sur votre écran d'accueil : l'application s'ouvre d'un geste, même sans réseau.</div>
         <button class="btn installer-ch" type="button" data-installer>Télécharger l'application</button></div>

@@ -173,3 +173,6 @@ html body #info-alarme.info-alarme:not(.urgent) { background: #FDF0CC !important
 @media print { html, body { background: #fff !important; } #situation .diapo { border-radius: 0 !important; } #situation .diapo.couv { border-radius: 24px !important; } }
 .export-pdf #situation .diapo.couv { border-radius: 24px !important; }
 .export-pdf #situation .chiffres { grid-template-columns: repeat(5, 1fr) !important; } .export-pdf #situation .chiffre.c-inconnu { grid-column: auto !important; }
+/* 3.1 : logo « Le planning » (calendrier + chauffeur) */
+.logo-barre { width: 38px !important; height: 38px !important; border-radius: 10px !important; } .logo-marque { width: 124px !important; height: 124px !important; margin-bottom: 4px !important; }
+.connexion .logo img { width: 72px !important; height: 72px !important; }

@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v3.0.0';   // style « drapeau » : vert, jaune, bleu sur fond clair
+const VERSION = 'v3.1.0';   // nouveau logo « Le planning »
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',
@@ -40,6 +40,7 @@ const FICHIERS_APPLI = [
   './icones/icone-512.png',
   './icones/icone-maskable-512.png',
   './icones/apple-touch-icon.png',
+  './icones/badge-96.png',
   './polices/plus-jakarta-sans.woff2',
   './polices/space-grotesk-latin-500-normal.woff2',
   './polices/space-grotesk-latin-700-normal.woff2',
@@ -206,7 +207,7 @@ self.addEventListener('push', (event) => {
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { corps: event.data ? event.data.text() : '' }; }
   event.waitUntil(self.registration.showNotification(d.titre || 'Belinga Roster Chauffeur', {
     body: d.corps || 'Signalez votre position.',
-    icon: 'icones/icone-192.png', badge: 'icones/icone-192.png',
+    icon: 'icones/icone-192.png', badge: 'icones/badge-96.png',
     tag: d.tag || 'rappel-pointage', renotify: true, requireInteraction: true,
     vibrate: Array.isArray(d.vibrer) ? d.vibrer : [300, 150, 300], silent: false,
     data: { url: d.url || './chauffeur.html?rappel=1', alarme: !!d.alarme },
