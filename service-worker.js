@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v2.72.0';   // bascule chauffeur ↔ logistique en un toucher
+const VERSION = 'v3.0.0';   // style « drapeau » : vert, jaune, bleu sur fond clair
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',
@@ -34,12 +34,15 @@ const FICHIERS_APPLI = [
   './securite.js',
   './finitions.js',
   './theme-sombre.css',
+  './theme-drapeau.css',
   './manifest.json',
   './icones/icone-192.png',
   './icones/icone-512.png',
   './icones/icone-maskable-512.png',
   './icones/apple-touch-icon.png',
   './polices/plus-jakarta-sans.woff2',
+  './polices/space-grotesk-latin-500-normal.woff2',
+  './polices/space-grotesk-latin-700-normal.woff2',
 ];
 const DELAI_RESEAU_MS = 4000;
 
