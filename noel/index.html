@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roue de Noël des chauffeurs</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0A2419">
+<meta property="og:title" content="La roue de Noël des chauffeurs">
+<meta property="og:description" content="Tourne la roue et ouvre le cadeau !">
+<meta property="og:image" content="https://belinga-logistique.github.io/localisation/noel/apercu.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<link rel="icon" href="../icones/icone-192.png?v=3.1">
+<style>
+@font-face{font-family:"Space Grotesk";font-weight:500;font-display:swap;src:url(../polices/space-grotesk-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-weight:700;font-display:swap;src:url(../polices/space-grotesk-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:dark;--nuit:#0A2419;--v:#0F7A4F;--j:#F2B51D;--b:#1F55B0;--clair:#EAF1FB;--encre:#12305F}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--nuit);color:#fff;font:500 16px/1.5 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1,h2{font-weight:700;line-height:1.05;letter-spacing:-.035em}
+button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;min-height:48px;border-radius:20px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.scene{position:relative;min-height:100%;display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px 16px 150px;overflow:hidden}
+.decor{position:absolute;inset:auto 0 0;width:100%;height:250px;pointer-events:none}
+.neige{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.neige i{position:absolute;top:-10px;border-radius:50%;background:#fff;animation:tombe linear infinite}
+@keyframes tombe{to{transform:translate(30px,105vh)}}
+h1{font-size:clamp(30px,8.4vw,48px);text-align:center;position:relative}
+.sous{position:relative;text-align:center;color:#CFE3D8;max-width:34ch;min-height:3em;display:grid;place-items:center}
+.roue{position:relative;width:min(92vw,56vh,560px);min-width:270px;aspect-ratio:1;margin-top:12px}
+.roue svg{width:100%;height:100%;display:block;overflow:visible}
+#pointe{position:absolute;left:50%;top:-16px;width:42px;height:54px;margin-left:-21px;transform-origin:50% 30%}
+#moyeu{position:absolute;left:50%;top:50%;width:31%;height:31%;transform:translate(-50%,-50%);border-radius:50%;background:var(--clair);color:var(--encre);font-size:clamp(14px,4vw,21px);line-height:1.1;padding:0}
+#lancer{position:relative;background:var(--j);color:var(--nuit);font-size:21px;padding:14px 34px;min-height:60px}
+#lancer:active,#moyeu:active{filter:brightness(1.08)}
+#lancer:disabled{cursor:default;opacity:.75}#moyeu:disabled{cursor:default}
+.bas{position:relative;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font-size:15px}
+.bas button{background:#17392B;font-size:15px;padding:8px 16px}
+</style>
+<main class="scene">
+  <div class="neige" id="neige" aria-hidden="true"></div>
+  <svg class="decor" viewBox="0 0 800 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="M0 130Q110 60 220 105T430 84T640 100T800 70V250H0Z" fill="#0E3022"/>
+    <path d="M0 172Q150 118 300 156T590 142T800 158V250H0Z" fill="#134130"/>
+    <rect y="206" width="800" height="44" fill="#17392B"/><path d="M0 229H800" stroke="#F2B51D" stroke-width="4" stroke-dasharray="26 22"/>
+    <g transform="translate(402 142)">
+      <rect x="6" y="2" width="26" height="26" rx="4" fill="#F2B51D"/><rect x="17" y="2" width="5" height="26" fill="#fff"/>
+      <rect x="35" y="-10" width="30" height="38" rx="4" fill="#1F55B0"/><rect x="47" y="-10" width="6" height="38" fill="#F2B51D"/>
+      <path d="M0 28H72V2Q74-6 82-6H112Q120-6 125 2L134 22L154 27Q162 29 162 38V60H0Z" fill="#fff"/><path d="M80 4H94V22H80ZM100 4H111Q115 4 117 8L124 22H100Z" fill="#12305F"/>
+      <rect y="38" width="162" height="8" fill="#0F7A4F"/><rect x="154" y="32" width="8" height="8" rx="3" fill="#F2B51D"/>
+      <g fill="#05140E"><circle cx="34" cy="61" r="16"/><circle cx="130" cy="61" r="16"/></g><g fill="#CFE3D8"><circle cx="34" cy="61" r="7"/><circle cx="130" cy="61" r="7"/></g>
+    </g>
+  </svg>
+  <h1>La roue de Noël des chauffeurs</h1>
+  <p class="sous" id="etat" role="status">Tourne la roue : un nom caché, un cadeau à ouvrir.</p>
+  <div class="roue">
+    <svg viewBox="-260 -260 520 520" aria-hidden="true"><circle r="256" fill="#05140E"/><circle r="250" fill="#fff"/><g id="disque"></g><circle r="82" fill="#05140E" opacity=".25"/></svg>
+    <svg id="pointe" viewBox="-22 -66 44 66" style="transform:rotate(0deg)" aria-hidden="true"><path d="M0 0C-7-16-22-27-22-44A22 22 0 0 1 22-44C22-27 7-16 0 0Z" fill="#fff" stroke="#05140E" stroke-width="3"/><circle cy="-44" r="9" fill="#05140E"/></svg>
+    <button id="moyeu" type="button">Tourner</button>
+  </div>
+  <button id="lancer" type="button">Tourner la roue</button>
+  <div class="bas"><button id="son" type="button" aria-pressed="true">Son activé</button><button id="zero" type="button">Tout recommencer</button></div>
+</main>
+
+<style>
+#fete{position:fixed;inset:0;z-index:5;background:rgba(5,20,14,.93);display:grid;place-items:center;padding:16px;overflow:auto}
+.lot{width:min(100%,430px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px}
+#cadeau{background:none;padding:0;width:min(66vw,270px);animation:arrive .7s cubic-bezier(.2,1.5,.4,1) both}
+#cadeau svg{width:100%;display:block;overflow:visible}
+#cadeau:not(.ouvert) svg{animation:remue 1.5s .8s ease-in-out infinite}
+#couvercle{transform-box:fill-box;transform-origin:85% 100%;transition:transform .7s cubic-bezier(.3,1.3,.5,1),opacity .5s .25s}
+.ouvert #couvercle{transform:translate(70px,-130px) rotate(38deg);opacity:0}
+@keyframes arrive{from{transform:translateY(-70vh)}}
+@keyframes remue{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-5deg)}80%{transform:rotate(5deg)}90%{transform:rotate(-3deg)}}
+#carte{width:100%;background:#fff;color:var(--encre);border-radius:30px;padding:28px 22px;animation:monte .6s .25s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes monte{from{transform:translateY(140px) scale(.5);opacity:0}}
+#prenom{font-size:clamp(32px,9.5vw,44px);overflow-wrap:anywhere}#nom{font-size:17px;color:#44597C;margin-top:4px}
+#mot{display:inline-block;margin:20px 0 12px;padding:8px 20px;border-radius:16px;font-size:25px;font-weight:700;letter-spacing:-.02em}
+#phrase{font-size:19px;line-height:1.4}
+#suite{background:var(--j);color:var(--nuit);font-size:18px;padding:12px 28px}
+.conf{position:fixed;width:11px;height:15px;border-radius:3px;pointer-events:none;z-index:6}
+.petit #cadeau{width:110px;margin-bottom:-6px}
+</style>
+<div id="fete" role="dialog" aria-modal="true" aria-label="Cadeau de Noël" hidden>
+  <div class="lot" id="lot">
+    <h2 id="invite" style="font-size:30px">Touche le cadeau pour l'ouvrir</h2>
+    <button id="cadeau" type="button" aria-label="Ouvrir le cadeau">
+      <svg viewBox="0 0 240 230" aria-hidden="true">
+        <ellipse cx="120" cy="222" rx="104" ry="8" fill="#05140E"/>
+        <rect id="boite" x="26" y="92" width="188" height="128" rx="12"/><path d="M26 92H214V112H26Z" fill="#000" opacity=".18"/><rect class="ruban" x="104" y="92" width="32" height="128"/>
+        <g id="couvercle"><rect id="dessus" x="14" y="62" width="212" height="40" rx="12"/><rect class="ruban" x="104" y="62" width="32" height="40"/>
+        <path class="ruban" d="M118 62C70 66 46 40 62 22C80 4 112 30 118 62ZM122 62C170 66 194 40 178 22C160 4 128 30 122 62Z"/><circle class="ruban" cx="120" cy="58" r="14" stroke="#000" stroke-opacity=".15" stroke-width="3"/></g>
+      </svg>
+    </button>
+    <div id="carte" hidden><h2 id="prenom"></h2><p id="nom"></p><p id="mot"></p><p id="phrase"></p></div>
+    <button id="suite" type="button" hidden>Au suivant</button>
+  </div>
+</div>
+
+<script>
+(async()=>{
+// Les noms et les mots sont chiffrés : la clé se trouve seulement dans le lien envoyé au groupe (après le #).
+const LISTE='Xma5ozk4U5dYwWvyDCRxZupyH08Hi80w7ZIRQHP0Pb-yaktoCHsYSYEC9y1O_R_fXUnvayI7eyKregVZauRxXlkSiAfh7IcOPddICGi0P197hTkyX38D36WZYrYx1k-JbnldzPSfK0vSTNEajWf2Sde3w95RIcUXVOaUsNJCOAlXPwklACdO4eHRY0D-gGUwWnoz4IUfGyFgsW_zc-m3hkL-_Bk6Z7Hc8H9xv56FykiDSZAWHxQlQp7k6UuiodOil4pgXrZSr1HKVNXtlGftnL2OKgwM5zVbzdsZfub16W-EOuTmyHjJblK68gqtZP1UMA7pP0xVYbbUrOJ-tghr01aoOmZvTNvK2kSLtNy29r-hSfBanJfjnK4hY3hUY5K7T07dAZoJMRJyl-IPH1Zs1egvk8bxOlcwV2kZQoUzHPqubaZTPPCiyVn_GM7hJY3-y1m4ZoTdPA0ZDHMe4G-P59tiTCxjEFrt7sRFZrqm9fMxTwAtnbMH0eO_6ES8RcqMmmN5Bodvrm-4o3vPxCibjr60oljz-8JpO0zFpssDamfZdt5yOpxxYN-doiCbZUv8CglcxqixYknrsuC6aBwqkwB4fqONA2cM4rliRkRULG1puIg-ZjhFaa6MYPwb5wORMNXhTj6A_Ud30JoGz1AAANwmsjm41elOWS63DjW-NMuN8hN9EWU5FlTGPCC9cXK4M0KLLDxJ0Nha0QBPVTl7ssjuXG2Qb5_cMgedjpEg26xTEq3CGSzoW5fN3IdFvsfdKndi-JbOlimMP0A2MAUOxOX6rbsBAjofzuMUeXDcsJ2QraP9iBi6bo6r_JQSBtlZXAYVIEF6r-uUdIihNtbtPYP1DTtYC2m_xbMBueEMyiLdgVJupIarY1HF-wm23rgKn_X6-cE3w9CAryNe0Kaq5K8HWMGSIwHHwvoC9prFXyHFjRY7wkXnfoKiy0IQbS1VO30XW_sunbwAhF_gI28O7DbX3S7WWMcG5lb38FY3e7IpV8Z66fgXFpSyMANCtqteFKXyj2sZSvXgsxAOjARTN24TNSi67sicOp7bDmDNLmGQHEGgvkkJ6UxEe4CoAaAhF4SgFy94WFzj26wUM6yYcNEGQ22yfBSJHjx50FU1ro2eyDKEfsxrThNC8G3E1yeCF0lxYK6inIruBBoOI4XCvmnDcGfDg95QN0_zTFqrG6dTCQ95ZRdbDLk0CSjDFp0nCg5XDA_MYIJYE4PPhYp4Q4UPUJCtxi4R2J2LzY_5ArcMLArTeePg755o3eLqsiYqLW4BsZK1ziNR2wqh1pxz0MwTOW2fRqvCxwFVerhAhnd1pPqsqGckzfGi2MlwoVSsCZMfuc5JJvT96ev3CMEr-Sh7tBJTf5ImJ4UUbmv3vycDEZpir00k0QwncqRZw8IcNkuDoXyDqCbdDJg2lLq5_q-gIdA2pjCUOdZU3WPp7sLkwrAL0Iq1wE-1OlwBNNR3gx43VCq0249aCsiKGQvO6x5hljt7vkJweJM9NGTfuERVTwf1A36DwypqQWXmUuQoyH9fWgaQvlrSIA22_sMjNqfdUo8iChYtzoEpMZrpsVMfuFsNX70SUTRwwNBvJrj333t6EDaSGqqbOUnwu3ECLy7xEaIRpdegEKjHEQE31qt-i6Br9rPMeCxb3Zmk4JVx0AbzbT5-fqX50DCzpH28kLvYwfa45GNWEe9JODrEpn3c234kVsCmAv-vt3U2hVpydyacvEJdmbjQ-7U1an3qS_9x3gFWMT2Q3rRIVPptjV5qY7zJkZpnLLHscwRYVQBkmp_jnvGevDf0Yrsvi46eO6MAbf0n0hVELXlyo_inJBTrT2k3f9GUQey1qUmRpAW-A2CklR1wKJrir1w3D9l5wJqdnv2R0gothhYsKfMgh5jMYUcQREqzeyWFYJaEnNnxgN7wVROjHLiGym6mFDgWVod-_BdZBJwyik-EnVeq_rJrkodjZwHDBz-x6SlcuO9IpO_hkBrrzsguAx1KhJpNXL3DM1buiWDCY2IG_mQIgAIe1gB0xjQYLXWHrdnFVXyaCNvgzkk8cV-AhYRY4aoZAOIbMf_FgQ38p26hL4LvklJOboIpIyM9Eu_aUWD4ZJL_Ue6RlBhaFuRGA8l-FW1986BYHh-E_FBc3KhNlF0zF93iYrYHDMfte4GCIIAjmm3jbTr7Bx8hpKYuZqLvVcYvY__1e0KbiYWXcyiKK3HsrJ2KqhiJdljYOQHNUzma9Os7C6SG8pmzyg3Dmm2TECnoXfUFMkkJzrlT_RLuhAhDurJ3V8rkoGfisxDm2R_IdORkUWXGlvn0amSv3MASvfFqk5-3kzUuLeNTIiAEEFWtNEUnGsO5woNx9qNiuZy-pq1IQLymB2kisybQK1wZCjMbhxrvuAot6bbPcB7fYYaBHMvDeC4sV3tmHi4rMKu3neQLmNMNBQmVg38dkBf5vCHkgceDmaI_Sd1CVv5zLAptMX2Bj06yuoz-sEWDIQpegH5cIukVO05BaAbd_Ym-lmZB8ZQsJcuxdFSni87UbWykHsZnw4HvN5RXXGMhIvwqdr9lkCA8G2WczzLbEZxkrxqF2rupOzxQTtXpgS-fZ_6IZ0L8-TW2IyxBaPsKCfIJV46r2ONFiXg0cp2cE3ahpPJ2cQFGwbEp2h_JYL2R8ERlk90ELJMF63GkKvRAKevNfHF4R5Mmli0unoXIRXT1mmSo9ZBDAbBmi2ayPQGdNUdDz4qbFECT6KCZtKh8kiQ_k6Geh0f_z7FYtPd4MUYdpzuGrvY5WBD6SDM68fWEZkrLQAxRsJU-A4vCCydXThxaJfmrW4dhCUxd-lR1TOk-WwBkM7wRx4LfJxnfgEFzV5DW6Za-WTFdaF_SabAMnNPq8-Iqfv5qT8X9ZHbQ1Oy1Yw_awJD4MmJVp8wGM7aD34e014Cm5BsapYZH-n6U37twdE7mKtQ60QvglNiKhsenQvkuVc1A9RFnywHblwQI_kK_j3iie1_nPKjvHOc576yLuC8Vgswoe4ZgFEddNp_q07scEF3SgHxcYLUPoy5BRVZZvEJo-Z7YCmKeDdH-IULTlaxrp0od4WlYuVuZjYHOP0uBtU0fQgVjwqwnVeRnmvUcF_BhQGpwxRXFIrAvc59O6IBRLUy-H8Pcytb3Scgo2aU6BzIKC8uibEkofYKid_0sqQe0YovDEMGEhjeDVgz8FSgsL8hjkz13BD46FdLOTeJO7v9kUGLgNQhn_B8unteRT-U_r9bQDY_Fvq9IP30NxwOO0azqZOjwP-M5uuEJP3T1RGAM9z7-606xahXnODewp_yLwUCfQFsqYIaG3hPrIU5rMZNAR3xTI6D5GWa_loqjYKyMYHtSZSsvWhZnMUS6d7n_Ds7fAQsYqg_-FS7VT8bTRfugeTaHfap8QGFSeFD_OKWht_lgY5cOYDem8jg5a4UWmIh8ORHZbOVPeo1uVH-NvYReS1VwQF6d8qjrnC5JtdnSbRHPtzBRNOFXl7T_XiFWOdwcl2HsInhdAX0jDiW-OHSpaoeVEfNcafuA26voVRK2MdAY-x7cGuQ96WE-IvYs7oMF5y5W15ZbkJb1Q35g7_rbFWejjLZPHo_QzPNnK4HZ_B0gvDGrSXtYvkfgQnyzPiV4P3_rKaLigs8gMjQpA6du9FxSBPL5AH29fEa4dpJQSc8YukRPl8CYqkaPqJNpWISbaOt2jLDvJUfD22O09s2UnnqniJrvZgNgDrnXhYbmXG3qBGjvsMUwR7UCYVgYZAyweqWmyQ9hb7TqWjteBTpkVueEl2lD4dhvH2FYSXgWr1vX1lrBCgFRn0craVYUqzeFZl40YkZOcL3Kw8wvQJAe9rAnW_jLulkTPdk7gBf7PUjr1_N5M72QpoHpa8xCNRN_7eSQ3-tKAqGJGN0nAv2wUqTXPtNVmKMmCXOnyplR66PLn1guwlV9giOQNEB5VWxtYN0EaCDLnA4-__Lu2MC1wYfQg8MoAgOGlzrDsK-z62_dvNKWryrneGLBnK4Ev7zu4mA7P5qjpcfDQr8Ty_xO_ErcFWDrunTUZVaWML1fpfrBZcNKhwZfgYatdma4LnSq7zeK_A9JGgkQXmawWD-YZyLgS8S3S73YjRIPNUyQildX5nqPiOb2SgEyY-mgCjWkg_p2hS1nHRoGM8KofyiZTSBrV9HAPwqQMwiGWAiUkxlWxC-_-NBXVqcRlrmeyoehnTzsMrLWpn60grcd1_XeFyxyHtztGY4za-zgMss9IWm9YIhMyNr7eOOCrQ7XW501CyYi5F-6E4b_2v9FumIqENFn5zTZ80RHkrMWDWJSODTsXQi-GJ0I8KbEFwnQ0f9kByegTytvZlyOayKyW_Rs7Qx6i7kip35RIcHnZtCvx-Us2nIB-jXt5nC51rtbQQwyXaeRx4-1qw0-6BJ5zEJ3wO3aNNbhewBJP3o9RAbCi7aIzt9OjyPBDylwgp29BlYM2npLWxRQ8MYUhhu7d6vTlwBN58HGg3MsjXk4rg9_989rkQzvC9jr_PXvtISNjiAMuWbzx-7gCB3wug7PsTJlN1O5AY6nQlg4z8ghzFP-ammp1AhBlXqGtQHMxl1l27L78dBg40HM3tgCcThyfaKUtqG8iPZl63PkxgkmmQBY2tjNsGPPQhFf85qcMB3jrlRVkMtIaDBaec_RtuZGdnqx8bFuSXuygfkrLrdM1b-2s6lEzsM66kAfJ-zJGbwyMz7rXYqiXDd0DLnADd7pEdQexm7_1LI6iIenZ0pjOhSdnw6YavOPwjXktEwNpNslVwTEvOruW1OS0821yC74cnp4OC136qXLAs-XNxE4SYIddCjOuqqDEh1KZKqrubdq2VRL7mrzoj-QqQ793opHlgGcemEGtK4iN0INF7amGCwnBXpKXHfNRIaUWZxvXpe6N7ubo2toN0WMz0n6ENdeN4iOuSsiuzZXOs36BKjj5m4B6I42IEMGq7ZDrHPO-NKFow-ELCGlJK1rwToZWWc_dkL-HkAQpvH1C1TiuwxJ0OUjbXNHgJpylM2esMXhHut2-Ev9CH_TCdIE17Mnfe16qscnTpFBNrg--tBLb-56tJRlQx9-grMKDqNjifThMksYTEpgSB3HqYU62SPJePZdhuYvUfKF7R2nfB4eCR8VHIzeh7Gc1Sz___kz_EJo1CyzLvPLE275VxnyelrjBK1DbqwroNFLfybX5Sfjw7eH2Py_KcPkA5pBQTx7ExUJoqQtvJFw6ETwFcG73gxjwAJzkUhAJ8knNBXiwUSRCKTt4trxBJiIlZ3GYnSSo3mGo0eYoX3A5aRFFVcxrplAWjuu2llqAosuvcTW1a0d5bSju0CIjHgsbraz6XUO4xZMRBFmtzf_gjCdPRGpGz6uIwG3IVa9k_BtfTChNVQzvOqhGxgr2i515174ZehUwDHqc2Vexy7AkZnoSWD-8JAs_KCIWR8LcR4GQm68fWs9rBoeM-SRGUt4cSPLgPaXkZVl61daiZV4JIxl4-xvO7ajyI7SQ7sbYVwBH0USNfjS9vYpg-Zju31Sa-nf4vowx0NFzcXCaNoxeGOT3qCxySTe0hNjI_l-ZEyLGrAeBLrp4eSK3iyg0Oef9UXXQDNarHHfrtVdID-8nWl9fZPsAoXXDGpz8I5wRsdE6HaVCyuicmAwCKAnaBWtNqHvRtzO4WdW0d113Q71qZtDm9r3udhQOWGnPkZw6AZisqcUcKUrmyJPxR0frgzD2diowd5pOw9d7pv9RUiKR94GSFb-fQUvpjo-FMplF2vnj3PSLrmtZyvVT_n2ft_eIvt0khIN81m1VKJWRt6xmDGiB9Cn39gQTAXfMKlQa6zl88A5ZQoiosMf2nvGbvcLN4rcI3JQHlpSA8kl5ouYNgNImdBPJl_FoSt2wr7ogKf9CYdDdZftF4et7HVZdi3d3Z5Yl_YMlDXj0_2Vttszv9klzBPrRZW8I07TI69PKU701psKj5M-WqiHVcpOcMkxcmKk1_-y7LlaunqqI7vnxNGjwZxmg0IMJujDpr1IlNiP1nhdzV3x06qKfgpDmoehD3yqWSQPoqj99-HbOWJXgMKHj01LzInPkyPPGqVidxGmSBVvCy2ni4rLzNCMK5k8LIMuhJ4TA6GLPhTHahoomrovqswzDzULmXA2O6XDRgTnPRJsZu9yo7cH2h3i3Tee119gHmTmHnyU78fXWeYw431VDN-4F4ttVDynog2rtbFarAJov75liU3vnUCGv4qr-4rLD8RoRwnJXl6snXIxR8Ur9Ys4jjNtZYGNCZfumA2ffGxo6aStrrzWxmXCNdmEeUXs8bPf8RqNwOPTeA8_vZLiZeHy-fBd3r81UYml_V1rMJ33hkukhk-_yp0VmRp_Q62d-6U6swfYk0wwC9sMl2gv1vd7qUVOsXk3P8gDRBxUBtty5CHkn24wyVsQ84aChmQBA0xshpBdpGZhU-_6FNuYX3mhUOavz6YeSByg4G3jbc70jNMGZMkTG05rS3bD07AKQnV6rhpv12QDqmy1afRhH7woc3kbErjNP_29McHLStkmQS7DfK-YhOI_CK-Wq_pjpDfUNPVfcYjs1AG2eUEWfLZJll93-XkCxqgkxClCb2yJICOpiEZVmcRRIfGDeRNPcwVoyLT0Uuxi65qxd-cKynri_lOv02Nh2U5gJsmZgtcenMwazX1qf436EpdqQS5W_aBOhaMz1ayeO9A8wSMtLoMQTcIi5HCRFwtwyk7__dNNq34mKWEccfCda2jUawjeDW0yN3B4ZFCPGIkPj62tPfpIRhTetWraDsfqoR-VwFnMKEW2xoR0UoPI9R6qjhDQ52xj7hFjNG_94wYDjy9MnZhPuOoVm4-7RmHb_eP_iQrDvNadaIMyjgvQ1BGV5n5W3TzKEJDbCFVb9Hn9dq1AOEEYutM-Bf_fvqLJFwivsGzI5_h74XNHCh4qq8voEsnSHb6oam07-UJjuktsEel_8aFpcbZRYzfvZq9QNRBZs-jAKvPjCVvEeQsPZ7en0L2z_Xem07xAKVZJnptXatxFJ-BaQ8kwlhb4Z-6roPoI0HDoTcXTEUA-DRuDvuFS2NcwkXRliJUm03Kf8s52hfHP7D5DSTwOxyAzou2QkbpzeqMMfyKmoerONd-8kIWhsxyHOIbFkmegOcRSpmUpXTgO0UK7HpDgL6sYp4NuIqxiNJW3uu3pr1nT-EdqdOynRchvgthUumneokPtD9FTUavmlRyhwCXqkP1HisAJZoeMsZMqXWz5joo4lT-T5JMLz78tWfoKn3DDrwoVpuezhy0YEyT5iYWd3CEcG--ay3YVpwLmGNjml4-jVaFfLXffDi33CdVKwRFyb21Id0zwTG0Oem4-rHQdRyH6MMgffE0-2s6RlJKiLMGM6ncAN7fQXVcQdUtjovw8gVqKnbsE_HU2NtaU9mpszLCw1G0USw8iZE2__u3_uQSLKx2RK0R6G8k5P4a8ckb48EiHiaGKdoD-e3uCKiu5uwhhkGrv0QyDmJ9KNIULgZwF1ZV6d3BIW4vJ7KjsJ0E9hSzMMh--79Ito3YsPnhuixfV3jT0I4h26TTGKh3AlRHGgPXLrjTppVvXb7okxHO4fhNlzk_j2jRuMPSUuTYzuckZhjBxiV7JjX3vFDdT3NzPzA2UsOS1rKwUd1PgALCKMZGQetSpEMjhN0stCnXzjgUQR0ztszy0JOtqOUA852q--AkpUwd96nk4nAbuQmdcWpjwcIsynffCC2Xd9guAid679XnseolyT1tz3uOe_cf80-b3z0x5wo9dWUcykG9T-pdLB_fDDbtuHT3LZdSysWl3trfyyhFXpSRtWfGk_SvxA1MR0X86DDUCod2Z-RtxhPFJ7OqaF5cR6qi1OTayzbA1Zd_lLPM02EEG5ULdT0AxIkb6MdDBGPJQJtesCArgIktawvhU2mfzcokuEZp9e6r8Jpix1Xg4zNLJwgMQMJS_1dzd1C5LPeErNS6CKJE0Yxab4TmyS-OApufFPN00fVIOwmrUfmOokn7l0dTyQwosSHyS-yWjZjvuE9b3mhnQUnFp3o2TsUHnbYCJ9U5YCttn4YYoL_5Blul6BWy0asQ4PSmbGW7p3xFt8Vw0TCUTrq9q6vwhQkE2YdvGwo705MyNzOdvlk0FCltk_ZY-yaonXbwRRS63F1zoq24h0VIkwbyEGChfxGdMKIKJEpDglC4JgHtfLu7xvMggYA3BbHNA4Ufxv1dbgvrpRyQXNI_LDv0w_MxXoMSHqou0S32lm-jKJ2ceoBIyzkgpx_skRJw1qEjJ4VDIblIIJMVSSPR8m_jJbE_bTtwzdzW57cftfwlErWn7O89cFOgRcUxP9TD9BCtVpC0Yy-3AV2FvfWlMONs4urPTKLOt05pt07vKoY6yBQWXjbyX1YXvhP4s05hlbwYXpZN6r3dUgMwy2EqM-XeEHOCoTabe66FDKPaxiadgB_RqdjOUXFpw5ImaNggw3H5eHP3ckl2IT4b-1T9EHKqY_3AhUj99gngrwCK7HSiDHnrPAbME8U0b6wwd-QlPZsvNWY19EbPBGEL_xRBlXSB9_AM621LIzguxd4ZBFvsYFywesGPC0JDvgTDIn2cufKtiDEq5beAxo5Isk27K8IKUWhsdxDz7xWjW0MqDG5ykMufJUzAnfezxBTpbOz3A5wpqqRjXGJIzLNv6PyITSBP1Fq1gljoIVjrLMd6KlpeNYhJyo_AqMIb_Mc-UgrsADdXw8wr1NSKmMC-ZVLer-lk-cQKq8ERhqNO-S0veVQzjBTjFHLNduoA_W4hvlsocuYrQ6ZJpa6jyslCKnQACsfO2KvbHxQoLzpjW7L8c14y5bsrXu1s4QWfiNsp4zvwInlRTYCQRgLsbgC5mUf87NtQYyralcLCAB7J8QYSVAT1xsa-TX9aJ4A8KEVTAh2IH5KF_E6piMqGGSPKWG5slWlzR8teS8tbgSH78Rdhb7wpiYkVfC6SKCFFJvuBBMUKuCZXOCEyAdqq3pqYEE9p-gDpY4d2uNfwSdJQAe_lSZp3bE0WCiYLNDcl4wW4O5qy3Mk0IJAXsZREwQStAn8255Rzw00NFgQ6oZh7sCbb-s5lZ8zw9oDR7lG5NOqTzvuvad-gLqli_akXLsrMcwTDVaa8s_pQ1GeIxCuZYQ-bdK2nOUWEPtbGLfgR4vJF0wgAA8Y8uqblBGfljDCYbvGht9tG4omaXdC7WOLh9r7NVERI8wNSMaI6mU_5YHOKBn6XQSA8YHlv2DgvlfdMLCe1DNvK_1pfCsWZItqHB4yZxUCcFuxAo7ASEkNWP3AcjAp30BVRq3-63GRA2tOG0HiogQn98rK29llgq75Cf-_45H5iM4Fvwq9wzlmVvCaBP9Z4vMP_SZCAzMuwW90KiwWECXnxJKh_H7-gah7GgZuJSOOqf2s7qP4PryRlaaJWt6x_CFGy3McrbDRhE1YXal5cwPopsaAapDKp1pI2f7RyodB9gvFFyoJZC9jF1JNGr1I_OBJjdqt2B7BBM7SfQTXYp47fdbzIfd8zuGUuC6MsCryxkh02N8dQ_HTotiJ_eHuJ3VX7SE207oX3Y6wfy9FVxXLbnbpJAG4bnuGcpk7b1sEuin_c92AKFYRrw8Olhv5ksTMCKR_e6SBibLTdFC0kbIok9jPiVY5ACwybXHJGt8ZT63v0o0YvdP3XpzoJiQJDuCOcwIkfuzprVzFsrnaRVL2U_L0zv_Sqaxi8';
+const oct=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+let clair;
+try{const d=oct(LISTE),k=await crypto.subtle.importKey('raw',oct(location.hash.slice(1)),'AES-GCM',false,['decrypt']);clair=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},k,d.slice(12)))}
+catch{document.getElementById('etat').textContent='Lien incomplet : ouvre le lien entier reçu dans le groupe WhatsApp.';for(const i of['lancer','moyeu','zero'])document.getElementById(i).disabled=true;return}
+const C=clair.split('\n').map(l=>{const[p,n,m,t]=l.split('|');return{p,n,m,t}});
+const $=i=>document.getElementById(i),N=C.length,A=360/N,COL=['#0F7A4F','#F2B51D','#1F55B0'],calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pt=(r,a)=>{a=(a-90)*Math.PI/180;return(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2)};
+// chaque part montre seulement une étiquette masquée : aucun nom n'est écrit sur la roue
+$('disque').innerHTML=C.map((_,i)=>{const a=i*A,c=i%3,e=c==1?'#0A2419':'#fff';return`<path d="M0 0L${pt(243,a)}A243 243 0 0 1 ${pt(243,a+A)}Z" fill="${COL[c]}"/><g transform="rotate(${a+A/2})"><rect x="-3" y="-206" width="6" height="92" rx="3" fill="${e}" opacity=".5"/><text y="-219" text-anchor="middle" font-size="15" font-weight="700" fill="${e}">?</text></g>`}).join('');
+$('neige').innerHTML=Array.from({length:26},(_,i)=>{const s=3+i%4*1.6;return`<i style="left:${i*37%100}%;width:${s}px;height:${s}px;opacity:${.25+i%3*.2};animation-duration:${9+i%7*2}s;animation-delay:${-i*1.7}s"></i>`}).join('');
+
+const CLE='roue-noel-tires';let tires=[],angle=0,tourne=false,choisi=-1,son=true,ac=null,armer=0;
+try{tires=(JSON.parse(localStorage.getItem(CLE))||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<N)}catch{}
+const garde=()=>{try{localStorage.setItem(CLE,JSON.stringify(tires))}catch{}};
+const hasard=n=>{const u=new Uint32Array(1);crypto.getRandomValues(u);return u[0]%n};
+const note=(f,d,v,t=0,type='sine')=>{if(!son||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),q=ac.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,q);g.gain.exponentialRampToValueAtTime(.0001,q+d);o.connect(g).connect(ac.destination);o.start(q);o.stop(q+d)};
+const reveil=()=>{try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}};
+const dire=t=>$('etat').textContent=t;
+const compte=()=>{const r=N-tires.length;$('lancer').textContent=r?'Tourner la roue':'Refaire un tour complet';dire(tires.length?(r?`${tires.length} cadeau${tires.length>1?'x':''} ouvert${tires.length>1?'s':''}, encore ${r} à découvrir.`:'Tous les cadeaux sont ouverts. Joyeux Noël à toute l\'équipe !'):'Tourne la roue : un nom caché, un cadeau à ouvrir.')};
+const pose=a=>$('disque').setAttribute('transform',`rotate(${a})`);
+
+function lancer(){
+  if(tourne)return;reveil();
+  if(tires.length>=N){tires=[];garde();compte();return}
+  const reste=C.map((_,i)=>i).filter(i=>!tires.includes(i));choisi=reste[hasard(reste.length)];
+  // la part choisie s'arrête sous le repère, avec un petit décalage naturel
+  const cible=360-(choisi+.5)*A+(hasard(100)/100-.5)*A*.6,debut=angle,fin=debut+360*6+(((cible-debut)%360)+360)%360,duree=calme?500:6200;
+  tourne=true;$('lancer').disabled=$('moyeu').disabled=true;dire('La roue tourne…');
+  let t0=0,cran=Math.floor(debut/A),dernier=0;
+  requestAnimationFrame(function pas(t){
+    t0||=t;const k=Math.min(1,(t-t0)/duree);angle=debut+(fin-debut)*(1-Math.pow(1-k,3.6));pose(angle);
+    const c=Math.floor(angle/A);if(c!==cran){cran=c;if(t-dernier>45){dernier=t;note(1500,.03,.05,0,'square');$('pointe').style.transform=`rotate(${c%2?-13:-7}deg)`}}
+    if(k<1)return requestAnimationFrame(pas);
+    angle%=360;pose(angle);$('pointe').style.transform='rotate(0deg)';setTimeout(offrir,calme?50:650);
+  });
+}
+function offrir(){
+  const c=choisi%3;$('boite').setAttribute('fill',COL[c]);$('dessus').setAttribute('fill',COL[c]);
+  document.querySelectorAll('.ruban').forEach(r=>r.setAttribute('fill',c==1?'#1F55B0':'#F2B51D'));
+  $('lot').classList.remove('petit');$('cadeau').classList.remove('ouvert');$('cadeau').disabled=false;$('carte').hidden=$('suite').hidden=true;$('invite').textContent='Touche le cadeau pour l\'ouvrir';
+  $('fete').hidden=false;$('cadeau').focus({preventScroll:true});[523,659,784].forEach((f,i)=>note(f,.35,.12,i*.12));
+}
+function ouvrir(){
+  if($('cadeau').classList.contains('ouvert'))return;reveil();
+  const q=C[choisi],c=choisi%3;$('cadeau').classList.add('ouvert');$('cadeau').disabled=true;
+  tires.push(choisi);garde();
+  $('prenom').textContent=q.p;$('nom').textContent=q.n;$('mot').textContent=q.m;$('phrase').textContent=q.t;
+  $('mot').style.background=COL[c];$('mot').style.color=c==1?'#0A2419':'#fff';
+  [523,659,784,1047,1319].forEach((f,i)=>note(f,.6,.13,i*.1));confettis();
+  setTimeout(()=>{$('invite').textContent='Joyeux Noël !';$('lot').classList.add('petit');$('carte').hidden=$('suite').hidden=false;$('suite').focus({preventScroll:true});$('fete').scrollTop=0},calme?0:650);
+}
+function confettis(){
+  if(calme||!document.body.animate)return;const r=$('cadeau').getBoundingClientRect();
+  for(let i=0;i<46;i++){const e=document.createElement('i');e.className='conf';e.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height*.4}px;background:${['#2FB37C','#F2B51D','#5B8DEF','#fff'][i%4]}`;document.body.append(e);
+    const x=(Math.random()-.5)*innerWidth*.95,y=-120-Math.random()*260;
+    e.animate([{transform:'none'},{transform:`translate(${x*.7}px,${y}px) rotate(${x}deg)`,offset:.35,easing:'ease-in'},{transform:`translate(${x}px,${innerHeight}px) rotate(${x*4}deg)`}],{duration:1900+Math.random()*1100,easing:'ease-out'}).onfinish=()=>e.remove()}
+}
+function fermer(){$('fete').hidden=true;tourne=false;$('lancer').disabled=$('moyeu').disabled=false;compte();$('lancer').focus({preventScroll:true})}
+$('lancer').onclick=$('moyeu').onclick=lancer;$('cadeau').onclick=ouvrir;$('suite').onclick=fermer;
+$('son').onclick=()=>{son=!son;$('son').textContent=son?'Son activé':'Son coupé';$('son').setAttribute('aria-pressed',son)};
+$('zero').onclick=()=>{if(tourne)return;if(!armer){$('zero').textContent='Toucher encore pour confirmer';armer=setTimeout(()=>{armer=0;$('zero').textContent='Tout recommencer'},3000);return}clearTimeout(armer);armer=0;$('zero').textContent='Tout recommencer';tires=[];garde();compte()};
+pose(0);compte();
+})();
+</script>
+</body>
+</html>
