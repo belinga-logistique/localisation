@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v3.2.0';   // logistique : rubrique « Saisir les dates »
+const VERSION = 'v3.3.0';   // logistique : rubrique « Ambulanciers » (jour / nuit)
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',

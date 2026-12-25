@@ -123,6 +123,17 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .sd-filtres button { white-space:nowrap; }
 @media (max-width: 480px) { .sd-filtres { gap:6px; } .sd-filtres button { flex:1 1 auto; padding:8px 7px; font-size:14px; } }
 #sd-liste { max-height:640px; overflow-y:auto; margin-top:12px; }
+/* 3.3 : ambulanciers */
+.ambu { padding:24px !important; max-width:980px; margin:0 auto; } .ambu h2 { margin:0; font-size:26px; } .ambu p { margin:4px 0 0; } .ambu .calcul { margin-top:16px; } .ambu h3 { margin:22px 0 2px; font-size:18px; }
+.am-tete { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.am-ligne { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 14px; align-items:center; padding:12px 0; border-bottom:1px solid #D3DEEF; } .am-ligne b { font-size:17px; } .am-ligne small { grid-column:1 / -1; font-size:14px; }
+.am-bouton { display:flex; align-items:center; gap:10px; width:186px; min-height:48px; padding:5px 14px 5px 6px; border:0; border-radius:26px; font:inherit; font-size:15px; font-weight:700; cursor:pointer; background:#FBDD8B; color:#3D2A00; }
+.am-bouton i { flex:none; width:54px; height:32px; border-radius:18px; background:#fff; position:relative; } .am-bouton i::after { content:""; position:absolute; top:4px; left:4px; width:24px; height:24px; border-radius:50%; background:#C98A00; transition:left .18s, background .18s; }
+.am-bouton[aria-checked="true"] { background:#12305F; color:#fff; } .am-bouton[aria-checked="true"] i::after { left:26px; background:#12305F; } .am-bouton:disabled { opacity:.6; }
+.am-fixe { width:186px; text-align:center; font-weight:700; font-size:15px; padding:12px 8px; border-radius:26px; background:#EAF1FB; color:#12305F; }
+.am-choix { max-height:46vh; overflow-y:auto; margin-top:10px; } .am-choix > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; border-bottom:1px solid #D3DEEF; } .am-choix label { display:flex; gap:10px; align-items:center; min-height:46px; cursor:pointer; } .am-choix input { width:22px; height:22px; flex:none; } .am-choix label + label { font-size:14px; }
+@media (max-width: 480px) { .ambu { padding:18px !important; } .am-bouton, .am-fixe { width:152px; font-size:14px; } .am-bouton { gap:8px; padding-right:8px; } .am-bouton i { width:46px; } .am-bouton[aria-checked="true"] i::after { left:18px; } }
+@media (prefers-reduced-motion: reduce) { .am-bouton i::after { transition:none; } }
 @media (max-width: 900px) { .saisie { grid-template-columns:minmax(0,1fr); } .saisie .carte { padding:18px; } #sd-liste { max-height:none; } .onglets { flex-wrap:wrap; } }
 .ligne { display:flex; gap:8px; align-items:center; }
 /* Modale + toast */
@@ -154,7 +165,7 @@ a.btn { text-decoration:none; }
 .export-pdf .sit .diapo { box-shadow:none !important; border-radius:0 !important; max-width:none !important; margin:0 0 20px !important; padding:28px 36px 20px !important; }
 .export-pdf .sit .defile { overflow:visible !important; } .export-pdf .sit table { min-width:0 !important; }
 .export-pdf .sit .piste.dl i, .export-pdf .sit .piste.dl i::before, .export-pdf .sit .piste.dl i::after { animation:none !important; } /* 2.44 : PDF net, sans reflet */
-@media print { .signalements, .bandeau-relance, .barre, .outils, .toast, .voile, .sortir-plein, #v-chauffeurs, #v-saisie { display:none !important; } body { background:#fff; } main { padding:0; max-width:none; } }
+@media print { .signalements, .bandeau-relance, .barre, .outils, .toast, .voile, .sortir-plein, #v-chauffeurs, #v-saisie, #v-ambulanciers { display:none !important; } body { background:#fff; } main { padding:0; max-width:none; } }
 
 /* ====================== 2.49 : THÈME « MIDNIGHT NAVY & TEAL » (proposition A) ====================== */
 @font-face { font-family: "Plus Jakarta Sans"; src: url("polices/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
@@ -238,6 +249,7 @@ input, select { border-radius: 14px; }
       <button type="button" role="tab" data-vue="situation" aria-selected="true">📊 Situation</button>
       <button type="button" role="tab" data-vue="chauffeurs" aria-selected="false">👥 Chauffeurs</button>
       <button type="button" role="tab" data-vue="saisie" aria-selected="false">📅 Saisir les dates</button>
+      <button type="button" role="tab" data-vue="ambulanciers" aria-selected="false">🚑 Ambulanciers</button>
     </nav>
     <div class="droite">
       <span id="utilisateur"></span>
@@ -326,6 +338,15 @@ input, select { border-radius: 14px; }
           </div>
           <div id="sd-liste"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- 3.3 : les ambulanciers à part, avec leur service de jour ou de nuit -->
+    <section id="v-ambulanciers" hidden>
+      <div class="carte ambu">
+        <div class="am-tete"><div><h2>Ambulanciers</h2><p class="doux" id="am-compte"></p></div>
+          <button class="btn sec" id="am-gerer" type="button">Ajouter ou retirer</button></div>
+        <div id="am-liste"></div>
       </div>
     </section>
   </main>
@@ -560,6 +581,7 @@ function afficherVue(v) {
   $('#v-situation').hidden = v !== 'situation';
   $('#v-chauffeurs').hidden = v !== 'chauffeurs';
   $('#v-saisie').hidden = v !== 'saisie';
+  $('#v-ambulanciers').hidden = v !== 'ambulanciers';
 }
 document.querySelectorAll('.onglets button').forEach(b => b.addEventListener('click', () => afficherVue(b.dataset.vue)));
 
@@ -694,7 +716,7 @@ async function charger() {
   etat.chargement = true; $('#btn-actualiser').disabled = true;
   try {
     etat.donnees = await rpc('loc_situation_chauffeurs');
-    rendreSituation(); rendreChauffeurs(); rendreReserve(); rendreSuivi();
+    rendreSituation(); rendreChauffeurs(); rendreReserve(); rendreSuivi(); rendreAmbulanciers();
   } catch (e) {
     toast(e.message, 'ko', 6000);
     if (!etat.donnees) $('#situation').innerHTML = `<p class="message ko">${esc(e.message)}</p>`;
@@ -1438,6 +1460,48 @@ $('#sd-form').addEventListener('submit', async (e) => {
   finally { b.disabled = false; b.textContent = 'Valider'; }
 });
 $('#btn-saisie').addEventListener('click', () => { afficherVue('saisie'); $('#sd-nom').focus(); });
+/* ------------------------------------------- 3.3 : ambulanciers, service de jour ou de nuit */
+function rendreAmbulanciers() {
+  if (!etat.donnees) return;
+  const auj = etat.donnees.aujourdhui;
+  const L = sdActifs().filter(c => c.ambulancier).map(c => { const s = S.situation(aPlat(c), auj);
+    return { c, s, g: s.groupe === 'site' && !s.depasse ? 'site' : (s.groupe === 'repos' || s.groupe === 'conge') && !(s.reste < 0) ? 'repos' : 'autre' }; });
+  const travail = L.filter(o => o.g === 'site'), nuit = travail.filter(o => o.c.service_nuit && !o.c.jour_seul).length, n = (g) => L.filter(o => o.g === g).length;
+  $('#am-compte').textContent = `${L.length} ambulanciers · ${n('site')} sur site · ${n('repos')} en repos${n('autre') ? ` · ${n('autre')} à mettre à jour` : ''}`;
+  const statut = ({ c, s, g }) => sdDecrire(c) + (g !== 'autre' && s.reste != null ? (s.reste === 0 ? " · aujourd'hui" : ` · ${g === 'site' ? 'sort' : 'revient'} dans ${sdPluriel(s.reste)}`) : '');
+  const ligne = (o) => `<div class="am-ligne"><b>${esc(nom(o.c))}</b>${
+    o.g === 'repos' ? '<span class="am-fixe">En repos</span>' : o.c.jour_seul ? '<span class="am-fixe">Jour uniquement</span>'
+    : `<button class="am-bouton" type="button" role="switch" aria-checked="${!!o.c.service_nuit}" data-ambu="${esc(o.c.id)}" aria-label="Travail de nuit pour ${esc(nom(o.c))}"><i></i><span>${o.c.service_nuit ? 'Travail de nuit' : 'Travail de jour'}</span></button>`}<small>${esc(statut(o))}</small></div>`;
+  const bloc = (g, t) => { const l = L.filter(o => o.g === g); return l.length ? `<h3>${t} (${l.length})</h3>${l.map(ligne).join('')}` : ''; };
+  $('#am-liste').innerHTML = L.length ? (travail.length ? `<p class="calcul">Sur site en ce moment : <b>${nuit}</b> de nuit et <b>${travail.length - nuit}</b> de jour.</p>` : '')
+    + bloc('site', 'Sur site') + bloc('autre', 'Dates à mettre à jour') + bloc('repos', 'En repos') : '<p class="vide">Aucun ambulancier pour le moment.</p>';
+}
+$('#am-liste').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-ambu]'); if (!b) return;
+  const id = b.dataset.ambu, nuit = b.getAttribute('aria-checked') !== 'true'; b.disabled = true;
+  try {
+    const r = await rpc('loc_ambulancier_service', { p_chauffeur: id, p_nuit: nuit }); if (!r.ok) throw new Error(r.message);
+    const c = etat.donnees.chauffeurs.find(x => x.id === id); c.service_nuit = nuit; rendreAmbulanciers();
+    $(`[data-ambu="${id}"]`)?.focus(); toast(`${nom(c)} : travail de ${nuit ? 'nuit' : 'jour'} ✓`, 'ok', 2500);
+  } catch (x) { b.disabled = false; toast(x.message, 'ko', 6000); }
+});
+$('#am-gerer').addEventListener('click', async () => {
+  if (!etat.donnees) return;
+  const L = sdActifs().sort((a, b) => !!b.ambulancier - !!a.ambulancier || nom(a).localeCompare(nom(b), 'fr'));
+  const attente = modale('Ambulanciers', `<p class="doux">Cochez les ambulanciers. « Jour seul » : il ne travaille jamais de nuit.</p>
+    <input id="am-recherche" type="search" placeholder="Rechercher un nom" aria-label="Rechercher un nom">
+    <div class="am-choix">${L.map(c => `<div data-nom="${esc(normaliser(nom(c)))}"><label><input type="checkbox" data-a="${esc(c.id)}"${c.ambulancier ? ' checked' : ''}> ${esc(nom(c))}</label><label><input type="checkbox" data-j="${esc(c.id)}"${c.jour_seul ? ' checked' : ''}> Jour seul</label></div>`).join('')}</div>`,
+    [{ libelle: 'Enregistrer', valeur: 'ok' }, { libelle: 'Annuler', valeur: 'annuler', classe: 'sec' }], async () => {
+      for (const c of L) {
+        const a = $(`[data-a="${c.id}"]`).checked, j = a && $(`[data-j="${c.id}"]`).checked;
+        if (a === !!c.ambulancier && j === !!c.jour_seul) continue;
+        const r = await rpc('loc_ambulancier_definir', { p_chauffeur: c.id, p_ambulancier: a, p_jour_seul: j }); if (!r.ok) throw new Error(r.message);
+      }
+      return true;
+    });
+  $('#am-recherche').addEventListener('input', () => { const q = normaliser($('#am-recherche').value); document.querySelectorAll('.am-choix > div').forEach(d => { d.style.display = d.dataset.nom.includes(q) ? '' : 'none'; }); });
+  if (await attente === 'ok') { toast('Liste des ambulanciers enregistrée ✓', 'ok'); charger(); }
+});
 async function debloquer(id) {
   try { await rpc('loc_debloquer', { p_chauffeur: id }); toast('Compte débloqué ✓', 'ok'); charger(); }
   catch (e) { toast(e.message, 'ko', 6000); }
