@@ -350,7 +350,7 @@
     const j = (() => { const d = new Date(new Date(derniereMission).getTime() + 36e5).toISOString(); return d.slice(0, 10); })();
     return Math.max(0, joursEntre(j, aujourdhui));
   }
-  const api = { STATUTS, joursSansMission, lignesExport, raisonAuto, LIEUX, SITES, ZONES_GPS, PRECISION_MAX_M, distanceKm, controleGps, SEUIL_LONG, SEUIL_MAJORE, REPOS_COURT, REPOS_LONG, situation, reposDu, joursEntre, ajouter, fr, esc, tableau, nomComplet, gabon, CSS };
+  const api = { STATUTS, joursSansMission, lignesExport, raisonAuto, LIEUX, SITES, ZONES_GPS, PRECISION_MAX_M, distanceKm, controleGps, SEUIL_LONG, SEUIL_MAJORE, REPOS_COURT, REPOS_LONG, situation, reposDu, joursEntre, ajouter, fr, frCourt, esc, tableau, nomComplet, gabon, CSS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else racine.LocSituation = api;
 })(typeof window !== 'undefined' ? window : globalThis);

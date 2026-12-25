@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v3.1.0';   // nouveau logo « Le planning »
+const VERSION = 'v3.2.0';   // logistique : rubrique « Saisir les dates »
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',

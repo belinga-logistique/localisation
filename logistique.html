@@ -104,7 +104,26 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .calcul { margin-top:12px; border-radius:10px; padding:10px 12px; background:var(--vert-p); color:var(--vert-t); font-weight:600; }
 .calcul.repos { background:var(--terre-p); color:var(--terre-t); } .calcul.conge { background:var(--violet-p); color:var(--violet-t); } .calcul.erreur { background:var(--rouge-p); color:var(--rouge); }
 .corrige { font-size:11px; color:var(--violet); font-weight:700; }
-.grille2 { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+.grille2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 14px; }
+/* 3.2 : saisie des dates par la logistique */
+.saisie { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:18px; align-items:start; }
+.saisie .carte { padding:24px; } .saisie h2 { margin:0 0 10px; font-size:24px; } .saisie .champ { display:block; font-weight:700; margin:16px 0 6px; font-size:16px; }
+.saisie input, .saisie select { min-height:50px; font-size:17px; width:100%; }
+.sd-ou, .sd-filtres, .sd-rapide { display:flex; gap:8px; flex-wrap:wrap; }
+.sd-ou button { flex:1; min-height:54px; font-size:17px; } .sd-ou button, .sd-filtres button, .sd-rapide button { font-family:inherit; font-weight:700; cursor:pointer; border:2px solid #C3D3EC; background:#fff; color:#12305F; border-radius:16px; padding:8px 14px; }
+.sd-filtres button, .sd-rapide button { min-height:44px; font-size:15px; } .sd-rapide { margin-top:10px; } .sd-rapide:empty { display:none; }
+.sd-ou button[aria-pressed="true"], .sd-filtres button[aria-pressed="true"] { background:#1F55B0; border-color:#1F55B0; color:#fff; }
+.sd-resultats button { display:block; width:100%; text-align:left; font:inherit; font-size:16px; min-height:48px; padding:8px 14px; margin-top:6px; border:0; border-radius:14px; background:#EAF1FB; color:#12305F; cursor:pointer; }
+.sd-resultats small, .sd-ligne small { display:block; font-size:13.5px; font-weight:400; }
+.sd-choisi { background:#DDF0E6; color:#0A5C3A; border-radius:16px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:17px; font-weight:700; } .sd-choisi[hidden] { display:none; }
+.sd-choisi small { display:block; font-weight:400; font-size:14px; color:#0A5C3A; } .sd-choisi button { font:inherit; font-size:15px; min-height:44px; background:none; border:0; color:#0A5C3A; text-decoration:underline; cursor:pointer; }
+.sd-valider { width:100%; display:flex !important; justify-content:center; text-align:center; min-height:56px; font-size:19px; margin-top:16px; }
+.sd-ligne { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid #D3DEEF; } .sd-ligne > div { min-width:0; }
+.sd-ligne .reste { font-weight:700; white-space:nowrap; text-align:right; } .sd-ligne .reste.urgent { color:#B3261E; } .sd-ligne .btn { min-height:44px; }
+.sd-filtres button { white-space:nowrap; }
+@media (max-width: 480px) { .sd-filtres { gap:6px; } .sd-filtres button { flex:1 1 auto; padding:8px 7px; font-size:14px; } }
+#sd-liste { max-height:640px; overflow-y:auto; margin-top:12px; }
+@media (max-width: 900px) { .saisie { grid-template-columns:minmax(0,1fr); } .saisie .carte { padding:18px; } #sd-liste { max-height:none; } .onglets { flex-wrap:wrap; } }
 .ligne { display:flex; gap:8px; align-items:center; }
 /* Modale + toast */
 .voile { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:50; display:flex; align-items:center; justify-content:center; padding:16px; }
@@ -135,7 +154,7 @@ a.btn { text-decoration:none; }
 .export-pdf .sit .diapo { box-shadow:none !important; border-radius:0 !important; max-width:none !important; margin:0 0 20px !important; padding:28px 36px 20px !important; }
 .export-pdf .sit .defile { overflow:visible !important; } .export-pdf .sit table { min-width:0 !important; }
 .export-pdf .sit .piste.dl i, .export-pdf .sit .piste.dl i::before, .export-pdf .sit .piste.dl i::after { animation:none !important; } /* 2.44 : PDF net, sans reflet */
-@media print { .signalements, .bandeau-relance, .barre, .outils, .toast, .voile, .sortir-plein, #v-chauffeurs { display:none !important; } body { background:#fff; } main { padding:0; max-width:none; } }
+@media print { .signalements, .bandeau-relance, .barre, .outils, .toast, .voile, .sortir-plein, #v-chauffeurs, #v-saisie { display:none !important; } body { background:#fff; } main { padding:0; max-width:none; } }
 
 /* ====================== 2.49 : THÈME « MIDNIGHT NAVY & TEAL » (proposition A) ====================== */
 @font-face { font-family: "Plus Jakarta Sans"; src: url("polices/plus-jakarta-sans.woff2") format("woff2"); font-weight: 200 800; font-style: normal; font-display: swap; }
@@ -218,6 +237,7 @@ input, select { border-radius: 14px; }
     <nav class="onglets" role="tablist">
       <button type="button" role="tab" data-vue="situation" aria-selected="true">📊 Situation</button>
       <button type="button" role="tab" data-vue="chauffeurs" aria-selected="false">👥 Chauffeurs</button>
+      <button type="button" role="tab" data-vue="saisie" aria-selected="false">📅 Saisir les dates</button>
     </nav>
     <div class="droite">
       <span id="utilisateur"></span>
@@ -233,6 +253,7 @@ input, select { border-radius: 14px; }
     <section id="v-situation">
       <div class="outils">
         <button class="btn" id="btn-actualiser" type="button">🔄 Actualiser</button>
+        <button class="btn" id="btn-saisie" type="button">📅 Saisir les dates</button>
         <button class="btn sec" id="btn-plein" type="button">⛶ Plein écran</button>
         <button class="btn sec" id="btn-imprimer" type="button">🖨️ Imprimer / PDF</button>
         <button class="btn sec" id="btn-sheets" type="button">📊 Google Sheets</button>
@@ -271,6 +292,40 @@ input, select { border-radius: 14px; }
           <thead><tr><th>Nom et prénom</th><th>Matr.</th><th>Téléphone</th><th>Position actuelle</th><th>Compte</th><th>Alarmes</th><th></th></tr></thead>
           <tbody id="tab-chauffeurs"></tbody>
         </table>
+      </div>
+    </section>
+
+    <!-- 3.2 : la logistique saisit elle-même les dates d'un chauffeur (sur site ou au repos à Libreville) -->
+    <section id="v-saisie" hidden>
+      <div class="saisie">
+        <form class="carte" id="sd-form" novalidate>
+          <h2>Saisir les dates d'un chauffeur</h2>
+          <label class="champ" for="sd-nom">1. Nom du chauffeur</label>
+          <input id="sd-nom" type="search" autocomplete="off" placeholder="Tapez son nom, son matricule ou son numéro">
+          <div id="sd-resultats" class="sd-resultats"></div>
+          <div id="sd-choisi" class="sd-choisi" hidden></div>
+          <span class="champ" id="sd-l-ou">2. Où est-il ?</span>
+          <div class="sd-ou" role="group" aria-labelledby="sd-l-ou">
+            <button type="button" data-mode="site" aria-pressed="true">Sur site</button>
+            <button type="button" data-mode="repos" aria-pressed="false">Au repos à Libreville</button>
+          </div>
+          <div id="sd-bloc-site"><label class="champ" for="sd-site">Site</label>
+            <select id="sd-site"><option value="belinga">Site Belinga</option><option value="ikei">Ikei Boka Boka</option><option value="batouala">Batouala</option><option value="makokou">Makokou</option><option value="booue">Booué</option></select></div>
+          <div class="grille2">
+            <div><label class="champ" for="sd-debut" id="sd-l-debut">3. Date d'entrée sur site</label><input id="sd-debut" type="date"></div>
+            <div><label class="champ" for="sd-fin" id="sd-l-fin">4. Date de sortie du site</label><input id="sd-fin" type="date"></div>
+          </div>
+          <div class="sd-rapide" id="sd-rapide"></div>
+          <div id="sd-calcul" class="calcul" role="status" hidden></div>
+          <button class="btn sd-valider" id="sd-valider" type="submit">Valider</button>
+        </form>
+        <div class="carte">
+          <h2>Suivi des dates</h2>
+          <div class="sd-filtres" role="group" aria-label="Filtrer la liste">
+            <button type="button" data-f="manque" aria-pressed="true"></button><button type="button" data-f="site" aria-pressed="false"></button><button type="button" data-f="repos" aria-pressed="false"></button>
+          </div>
+          <div id="sd-liste"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -504,6 +559,7 @@ function afficherVue(v) {
   document.querySelectorAll('.onglets button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.vue === v)));
   $('#v-situation').hidden = v !== 'situation';
   $('#v-chauffeurs').hidden = v !== 'chauffeurs';
+  $('#v-saisie').hidden = v !== 'saisie';
 }
 document.querySelectorAll('.onglets button').forEach(b => b.addEventListener('click', () => afficherVue(b.dataset.vue)));
 
@@ -638,7 +694,7 @@ async function charger() {
   etat.chargement = true; $('#btn-actualiser').disabled = true;
   try {
     etat.donnees = await rpc('loc_situation_chauffeurs');
-    rendreSituation(); rendreChauffeurs(); rendreReserve();
+    rendreSituation(); rendreChauffeurs(); rendreReserve(); rendreSuivi();
   } catch (e) {
     toast(e.message, 'ko', 6000);
     if (!etat.donnees) $('#situation').innerHTML = `<p class="message ko">${esc(e.message)}</p>`;
@@ -667,7 +723,7 @@ function compteurs() {
   const d = etat.donnees, actifs = d.chauffeurs.filter(c => c.actif && !c.est_demo);
   return {
     actifs: actifs.length,
-    aujourdhui: actifs.filter(c => c.decl && c.decl.horodatage && !c.decl.automatique && S.gabon(c.decl.horodatage).jour === d.aujourdhui).length,   // 2.22 : une bascule automatique n'est pas un pointage
+    aujourdhui: actifs.filter(c => c.decl && c.decl.horodatage && !c.decl.automatique && !c.decl.saisie_logistique && S.gabon(c.decl.horodatage).jour === d.aujourdhui).length,   // 2.22 : une bascule automatique n'est pas un pointage
     alarmes: actifs.filter(c => c.push).length,
     relancer: actifs.filter(c => ['jamais', 'sortie', 'site', 'reprise'].includes(motifRelance(c))).length,
     disponibles: actifs.filter(estDisponible).length,
@@ -1274,6 +1330,114 @@ document.addEventListener('input', (e) => {
   if (e.target.closest && e.target.closest('#modale') && e.target.id.startsWith('cp-') && e.target.id !== 'cp-motif') majCalculPosition();
 });
 document.addEventListener('change', (e) => { if (e.target.closest && e.target.closest('#modale') && e.target.id.startsWith('cp-')) majCalculPosition(); });
+/* ------------------------------------------- 3.2 : saisie des dates par la logistique */
+const sd = { id: null, mode: 'site', filtre: 'manque' };
+const sdPluriel = (n) => n + ' jour' + (n > 1 ? 's' : '');
+const sdActifs = () => etat.donnees ? etat.donnees.chauffeurs.filter(c => c.actif && !c.est_demo) : [];
+/** 'site' ou 'repos' si les dates sont complètes et encore valables, 'manque' si elles sont à saisir, null sinon (congé, disponible) */
+function sdEtat(c) {
+  const x = aPlat(c), s = S.situation(x, etat.donnees.aujourdhui);
+  if (s.groupe === 'inconnu') return 'manque';
+  if (s.groupe === 'site') return s.reste == null || s.reste < 0 ? 'manque' : 'site';
+  if (s.groupe === 'repos') return s.ville ? null : s.reste == null || s.reste < 0 ? 'manque' : 'repos';
+  return null;
+}
+function sdDecrire(c) {
+  const x = aPlat(c), s = S.situation(x, etat.donnees.aujourdhui);
+  if (s.groupe === 'inconnu') return "Aucune date pour l'instant";
+  if (s.groupe === 'site') return `${S.LIEUX[x.lieu].nom} · du ${S.frCourt(x.debut_site)}${x.fin_site ? ' au ' + S.frCourt(x.fin_site) : ', sortie à saisir'}`;
+  if (s.groupe === 'repos') return `Libreville · du ${S.frCourt(x.arrivee)}${s.reprise ? ' au ' + S.frCourt(s.reprise) : ', départ à saisir'}`;
+  return S.LIEUX[x.lieu].nom;
+}
+function rendreSuivi() {
+  if (!etat.donnees) return;
+  const L = sdActifs().map(c => ({ c, e: sdEtat(c), s: S.situation(aPlat(c), etat.donnees.aujourdhui) }));
+  const lib = { manque: 'À saisir', site: 'Sur site', repos: 'Au repos' };
+  document.querySelectorAll('.sd-filtres button').forEach(b => {
+    b.textContent = `${lib[b.dataset.f]} (${L.filter(o => o.e === b.dataset.f).length})`; b.setAttribute('aria-pressed', String(b.dataset.f === sd.filtre)); });
+  const v = L.filter(o => o.e === sd.filtre).sort((a, b) => sd.filtre === 'manque' ? 0 : a.s.reste - b.s.reste);
+  $('#sd-liste').innerHTML = v.map(({ c, e, s }) => `<div class="sd-ligne"><div><b>${esc(nom(c))}</b><small>${esc(sdDecrire(c))}</small></div>
+    ${e === 'manque' ? '' : `<span class="reste${s.reste <= 3 ? ' urgent' : ''}">${s.reste === 0 ? "aujourd'hui" : (e === 'site' ? 'sort' : 'part') + ' dans ' + s.reste + ' j'}</span>`}
+    <button class="btn sec petit" type="button" data-saisir="${esc(c.id)}">${e === 'manque' ? 'Saisir' : 'Modifier'}</button></div>`).join('')
+    || `<p class="vide">${sd.filtre === 'manque' ? 'Toutes les dates sont saisies.' : 'Personne pour le moment.'}</p>`;
+}
+function sdChoisir(id) {
+  const c = id && etat.donnees.chauffeurs.find(x => x.id === id);
+  sd.id = c ? c.id : null;
+  $('#sd-nom').hidden = !!c; $('#sd-nom').value = ''; $('#sd-resultats').innerHTML = ''; $('#sd-choisi').hidden = !c;
+  $('#sd-debut').value = ''; $('#sd-fin').value = '';
+  if (c) {
+    const x = aPlat(c), g = x.lieu && S.LIEUX[x.lieu] && S.LIEUX[x.lieu].groupe;
+    $('#sd-choisi').innerHTML = `<span>${esc(nom(c))}<small>${esc(sdDecrire(c))}</small></span><button type="button" id="sd-changer">Changer</button>`;
+    if (g === 'site') { sdMode('site'); $('#sd-site').value = x.lieu; $('#sd-debut').value = x.debut_site || ''; $('#sd-fin').value = x.fin_site || ''; }
+    else if (g === 'repos' && !x.chauffeur_ville) { sdMode('repos'); $('#sd-debut').value = x.arrivee || ''; $('#sd-fin').value = S.situation(x, etat.donnees.aujourdhui).reprise || ''; }
+  }
+  sdCalcul();
+}
+function sdMode(m) {
+  if (m !== sd.mode) { $('#sd-debut').value = ''; $('#sd-fin').value = ''; }
+  sd.mode = m; const site = m === 'site';
+  document.querySelectorAll('.sd-ou button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  $('#sd-bloc-site').hidden = !site;
+  $('#sd-l-debut').textContent = site ? "3. Date d'entrée sur site" : "3. Date d'arrivée à Libreville";
+  $('#sd-l-fin').textContent = site ? '4. Date de sortie du site' : '4. Date du prochain départ sur site';
+  sdCalcul();
+}
+function sdErreur() {
+  const auj = etat.donnees.aujourdhui, a = $('#sd-debut').value, b = $('#sd-fin').value, site = sd.mode === 'site';
+  if (!sd.id) return 'Choisissez le chauffeur.';
+  if (!a) return site ? "Indiquez la date d'entrée sur site." : "Indiquez la date d'arrivée à Libreville.";
+  if (a > auj) return site ? "La date d'entrée est dans le futur. S'il est encore à Libreville, choisissez « Au repos à Libreville »." : "La date d'arrivée est dans le futur. S'il est encore sur site, choisissez « Sur site ».";
+  if (S.joursEntre(a, auj) > 180) return 'Cette date est trop ancienne.';
+  if (!b) return site ? 'Indiquez la date de sortie du site.' : 'Indiquez la date du prochain départ sur site.';
+  if (b <= a) return site ? "La sortie doit être après l'entrée." : "Le départ doit être après l'arrivée à Libreville.";
+  if (b < auj) return site ? 'Cette date de sortie est déjà passée. Choisissez « Au repos à Libreville ».' : 'Cette date de départ est déjà passée. Choisissez « Sur site ».';
+  if (S.joursEntre(a, b) > (site ? 90 : 60)) return site ? 'Séjour trop long (90 jours au maximum).' : 'Repos trop long (60 jours au maximum).';
+  return null;
+}
+function sdCalcul() {
+  const a = $('#sd-debut').value, b = $('#sd-fin').value, z = $('#sd-calcul'), site = sd.mode === 'site';
+  $('#sd-rapide').innerHTML = a ? (site ? [14, 21] : [7, 14]).map(n => `<button type="button" data-n="${n}">${n} jours : ${S.frCourt(S.ajouter(a, n))}</button>`).join('') : '';
+  z.hidden = !(a && b && etat.donnees); if (z.hidden) return;
+  const e = sd.id ? sdErreur() : null, auj = etat.donnees.aujourdhui;
+  if (e) { z.className = 'calcul erreur'; z.textContent = e; return; }
+  const total = S.joursEntre(a, b), reste = S.joursEntre(auj, b);
+  z.className = 'calcul' + (site ? '' : ' repos');
+  z.innerHTML = `${site ? 'Séjour sur site' : 'Repos'} de <b>${sdPluriel(total)}</b>. ${reste === 0 ? (site ? "Il sort aujourd'hui." : "Il part sur site aujourd'hui.") : `Il lui reste <b>${sdPluriel(reste)}</b> : il ${site ? 'sort du site' : 'part sur site'} le ${S.fr(b)}.`}`;
+}
+$('#sd-nom').addEventListener('input', () => {
+  const q = normaliser($('#sd-nom').value), t = normaliserTel($('#sd-nom').value), z = $('#sd-resultats');
+  if (q.length < 2) { z.innerHTML = ''; return; }
+  const mots = q.split(/\s+/);
+  const l = sdActifs().filter(c => { const n = normaliser(`${c.nom} ${c.prenom || ''} ${c.matricule}`); return mots.every(m => n.includes(m)) || (t.length > 3 && normaliserTel(c.telephone).includes(t)); }).slice(0, 6);
+  z.innerHTML = l.map(c => `<button type="button" data-choisir="${esc(c.id)}"><b>${esc(nom(c))}</b><small>${esc(sdDecrire(c))}</small></button>`).join('')
+    || '<p class="doux">Aucun chauffeur trouvé.</p><button type="button" id="sd-nouveau"><b>Ajouter un nouveau chauffeur</b></button>';
+});
+$('#v-saisie').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.choisir) sdChoisir(b.dataset.choisir);
+  else if (b.dataset.saisir) { sdChoisir(b.dataset.saisir); $('#sd-form').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else if (b.dataset.mode) sdMode(b.dataset.mode);
+  else if (b.dataset.f) { sd.filtre = b.dataset.f; rendreSuivi(); }
+  else if (b.dataset.n) { $('#sd-fin').value = S.ajouter($('#sd-debut').value, +b.dataset.n); sdCalcul(); }
+  else if (b.id === 'sd-changer') { sdChoisir(null); $('#sd-nom').focus(); }
+  else if (b.id === 'sd-nouveau') editerChauffeur(null);
+});
+['sd-debut', 'sd-fin'].forEach(i => ['input', 'change'].forEach(v => $('#' + i).addEventListener(v, sdCalcul)));
+$('#sd-form').addEventListener('submit', async (e) => {
+  e.preventDefault(); if (!etat.donnees) return;
+  const err = sdErreur(), b = $('#sd-valider'); if (err) { toast(err, 'ko', 6000); return; }
+  const c = etat.donnees.chauffeurs.find(x => x.id === sd.id), fin = $('#sd-fin').value, site = sd.mode === 'site';
+  b.disabled = true; b.textContent = 'Enregistrement…';
+  try {
+    const r = await rpc('loc_saisir_dates', { p_chauffeur: sd.id, p_lieu: site ? $('#sd-site').value : 'repos', p_debut: $('#sd-debut').value, p_fin: fin });
+    if (!r.ok) throw new Error(r.message);
+    toast(`${nom(c)} : dates enregistrées ✓ ${site ? 'Sortie' : 'Départ'} le ${S.fr(fin)}`, 'ok', 5000);
+    sdChoisir(null); await charger();
+  } catch (x) { toast(x.message, 'ko', 7000); }
+  finally { b.disabled = false; b.textContent = 'Valider'; }
+});
+$('#btn-saisie').addEventListener('click', () => { afficherVue('saisie'); $('#sd-nom').focus(); });
 async function debloquer(id) {
   try { await rpc('loc_debloquer', { p_chauffeur: id }); toast('Compte débloqué ✓', 'ok'); charger(); }
   catch (e) { toast(e.message, 'ko', 6000); }
