@@ -277,7 +277,7 @@
       poste.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
         <td>${x.c.lieu === 'retour_site' ? '<b>Disponible pour retourner sur site</b>' : 'Disponible à Libreville'}${x.c.automatique ? `<br><small class="dispo-txt">${raisonAuto(x.c.corrige_motif)} · passé automatiquement</small>` : ''}</td><td>${x.c.automatique ? fr(gabon(x.c.horodatage).jour) : '—'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`)
       .concat(finRepos.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td>
-        <td class="dispo-txt">${x.s.groupe !== 'conge' ? 'Fin de repos' : x.c.lieu === 'maladie' ? 'Fin de congé maladie' : x.c.lieu === 'absence' ? "Fin d'absence" : 'Fin de congé'}<br><small>${x.s.groupe === 'conge' ? `${x.s.total ?? '—'} j` : x.s.ville ? `chauffeur de ville · ${x.s.reel} j` : `chauffeur de site · ${x.s.reel ?? x.s.repos} j`} · fini le ${fr(x.s.reprise)}</small></td>
+        <td class="dispo-txt">${x.s.groupe !== 'conge' ? (x.c.repos_makokou ? 'Fin de repos à Makokou' : 'Fin de repos') : x.c.lieu === 'maladie' ? 'Fin de congé maladie' : x.c.lieu === 'absence' ? "Fin d'absence" : 'Fin de congé'}<br><small>${x.s.groupe === 'conge' ? `${x.s.total ?? '—'} j` : x.s.ville ? `chauffeur de ville · ${x.s.reel} j` : `chauffeur de site · ${x.s.reel ?? x.s.repos} j`} · fini le ${fr(x.s.reprise)}</small></td>
         <td class="dispo-txt">${x.s.reste === 0 ? "aujourd'hui" : `${-x.s.reste} jour${x.s.reste < -1 ? 's' : ''}`}</td>
         <td class="signale">${signale(x.c, auj)}</td></tr>`)), 'dispo');
 
@@ -289,9 +289,9 @@
 
     const repos = liste.filter(x => x.s.groupe === 'repos' && !x.s.disponible).sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
     diapo('Repos', `${pluriel(repos.length, 'chauffeur')} en repos · repos de 7 jours jusqu'à 14 jours sur site, puis 1 jour de plus par jour au-delà`,
-      ['Nom et prénom', 'Type', 'Arrivé à Libreville', 'Jours sur site', 'Repos', 'Décompte du repos', 'Départ sur site'],
+      ['Nom et prénom', 'Type', 'Arrivé le', 'Jours sur site', 'Repos', 'Décompte du repos', 'Départ sur site'],
       repos.map(x => { const r = x.s.reste != null && x.s.reste < 0;
-        return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${x.s.ville ? 'Chauffeur de ville' : 'Chauffeur de site'}</td><td>${fr(x.c.arrivee)}</td>
+        return `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${x.s.ville ? 'Chauffeur de ville' : 'Chauffeur de site'}</td><td>${fr(x.c.arrivee)}<br><small>à ${x.c.repos_makokou ? 'Makokou' : 'Libreville'}</small></td>
           <td>${x.s.ville ? '—' : x.s.travailles ?? '—'}</td><td>${x.s.ville ? (x.s.reel != null ? x.s.reel + ' j' : '—') : x.s.repos == null ? (x.s.reel != null ? x.s.reel + ' j' : '—') : x.s.reel != null && x.s.reel !== x.s.repos ? `${x.s.reel} j <small>(dû : ${x.s.repos})</small>` : x.s.repos + ' j'}</td><td>${x.s.ville ? '<small style="color:#6B7280">pas de décompte</small>' : barre(x.s.part, r ? 'retard' : 'repos')}</td>
           <td class="${r && !x.s.ville ? 'retard-txt' : ''}">${x.s.ville ? '— <small>(reste en ville)</small>' : x.s.reprise ? `${frCourt(x.s.reprise)} · ${x.s.reste > 0 ? 'J-' + x.s.reste : x.s.reste === 0 ? "aujourd'hui" : 'dépassée'}` : '—'}</td></tr>`; }));
 
@@ -332,6 +332,7 @@
         rubrique = s.disponible ? 'Fin de repos / congé (à affecter)' : 'En repos';
         debut = frv(k.arrivee); fin = frv(s.reprise); jours = s.reel ?? s.repos ?? ''; reste = s.reste ?? '';
         detail = k.chauffeur_ville ? 'Chauffeur de ville' : s.travailles != null ? `${s.travailles} jours sur site` : 'Chauffeur de site';
+        if (k.repos_makokou) detail += ' · repos à Makokou';
       } else if (s.groupe === 'conge') {
         rubrique = s.disponible ? 'Fin de repos / congé (à affecter)' : 'Congé, maladie ou absence';
         debut = frv(k.debut_conge); fin = frv(k.fin_conge); jours = s.total ?? ''; reste = s.reste ?? '';

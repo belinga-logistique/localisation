@@ -325,6 +325,7 @@ input, select { border-radius: 14px; }
           <div class="sd-ou" role="group" aria-labelledby="sd-l-ou">
             <button type="button" data-mode="site" aria-pressed="true">Sur site</button>
             <button type="button" data-mode="repos" aria-pressed="false">Au repos à Libreville</button>
+            <button type="button" data-mode="repos_makokou" aria-pressed="false">Au repos à Makokou</button>
             <button type="button" data-mode="libreville" aria-pressed="false">Disponible à Libreville</button>
             <button type="button" data-mode="dispo_makokou" aria-pressed="false">Disponible à Makokou</button>
           </div>
@@ -342,7 +343,7 @@ input, select { border-radius: 14px; }
         <div class="carte">
           <h2>Suivi des dates</h2>
           <div class="sd-filtres" role="group" aria-label="Filtrer la liste">
-            <button type="button" data-f="manque" aria-pressed="true"></button><button type="button" data-f="site" aria-pressed="false"></button><button type="button" data-f="repos" aria-pressed="false"></button><button type="button" data-f="libreville" aria-pressed="false"></button><button type="button" data-f="dispo_makokou" aria-pressed="false"></button>
+            <button type="button" data-f="manque" aria-pressed="true"></button><button type="button" data-f="site" aria-pressed="false"></button><button type="button" data-f="repos" aria-pressed="false"></button><button type="button" data-f="repos_makokou" aria-pressed="false"></button><button type="button" data-f="libreville" aria-pressed="false"></button><button type="button" data-f="dispo_makokou" aria-pressed="false"></button>
           </div>
           <div id="sd-liste"></div>
         </div>
@@ -645,7 +646,7 @@ function texteSignalement(x) {
   let detail = '';
   if (g === 'site') detail = `entré le ${S.fr(x.debut_site)}` + (x.fin_site ? `, sortie le ${S.fr(x.fin_site)}` : '');
   else if (g === 'poste') detail = 'en poste';
-  else if (g === 'repos') detail = `arrivé le ${S.fr(x.arrivee)}` + (x.depart_site ? `, départ sur site le ${S.fr(x.depart_site)}` : '');
+  else if (g === 'repos') detail = `${x.repos_makokou ? 'à Makokou, ' : ''}arrivé le ${S.fr(x.arrivee)}` + (x.depart_site ? `, départ sur site le ${S.fr(x.depart_site)}` : '');
   else if (g === 'conge') detail = `du ${S.fr(x.debut_conge)} au ${S.fr(x.fin_conge)}`;
   return { titre: `${S.nomComplet(x)} a signalé : ${L.nom}`, detail };
 }
@@ -741,7 +742,7 @@ function aPlat(c) {
   return { ...c, lieu: d.lieu || null, debut_site: d.debut_site || null, arrivee: d.arrivee || null,
            fin_site: d.fin_site || null, depart_site: d.depart_site || null, debut_conge: d.debut_conge || null, fin_conge: d.fin_conge || null, horodatage: d.horodatage || null,
            gps: !!d.gps, distance_km: d.distance_km ?? null, rayon_km: d.rayon_km ?? null,
-           corrige_le: d.corrige_le || null, corrige_motif: d.corrige_motif || null, saisie_logistique: !!d.saisie_logistique, corrige_chauffeur: !!d.corrige_chauffeur, chauffeur_ville: !!d.chauffeur_ville, automatique: !!d.automatique };
+           corrige_le: d.corrige_le || null, corrige_motif: d.corrige_motif || null, saisie_logistique: !!d.saisie_logistique, corrige_chauffeur: !!d.corrige_chauffeur, chauffeur_ville: !!d.chauffeur_ville, repos_makokou: !!d.repos_makokou, automatique: !!d.automatique };
 }
 function rendreSituation() {
   const d = etat.donnees; if (!d) return;
@@ -978,7 +979,7 @@ function positionTexte(c) {
   if (!x.lieu || !S.LIEUX[x.lieu]) return '<span class="puce rouge">Sans pointage</span>';
   const g = S.LIEUX[x.lieu].groupe, classe = g === 'site' || g === 'poste' ? 'vert' : g === 'repos' ? 'terre' : 'violet';
   const st = statutDuJour(c);
-  return `<span class="puce ${classe}">${esc(S.LIEUX[x.lieu].nom)}${g === 'poste' ? ' · en poste' : x.chauffeur_ville ? ' · ville' : ''}</span> <span class="doux" style="font-size:12px">${esc(dateHeure(x.horodatage))}</span>`
+  return `<span class="puce ${classe}">${esc(S.LIEUX[x.lieu].nom)}${g === 'poste' ? ' · en poste' : x.chauffeur_ville ? ' · ville' : x.repos_makokou ? ' · à Makokou' : ''}</span> <span class="doux" style="font-size:12px">${esc(dateHeure(x.horodatage))}</span>`
     + (st && S.STATUTS[st.statut] ? `<br><span class="puce ${st.statut === 'disponible' ? 'dispo' : esc(st.statut)}">${S.STATUTS[st.statut].icone} ${S.STATUTS[st.statut].libelle} · ${esc(dateHeure(st.le).slice(-5))}</span>` : '')
     + (x.corrige_le ? `<br><span class="corrige" title="${esc(x.corrige_motif || '')}">✏️ ${x.corrige_chauffeur ? 'corrigée par le chauffeur' : x.saisie_logistique ? 'saisie par la logistique' : 'corrigée par la logistique'} le ${esc(dateHeure(x.corrige_le))}</span>` : '');
 }
@@ -1369,6 +1370,8 @@ document.addEventListener('change', (e) => { if (e.target.closest && e.target.cl
 const sd = { id: null, mode: 'site', filtre: 'manque', ambu: false };
 /** 3.6 : positions « disponible », sans dates à saisir */
 const SD_DISPO = { libreville: 'Disponible à Libreville', dispo_makokou: 'Disponible à Makokou' };
+/** 3.7 : lieu du repos d'après le choix du formulaire */
+const sdVille = () => sd.mode === 'repos_makokou' ? 'Makokou' : 'Libreville';
 const sdPluriel = (n) => n + ' jour' + (n > 1 ? 's' : '');
 const sdActifs = () => etat.donnees ? etat.donnees.chauffeurs.filter(c => c.actif && !c.est_demo) : [];
 /** 'site' ou 'repos' si les dates sont complètes et encore valables, 'libreville' ou 'dispo_makokou' disponible (sans dates), 'manque' si elles sont à saisir, null sinon (congé, prêt à repartir) */
@@ -1377,20 +1380,20 @@ function sdEtat(c) {
   if (SD_DISPO[x.lieu]) return x.lieu;
   if (s.groupe === 'inconnu') return 'manque';
   if (s.groupe === 'site') return s.reste == null || s.reste < 0 ? 'manque' : 'site';
-  if (s.groupe === 'repos') return s.ville ? null : s.reste == null || s.reste < 0 ? 'manque' : 'repos';
+  if (s.groupe === 'repos') return s.ville ? null : s.reste == null || s.reste < 0 ? 'manque' : x.repos_makokou ? 'repos_makokou' : 'repos';
   return null;
 }
 function sdDecrire(c) {
   const x = aPlat(c), s = S.situation(x, etat.donnees.aujourdhui);
   if (s.groupe === 'inconnu') return "Aucune date pour l'instant";
   if (s.groupe === 'site') return `${S.LIEUX[x.lieu].nom} · du ${S.frCourt(x.debut_site)}${x.fin_site ? ' au ' + S.frCourt(x.fin_site) : ', sortie à saisir'}`;
-  if (s.groupe === 'repos') return `Libreville · du ${S.frCourt(x.arrivee)}${s.reprise ? ' au ' + S.frCourt(s.reprise) : ', départ à saisir'}`;
+  if (s.groupe === 'repos') return `${x.repos_makokou ? 'Makokou' : 'Libreville'} · du ${S.frCourt(x.arrivee)}${s.reprise ? ' au ' + S.frCourt(s.reprise) : ', départ à saisir'}`;
   return SD_DISPO[x.lieu] || S.LIEUX[x.lieu].nom;
 }
 function rendreSuivi() {
   if (!etat.donnees) return;
   const L = sdActifs().map(c => ({ c, e: sdEtat(c), s: S.situation(aPlat(c), etat.donnees.aujourdhui) }));
-  const lib = { manque: 'À saisir', site: 'Sur site', repos: 'Au repos', ...SD_DISPO };
+  const lib = { manque: 'À saisir', site: 'Sur site', repos: 'Au repos à Libreville', repos_makokou: 'Au repos à Makokou', ...SD_DISPO };
   document.querySelectorAll('.sd-filtres button').forEach(b => {
     b.textContent = `${lib[b.dataset.f]} (${L.filter(o => o.e === b.dataset.f).length})`; b.setAttribute('aria-pressed', String(b.dataset.f === sd.filtre)); });
   const v = L.filter(o => o.e === sd.filtre).sort((a, b) => sd.filtre === 'manque' ? 0 : SD_DISPO[sd.filtre] ? nom(a.c).localeCompare(nom(b.c), 'fr') : a.s.reste - b.s.reste);
@@ -1408,7 +1411,7 @@ function sdChoisir(id) {
     const x = aPlat(c), g = x.lieu && S.LIEUX[x.lieu] && S.LIEUX[x.lieu].groupe;
     $('#sd-choisi').innerHTML = `<span>${esc(nom(c))}<small>${esc(sdDecrire(c))}</small></span><button type="button" id="sd-changer">Changer</button>`;
     if (g === 'site') { sdMode('site'); $('#sd-site').value = x.lieu; $('#sd-debut').value = x.debut_site || ''; $('#sd-fin').value = x.fin_site || ''; }
-    else if (g === 'repos' && !x.chauffeur_ville) { sdMode('repos'); $('#sd-debut').value = x.arrivee || ''; $('#sd-fin').value = S.situation(x, etat.donnees.aujourdhui).reprise || ''; }
+    else if (g === 'repos' && !x.chauffeur_ville) { sdMode(x.repos_makokou ? 'repos_makokou' : 'repos'); $('#sd-debut').value = x.arrivee || ''; $('#sd-fin').value = S.situation(x, etat.donnees.aujourdhui).reprise || ''; }
     else if (SD_DISPO[x.lieu]) sdMode(x.lieu);
   }
   sdCalcul();
@@ -1420,11 +1423,11 @@ function sdMontrer() {
   f.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function sdMode(m) {
-  if (m !== sd.mode) { $('#sd-debut').value = ''; $('#sd-fin').value = ''; }
+  if (m !== sd.mode && !(m.startsWith('repos') && sd.mode.startsWith('repos'))) { $('#sd-debut').value = ''; $('#sd-fin').value = ''; }
   sd.mode = m; const site = m === 'site';
   document.querySelectorAll('.sd-ou button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
   $('#sd-bloc-site').hidden = !site; $('#sd-bloc-dates').hidden = !!SD_DISPO[m];
-  $('#sd-l-debut').textContent = site ? "3. Date d'entrée sur site" : "3. Date d'arrivée à Libreville";
+  $('#sd-l-debut').textContent = site ? "3. Date d'entrée sur site" : `3. Date d'arrivée à ${sdVille()}`;
   $('#sd-l-fin').textContent = site ? '4. Date de sortie du site' : '4. Date du prochain départ sur site';
   sdCalcul();
 }
@@ -1432,12 +1435,12 @@ function sdErreur() {
   const auj = etat.donnees.aujourdhui, a = $('#sd-debut').value, b = $('#sd-fin').value, site = sd.mode === 'site';
   if (!sd.id) return sd.ambu ? "Choisissez l'ambulancier." : 'Choisissez le chauffeur.';
   if (SD_DISPO[sd.mode]) return null;   // disponible : aucune date
-  if (!a) return site ? "Indiquez la date d'entrée sur site." : "Indiquez la date d'arrivée à Libreville.";
-  if (a > auj) return site ? "La date d'entrée est dans le futur. S'il est encore à Libreville, choisissez « Au repos à Libreville »." : "La date d'arrivée est dans le futur. S'il est encore sur site, choisissez « Sur site ».";
+  if (!a) return site ? "Indiquez la date d'entrée sur site." : `Indiquez la date d'arrivée à ${sdVille()}.`;
+  if (a > auj) return site ? "La date d'entrée est dans le futur. S'il est encore au repos, choisissez « Au repos à Libreville » ou « Au repos à Makokou »." : "La date d'arrivée est dans le futur. S'il est encore sur site, choisissez « Sur site ».";
   if (S.joursEntre(a, auj) > 180) return 'Cette date est trop ancienne.';
   if (!b) return site ? 'Indiquez la date de sortie du site.' : 'Indiquez la date du prochain départ sur site.';
-  if (b <= a) return site ? "La sortie doit être après l'entrée." : "Le départ doit être après l'arrivée à Libreville.";
-  if (b < auj) return site ? 'Cette date de sortie est déjà passée. Choisissez « Au repos à Libreville ».' : 'Cette date de départ est déjà passée. Choisissez « Sur site ».';
+  if (b <= a) return site ? "La sortie doit être après l'entrée." : `Le départ doit être après l'arrivée à ${sdVille()}.`;
+  if (b < auj) return site ? 'Cette date de sortie est déjà passée. Choisissez « Au repos à Libreville » ou « Au repos à Makokou ».' : 'Cette date de départ est déjà passée. Choisissez « Sur site ».';
   if (S.joursEntre(a, b) > (site ? 90 : 60)) return site ? 'Séjour trop long (90 jours au maximum).' : 'Repos trop long (60 jours au maximum).';
   return null;
 }
@@ -1453,7 +1456,7 @@ function sdCalcul() {
   if (e) { z.className = 'calcul erreur'; z.textContent = e; return; }
   const total = S.joursEntre(a, b), reste = S.joursEntre(auj, b);
   z.className = 'calcul' + (site ? '' : ' repos');
-  z.innerHTML = `${site ? 'Séjour sur site' : 'Repos'} de <b>${sdPluriel(total)}</b>. ${reste === 0 ? (site ? "Il sort aujourd'hui." : "Il part sur site aujourd'hui.") : `Il lui reste <b>${sdPluriel(reste)}</b> : il ${site ? 'sort du site' : 'part sur site'} le ${S.fr(b)}.`}`;
+  z.innerHTML = `${site ? 'Séjour sur site' : 'Repos à ' + sdVille()} de <b>${sdPluriel(total)}</b>. ${reste === 0 ? (site ? "Il sort aujourd'hui." : "Il part sur site aujourd'hui.") : `Il lui reste <b>${sdPluriel(reste)}</b> : il ${site ? 'sort du site' : 'part sur site'} le ${S.fr(b)}.`}`;
 }
 $('#sd-nom').addEventListener('input', () => {
   const q = normaliser($('#sd-nom').value), t = normaliserTel($('#sd-nom').value), z = $('#sd-resultats');

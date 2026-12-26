@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v3.6.0';   // rubrique « Disponible à Makokou »
+const VERSION = 'v3.7.0';   // rubrique « Au repos à Makokou »
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',

@@ -993,7 +993,7 @@ function texteSituation(c) {
   }
   if (s.groupe === 'poste') {
     return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${c.lieu === 'libreville' ? 'Disponible à Libreville' : esc(L.nom)}</div>
-      <div class="detail">${c.automatique ? `🔄 <b>${{ 'après sa semaine de travail à Libreville': 'Votre semaine de travail à Libreville est terminée', 'fin de congé maladie': 'Votre congé maladie est terminé', "fin d'absence autorisée": 'Votre absence autorisée est terminée', 'fin de congé': 'Votre congé est terminé' }[S.raisonAuto(c.corrige_motif)] || 'Votre repos est terminé'}</b> : vous êtes passé automatiquement « ${c.lieu === 'retour_site' ? 'Disponible pour retourner sur site' : 'Disponible à Libreville pour travailler'} ». Confirmez votre position.` : c.lieu === 'retour_site' ? 'Repos terminé : prêt à repartir sur site' : c.lieu === 'dispo_makokou' ? 'Aucune date à indiquer' : 'Disponible à Libreville pour travailler'}</div>${quand}`;
+      <div class="detail">${c.automatique ? `🔄 <b>${{ 'après sa semaine de travail à Libreville': 'Votre semaine de travail à Libreville est terminée', 'fin de congé maladie': 'Votre congé maladie est terminé', "fin d'absence autorisée": 'Votre absence autorisée est terminée', 'fin de congé': 'Votre congé est terminé' }[S.raisonAuto(c.corrige_motif)] || 'Votre repos est terminé'}</b> : vous êtes passé automatiquement « ${c.lieu === 'libreville' ? 'Disponible à Libreville pour travailler' : esc(L.nom)} ». Confirmez votre position.` : c.lieu === 'retour_site' ? 'Repos terminé : prêt à repartir sur site' : c.lieu === 'dispo_makokou' ? 'Aucune date à indiquer' : 'Disponible à Libreville pour travailler'}</div>${quand}`;
   }
   if (s.groupe === 'repos' && c.chauffeur_ville) {
     // 2.18 : chauffeur de ville : pas de décompte ni de date de départ sur site
@@ -1002,7 +1002,7 @@ function texteSituation(c) {
   }
   if (s.groupe === 'repos') {
     const r = s.reste < 0;
-    return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)}</div>
+    return `<div class="etiquette">Ma position actuelle</div><div class="lieu">${esc(L.nom)}${c.repos_makokou ? ' à Makokou' : ''}</div>
       <div class="detail">Arrivé le ${S.fr(c.arrivee)} · ${s.travailles == null ? '' : `${s.travailles} jours sur site → `}<b>${s.reel ?? s.repos} jours de repos</b></div>
       <div class="piste ${r ? 'retard' : 'repos'}"><i style="width:${Math.round(s.part * 100)}%"></i></div>
       <div class="legende"><span>Départ sur site le <b>${S.fr(s.reprise)}</b></span><span><b>${s.reste > 0 ? 'J-' + s.reste : s.reste === 0 ? "aujourd'hui" : 'date dépassée'}</b></span></div>${quand}`;
@@ -1054,7 +1054,7 @@ function majHero() {
   if (s && s.groupe === 'site' && s.sortie && s.depasse) info = `Séjour de ${s.duree} jours · <b>date de sortie dépassée</b>`;
   else if (s && s.groupe === 'site' && s.sortie) info = `Séjour <b>${s.jours} / ${s.duree} jours</b> · ${s.reste > 0 ? `sortie dans <b>${s.reste} jour${s.reste > 1 ? 's' : ''}</b>` : s.reste === 0 ? "<b>sortie aujourd'hui</b>" : '<b>date de sortie dépassée</b>'}`;
   else if (s && s.groupe === 'site') info = `Sur site depuis <b>${s.jours} jour${s.jours > 1 ? 's' : ''}</b>`;
-  else if (s && s.groupe === 'repos' && !m.chauffeur_ville) info = `En repos · départ sur site le <b>${S.fr(s.reprise)}</b>`;
+  else if (s && s.groupe === 'repos' && !m.chauffeur_ville) info = `En repos${m.repos_makokou ? ' à Makokou' : ''} · départ sur site le <b>${S.fr(s.reprise)}</b>`;
   else if (s && s.groupe === 'conge') info = `Reprise le <b>${S.fr(m.fin_conge)}</b>`;
   else if (s && s.groupe === 'poste') info = m.lieu === 'retour_site' ? 'Prêt à repartir sur site' : m.lieu === 'dispo_makokou' ? 'Disponible à Makokou' : 'Disponible à Libreville pour travailler';
   $('#hero-info').innerHTML = info;
