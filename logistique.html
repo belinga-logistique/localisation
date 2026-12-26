@@ -121,11 +121,11 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .sd-ligne { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid #D3DEEF; } .sd-ligne > div { min-width:0; }
 .sd-ligne .reste { font-weight:700; white-space:nowrap; text-align:right; } .sd-ligne .reste.urgent { color:#B3261E; } .sd-ligne .btn { min-height:44px; }
 .sd-filtres button { white-space:nowrap; }
-@media (max-width: 480px) { .sd-filtres { gap:6px; } .sd-filtres button { flex:1 1 auto; padding:8px 7px; font-size:14px; } }
+@media (max-width: 480px) { .sd-ou { flex-direction:column; } .sd-ou button { flex:none; min-height:50px; } .sd-filtres { gap:6px; } .sd-filtres button { flex:1 1 auto; padding:8px 7px; font-size:14px; } }
 #sd-liste { max-height:640px; overflow-y:auto; margin-top:12px; }
 /* 3.3 : ambulanciers */
 .am-place { grid-template-columns:minmax(0,1fr) !important; margin-top:16px; } .am-place .carte { border:2px solid #1F55B0 !important; box-shadow:none !important; margin:0; } #am-saisir[hidden], #sd-form [hidden] { display:none !important; }
-.am-chiffres { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:16px; } .am-chiffres div { border-radius:16px; padding:10px 8px; text-align:center; font-size:14px; font-weight:700; background:#EAF1FB; color:#12305F; } .am-chiffres b { display:block; font-size:28px; line-height:1.15; } .am-chiffres .site { background:#DDF0E6; color:#0A5C3A; } .am-chiffres .manque { background:#FFF0C9; color:#5C4300; }
+.am-chiffres { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:16px; } .am-chiffres div { border-radius:16px; padding:10px 8px; text-align:center; font-size:14px; font-weight:700; background:#EAF1FB; color:#12305F; } .am-chiffres b { display:block; font-size:28px; line-height:1.15; } .am-chiffres .site { background:#DDF0E6; color:#0A5C3A; } .am-chiffres .manque { background:#FFF0C9; color:#5C4300; }
 .am-bas { grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center; gap:12px; } .am-bas button { flex:none; min-height:44px; font:inherit; font-size:15px; font-weight:700; color:#1F55B0; background:none; border:0; padding:0 4px; text-decoration:underline; cursor:pointer; }
 .am-ligne .btn { width:186px; min-height:48px; justify-content:center; text-align:center; }
 .ambu { padding:24px !important; max-width:980px; margin:0 auto; } .ambu h2 { margin:0; font-size:26px; } .ambu p { margin:4px 0 0; } .ambu .calcul { margin-top:16px; } .ambu h3 { margin:22px 0 2px; font-size:18px; }
@@ -136,7 +136,7 @@ main { padding:16px; max-width:1240px; margin:0 auto; }
 .am-bouton[aria-checked="true"] { background:#12305F; color:#fff; } .am-bouton[aria-checked="true"] i::after { left:26px; background:#12305F; } .am-bouton:disabled { opacity:.6; }
 .am-fixe { width:186px; text-align:center; font-weight:700; font-size:15px; padding:12px 8px; border-radius:26px; background:#EAF1FB; color:#12305F; }
 .am-choix { max-height:46vh; overflow-y:auto; margin-top:10px; } .am-choix > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; border-bottom:1px solid #D3DEEF; } .am-choix label { display:flex; gap:10px; align-items:center; min-height:46px; cursor:pointer; } .am-choix input { width:22px; height:22px; flex:none; } .am-choix label + label { font-size:14px; }
-@media (max-width: 480px) { .ambu { padding:18px !important; } .am-bouton, .am-fixe, .am-ligne .btn { width:152px; font-size:14px; } .am-bouton { gap:8px; padding-right:8px; } .am-bouton i { width:46px; } .am-bouton[aria-checked="true"] i::after { left:18px; } }
+@media (max-width: 480px) { .am-chiffres { grid-template-columns:repeat(2,minmax(0,1fr)); } .ambu { padding:18px !important; } .am-bouton, .am-fixe, .am-ligne .btn { width:152px; font-size:14px; } .am-bouton { gap:8px; padding-right:8px; } .am-bouton i { width:46px; } .am-bouton[aria-checked="true"] i::after { left:18px; } }
 @media (prefers-reduced-motion: reduce) { .am-bouton i::after { transition:none; } }
 @media (max-width: 900px) { .saisie { grid-template-columns:minmax(0,1fr); } .saisie .carte { padding:18px; } #sd-liste { max-height:none; } .onglets { flex-wrap:wrap; } }
 .ligne { display:flex; gap:8px; align-items:center; }
@@ -325,10 +325,11 @@ input, select { border-radius: 14px; }
           <div class="sd-ou" role="group" aria-labelledby="sd-l-ou">
             <button type="button" data-mode="site" aria-pressed="true">Sur site</button>
             <button type="button" data-mode="repos" aria-pressed="false">Au repos à Libreville</button>
+            <button type="button" data-mode="libreville" aria-pressed="false">En service à Libreville</button>
           </div>
           <div id="sd-bloc-site"><label class="champ" for="sd-site">Site</label>
             <select id="sd-site"><option value="belinga">Site Belinga</option><option value="ikei">Ikei Boka Boka</option><option value="batouala">Batouala</option><option value="makokou">Makokou</option><option value="booue">Booué</option></select></div>
-          <div class="grille2">
+          <div class="grille2" id="sd-bloc-dates">
             <div><label class="champ" for="sd-debut" id="sd-l-debut">3. Date d'entrée sur site</label><input id="sd-debut" type="date"></div>
             <div><label class="champ" for="sd-fin" id="sd-l-fin">4. Date de sortie du site</label><input id="sd-fin" type="date"></div>
           </div>
@@ -340,7 +341,7 @@ input, select { border-radius: 14px; }
         <div class="carte">
           <h2>Suivi des dates</h2>
           <div class="sd-filtres" role="group" aria-label="Filtrer la liste">
-            <button type="button" data-f="manque" aria-pressed="true"></button><button type="button" data-f="site" aria-pressed="false"></button><button type="button" data-f="repos" aria-pressed="false"></button>
+            <button type="button" data-f="manque" aria-pressed="true"></button><button type="button" data-f="site" aria-pressed="false"></button><button type="button" data-f="repos" aria-pressed="false"></button><button type="button" data-f="libreville" aria-pressed="false"></button>
           </div>
           <div id="sd-liste"></div>
         </div>
@@ -1365,9 +1366,10 @@ document.addEventListener('change', (e) => { if (e.target.closest && e.target.cl
 const sd = { id: null, mode: 'site', filtre: 'manque', ambu: false };
 const sdPluriel = (n) => n + ' jour' + (n > 1 ? 's' : '');
 const sdActifs = () => etat.donnees ? etat.donnees.chauffeurs.filter(c => c.actif && !c.est_demo) : [];
-/** 'site' ou 'repos' si les dates sont complètes et encore valables, 'manque' si elles sont à saisir, null sinon (congé, disponible) */
+/** 'site' ou 'repos' si les dates sont complètes et encore valables, 'libreville' en service à Libreville (sans dates), 'manque' si elles sont à saisir, null sinon (congé, prêt à repartir) */
 function sdEtat(c) {
   const x = aPlat(c), s = S.situation(x, etat.donnees.aujourdhui);
+  if (x.lieu === 'libreville') return 'libreville';
   if (s.groupe === 'inconnu') return 'manque';
   if (s.groupe === 'site') return s.reste == null || s.reste < 0 ? 'manque' : 'site';
   if (s.groupe === 'repos') return s.ville ? null : s.reste == null || s.reste < 0 ? 'manque' : 'repos';
@@ -1378,17 +1380,17 @@ function sdDecrire(c) {
   if (s.groupe === 'inconnu') return "Aucune date pour l'instant";
   if (s.groupe === 'site') return `${S.LIEUX[x.lieu].nom} · du ${S.frCourt(x.debut_site)}${x.fin_site ? ' au ' + S.frCourt(x.fin_site) : ', sortie à saisir'}`;
   if (s.groupe === 'repos') return `Libreville · du ${S.frCourt(x.arrivee)}${s.reprise ? ' au ' + S.frCourt(s.reprise) : ', départ à saisir'}`;
-  return S.LIEUX[x.lieu].nom;
+  return x.lieu === 'libreville' ? 'En service à Libreville' : S.LIEUX[x.lieu].nom;
 }
 function rendreSuivi() {
   if (!etat.donnees) return;
   const L = sdActifs().map(c => ({ c, e: sdEtat(c), s: S.situation(aPlat(c), etat.donnees.aujourdhui) }));
-  const lib = { manque: 'À saisir', site: 'Sur site', repos: 'Au repos' };
+  const lib = { manque: 'À saisir', site: 'Sur site', repos: 'Au repos', libreville: 'En service à Libreville' };
   document.querySelectorAll('.sd-filtres button').forEach(b => {
     b.textContent = `${lib[b.dataset.f]} (${L.filter(o => o.e === b.dataset.f).length})`; b.setAttribute('aria-pressed', String(b.dataset.f === sd.filtre)); });
-  const v = L.filter(o => o.e === sd.filtre).sort((a, b) => sd.filtre === 'manque' ? 0 : a.s.reste - b.s.reste);
+  const v = L.filter(o => o.e === sd.filtre).sort((a, b) => sd.filtre === 'manque' ? 0 : sd.filtre === 'libreville' ? nom(a.c).localeCompare(nom(b.c), 'fr') : a.s.reste - b.s.reste);
   $('#sd-liste').innerHTML = v.map(({ c, e, s }) => `<div class="sd-ligne"><div><b>${esc(nom(c))}</b><small>${esc(sdDecrire(c))}</small></div>
-    ${e === 'manque' ? '' : `<span class="reste${s.reste <= 3 ? ' urgent' : ''}">${s.reste === 0 ? "aujourd'hui" : (e === 'site' ? 'sort' : 'part') + ' dans ' + s.reste + ' j'}</span>`}
+    ${e === 'manque' || e === 'libreville' ? '' : `<span class="reste${s.reste <= 3 ? ' urgent' : ''}">${s.reste === 0 ? "aujourd'hui" : (e === 'site' ? 'sort' : 'part') + ' dans ' + s.reste + ' j'}</span>`}
     <button class="btn sec petit" type="button" data-saisir="${esc(c.id)}">${e === 'manque' ? 'Saisir' : 'Modifier'}</button></div>`).join('')
     || `<p class="vide">${sd.filtre === 'manque' ? 'Toutes les dates sont saisies.' : 'Personne pour le moment.'}</p>`;
 }
@@ -1402,6 +1404,7 @@ function sdChoisir(id) {
     $('#sd-choisi').innerHTML = `<span>${esc(nom(c))}<small>${esc(sdDecrire(c))}</small></span><button type="button" id="sd-changer">Changer</button>`;
     if (g === 'site') { sdMode('site'); $('#sd-site').value = x.lieu; $('#sd-debut').value = x.debut_site || ''; $('#sd-fin').value = x.fin_site || ''; }
     else if (g === 'repos' && !x.chauffeur_ville) { sdMode('repos'); $('#sd-debut').value = x.arrivee || ''; $('#sd-fin').value = S.situation(x, etat.donnees.aujourdhui).reprise || ''; }
+    else if (x.lieu === 'libreville') sdMode('libreville');
   }
   sdCalcul();
 }
@@ -1415,7 +1418,7 @@ function sdMode(m) {
   if (m !== sd.mode) { $('#sd-debut').value = ''; $('#sd-fin').value = ''; }
   sd.mode = m; const site = m === 'site';
   document.querySelectorAll('.sd-ou button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
-  $('#sd-bloc-site').hidden = !site;
+  $('#sd-bloc-site').hidden = !site; $('#sd-bloc-dates').hidden = m === 'libreville';
   $('#sd-l-debut').textContent = site ? "3. Date d'entrée sur site" : "3. Date d'arrivée à Libreville";
   $('#sd-l-fin').textContent = site ? '4. Date de sortie du site' : '4. Date du prochain départ sur site';
   sdCalcul();
@@ -1423,6 +1426,7 @@ function sdMode(m) {
 function sdErreur() {
   const auj = etat.donnees.aujourdhui, a = $('#sd-debut').value, b = $('#sd-fin').value, site = sd.mode === 'site';
   if (!sd.id) return sd.ambu ? "Choisissez l'ambulancier." : 'Choisissez le chauffeur.';
+  if (sd.mode === 'libreville') return null;   // 3.5 : en service à Libreville, aucune date
   if (!a) return site ? "Indiquez la date d'entrée sur site." : "Indiquez la date d'arrivée à Libreville.";
   if (a > auj) return site ? "La date d'entrée est dans le futur. S'il est encore à Libreville, choisissez « Au repos à Libreville »." : "La date d'arrivée est dans le futur. S'il est encore sur site, choisissez « Sur site ».";
   if (S.joursEntre(a, auj) > 180) return 'Cette date est trop ancienne.';
@@ -1434,6 +1438,10 @@ function sdErreur() {
 }
 function sdCalcul() {
   const a = $('#sd-debut').value, b = $('#sd-fin').value, z = $('#sd-calcul'), site = sd.mode === 'site';
+  if (sd.mode === 'libreville') {
+    $('#sd-rapide').innerHTML = ''; z.hidden = false; z.className = 'calcul';
+    z.innerHTML = '<b>En service à Libreville</b> : aucune date à saisir. Appuyez sur Valider.'; return;
+  }
   $('#sd-rapide').innerHTML = a ? (site ? [14, 21] : [7, 14]).map(n => `<button type="button" data-n="${n}">${n} jours : ${S.frCourt(S.ajouter(a, n))}</button>`).join('') : '';
   z.hidden = !(a && b && etat.donnees); if (z.hidden) return;
   const e = sd.id ? sdErreur() : null, auj = etat.donnees.aujourdhui;
@@ -1465,12 +1473,12 @@ $('#sd-nom').addEventListener('input', () => {
 $('#sd-form').addEventListener('submit', async (e) => {
   e.preventDefault(); if (!etat.donnees) return;
   const err = sdErreur(), b = $('#sd-valider'); if (err) { toast(err, 'ko', 6000); return; }
-  const c = etat.donnees.chauffeurs.find(x => x.id === sd.id), fin = $('#sd-fin').value, site = sd.mode === 'site';
+  const c = etat.donnees.chauffeurs.find(x => x.id === sd.id), fin = $('#sd-fin').value, site = sd.mode === 'site', lbv = sd.mode === 'libreville';
   b.disabled = true; b.textContent = 'Enregistrement…';
   try {
-    const r = await rpc('loc_saisir_dates', { p_chauffeur: sd.id, p_lieu: site ? $('#sd-site').value : 'repos', p_debut: $('#sd-debut').value, p_fin: fin });
+    const r = await rpc('loc_saisir_dates', { p_chauffeur: sd.id, p_lieu: site ? $('#sd-site').value : sd.mode, p_debut: lbv ? null : $('#sd-debut').value, p_fin: lbv ? null : fin });
     if (!r.ok) throw new Error(r.message);
-    toast(`${nom(c)} : dates enregistrées ✓ ${site ? 'Sortie' : 'Départ'} le ${S.fr(fin)}`, 'ok', 5000);
+    toast(lbv ? `${nom(c)} : en service à Libreville ✓` : `${nom(c)} : dates enregistrées ✓ ${site ? 'Sortie' : 'Départ'} le ${S.fr(fin)}`, 'ok', 5000);
     if (sd.ambu) amSaisie(false); else sdChoisir(null);
     await charger();
     if (etat.vue === 'ambulanciers') $(`[data-dates="${c.id}"]`)?.closest('.am-ligne').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1483,19 +1491,19 @@ function rendreAmbulanciers() {
   if (!etat.donnees) return;
   const auj = etat.donnees.aujourdhui;
   const L = sdActifs().filter(c => c.ambulancier).map(c => { const s = S.situation(aPlat(c), auj);
-    return { c, s, g: s.groupe === 'site' && !s.depasse ? 'site' : (s.groupe === 'repos' || s.groupe === 'conge') && !(s.reste < 0) ? 'repos' : 'autre' }; });
+    return { c, s, g: s.groupe === 'site' && !s.depasse ? 'site' : (s.groupe === 'repos' || s.groupe === 'conge') && !(s.reste < 0) ? 'repos' : c.decl && c.decl.lieu === 'libreville' ? 'libreville' : 'autre' }; });
   const travail = L.filter(o => o.g === 'site'), nuit = travail.filter(o => o.c.service_nuit && !o.c.jour_seul).length, n = (g) => L.filter(o => o.g === g).length;
   $('#am-compte').textContent = `${L.length} ambulanciers`;
   const choix = $('#sd-ambu'), garde = choix.value, op = (g, t) => { const l = L.filter(o => o.g === g); return l.length ? `<optgroup label="${t}">${l.map(o => `<option value="${esc(o.c.id)}">${esc(nom(o.c))}</option>`).join('')}</optgroup>` : ''; };
-  if (document.activeElement !== choix) { choix.innerHTML = '<option value="">Choisir un ambulancier</option>' + op('autre', 'Dates à saisir') + op('site', 'En service') + op('repos', 'En repos'); choix.value = garde; }
-  const statut = ({ c, s, g }) => sdDecrire(c) + (g !== 'autre' && s.reste != null ? (s.reste === 0 ? " · aujourd'hui" : ` · ${g === 'site' ? 'sort' : 'revient'} dans ${sdPluriel(s.reste)}`) : '');
+  if (document.activeElement !== choix) { choix.innerHTML = '<option value="">Choisir un ambulancier</option>' + op('autre', 'Dates à saisir') + op('site', 'En service') + op('libreville', 'En service à Libreville') + op('repos', 'En repos'); choix.value = garde; }
+  const statut = ({ c, s, g }) => sdDecrire(c) + (g !== 'autre' && g !== 'libreville' && s.reste != null ? (s.reste === 0 ? " · aujourd'hui" : ` · ${g === 'site' ? 'sort' : 'revient'} dans ${sdPluriel(s.reste)}`) : '');
   const bouton = (o, t, k) => `<button class="${k}" type="button" data-dates="${esc(o.c.id)}" aria-label="${t} : ${esc(nom(o.c))}">${t}</button>`;
   const ligne = (o) => `<div class="am-ligne"><b>${esc(nom(o.c))}</b>${
-    o.g === 'autre' ? bouton(o, 'Saisir les dates', 'btn') : o.g === 'repos' ? '<span class="am-fixe">En repos</span>' : o.c.jour_seul ? '<span class="am-fixe">Jour uniquement</span>'
+    o.g === 'autre' ? bouton(o, 'Saisir les dates', 'btn') : o.g === 'repos' ? '<span class="am-fixe">En repos</span>' : o.g === 'libreville' ? '<span class="am-fixe">À Libreville</span>' : o.c.jour_seul ? '<span class="am-fixe">Jour uniquement</span>'
     : `<button class="am-bouton" type="button" role="switch" aria-checked="${!!o.c.service_nuit}" data-ambu="${esc(o.c.id)}" aria-label="Travail de nuit pour ${esc(nom(o.c))}"><i></i><span>${o.c.service_nuit ? 'Travail de nuit' : 'Travail de jour'}</span></button>`}${o.g === 'autre' ? `<small>${esc(statut(o))}</small>` : `<div class="am-bas"><small>${esc(statut(o))}</small>${bouton(o, 'Modifier', '')}</div>`}</div>`;
   const bloc = (g, t) => { const l = L.filter(o => o.g === g); return l.length ? `<h3>${t} (${l.length})</h3>${l.map(ligne).join('')}` : ''; };
-  $('#am-liste').innerHTML = L.length ? `<div class="am-chiffres"><div class="site"><b>${n('site')}</b>En service</div><div><b>${n('repos')}</b>En repos</div><div class="manque"><b>${n('autre')}</b>À saisir</div></div>` + (travail.length ? `<p class="calcul">Sur site en ce moment : <b>${nuit}</b> de nuit et <b>${travail.length - nuit}</b> de jour.</p>` : '')
-    + bloc('autre', 'Dates à saisir') + bloc('site', 'En service, sur site') + bloc('repos', 'En repos') : '<p class="vide">Aucun ambulancier pour le moment.</p>';
+  $('#am-liste').innerHTML = L.length ? `<div class="am-chiffres"><div class="site"><b>${n('site')}</b>Sur site</div><div><b>${n('libreville')}</b>À Libreville</div><div><b>${n('repos')}</b>En repos</div><div class="manque"><b>${n('autre')}</b>À saisir</div></div>` + (travail.length ? `<p class="calcul">Sur site en ce moment : <b>${nuit}</b> de nuit et <b>${travail.length - nuit}</b> de jour.</p>` : '')
+    + bloc('autre', 'Dates à saisir') + bloc('site', 'En service, sur site') + bloc('libreville', 'En service à Libreville') + bloc('repos', 'En repos') : '<p class="vide">Aucun ambulancier pour le moment.</p>';
 }
 /** Le même formulaire de dates sert aux deux rubriques : ici, il ne propose que les ambulanciers. */
 function amSaisie(ouvrir, id) {
