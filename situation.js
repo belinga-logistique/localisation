@@ -12,6 +12,7 @@
     booue:      { nom: 'Booué',          groupe: 'site' },
     batouala:   { nom: 'Batouala',       groupe: 'site' },
     libreville: { nom: 'Libreville',     groupe: 'poste' },
+    dispo_makokou: { nom: 'Disponible à Makokou', groupe: 'poste' },   // 3.6 : disponible à Makokou, sans dates
     retour_site: { nom: 'Disponible pour retourner sur site', groupe: 'poste' },   // 2.23 : fin d'un repos long (rotation de plus de 14 jours)   // 2.13 : en poste à Libreville, sans dates
     repos:      { nom: 'En repos',       groupe: 'repos' },
     conge:      { nom: 'En congé',       groupe: 'conge' },
@@ -103,7 +104,7 @@
   .sit .couv h2 { color:#fff; font-size:40px; }
   .sit .sous { font-size:16px; color:var(--doux); margin:6px 0 20px; }
   .sit .couv .sous { color:#CDEBDC; font-size:18px; }
-  .sit .chiffres { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; }
+  .sit .chiffres { display:grid; grid-template-columns:repeat(6,1fr); gap:14px; }
   .sit .chiffre { border-radius:12px; padding:14px 18px; }
   .sit .chiffre b { display:block; font-size:50px; line-height:1.05; }
   .sit .chiffre span { font-size:15px; }
@@ -230,7 +231,8 @@
         <div class="chiffre c-site"><b>${nb('site')}</b><span>En activité sur site</span></div>
         <div class="chiffre c-repos"><b>${nb('repos')}</b><span>En repos</span></div>
         <div class="chiffre c-conge"><b>${nb('conge')}</b><span>En congé, maladie ou absence</span></div>
-        <div class="chiffre c-dispo"><b>${nb('poste') + nbDispo}</b><span>Disponibles à Libreville pour travailler${nbDispo ? `<br><small>dont ${nbDispo} fin de repos / congé</small>` : ''}</span></div>
+        <div class="chiffre c-dispo"><b>${nb('poste') - parLieu('dispo_makokou').length + nbDispo}</b><span>Disponibles à Libreville pour travailler${nbDispo ? `<br><small>dont ${nbDispo} fin de repos / congé</small>` : ''}</span></div>
+        <div class="chiffre c-poste"><b>${parLieu('dispo_makokou').length}</b><span>Disponibles à Makokou</span></div>
         <div class="chiffre c-inconnu"><b>${nb('inconnu')}</b><span>Sans pointage</span></div>
       </div>
       <div class="graphe">${cles.map(k => { const n = parLieu(k).length;
@@ -263,7 +265,7 @@
 
     // 2.20 : une seule rubrique « Disponibles à Libreville pour travailler » : les chauffeurs qui ont pointé
     // « Disponible à Libreville » + ceux dont le repos ou le congé est terminé (marqués « Fin de repos » / « Fin de congé »).
-    const poste = liste.filter(x => x.s.groupe === 'poste').sort((a, b) => nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
+    const poste = liste.filter(x => x.s.groupe === 'poste' && x.c.lieu !== 'dispo_makokou').sort((a, b) => nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
     const finRepos = liste.filter(x => x.s.disponible).sort((a, b) => a.s.reste - b.s.reste || nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
     const nbDispoTotal = poste.length + finRepos.length;
     diapo('✅ Disponibles à Libreville pour travailler', `${pluriel(nbDispoTotal, 'chauffeur')} disponible${nbDispoTotal > 1 ? 's' : ''}`
@@ -278,6 +280,12 @@
         <td class="dispo-txt">${x.s.groupe !== 'conge' ? 'Fin de repos' : x.c.lieu === 'maladie' ? 'Fin de congé maladie' : x.c.lieu === 'absence' ? "Fin d'absence" : 'Fin de congé'}<br><small>${x.s.groupe === 'conge' ? `${x.s.total ?? '—'} j` : x.s.ville ? `chauffeur de ville · ${x.s.reel} j` : `chauffeur de site · ${x.s.reel ?? x.s.repos} j`} · fini le ${fr(x.s.reprise)}</small></td>
         <td class="dispo-txt">${x.s.reste === 0 ? "aujourd'hui" : `${-x.s.reste} jour${x.s.reste < -1 ? 's' : ''}`}</td>
         <td class="signale">${signale(x.c, auj)}</td></tr>`)), 'dispo');
+
+    // 3.6 : disponibles à Makokou
+    const mkk = parLieu('dispo_makokou').sort((a, b) => nomComplet(a.c).localeCompare(nomComplet(b.c), 'fr'));
+    diapo('✅ Disponibles à Makokou', `${pluriel(mkk.length, 'chauffeur')} disponible${mkk.length > 1 ? 's' : ''}`,
+      ['Nom et prénom', 'Matr.', 'Téléphone', 'Depuis', 'Signalé'],
+      mkk.map(x => `<tr><td class="nom">${esc(nomComplet(x.c))}</td><td>${esc(x.c.matricule)}</td><td>${esc(x.c.telephone || '')}</td><td>${x.c.horodatage ? fr(gabon(x.c.horodatage).jour) : '—'}</td><td class="signale">${signale(x.c, auj)}</td></tr>`), 'dispo');
 
     const repos = liste.filter(x => x.s.groupe === 'repos' && !x.s.disponible).sort((a, b) => (a.s.reste ?? 99) - (b.s.reste ?? 99));
     diapo('Repos', `${pluriel(repos.length, 'chauffeur')} en repos · repos de 7 jours jusqu'à 14 jours sur site, puis 1 jour de plus par jour au-delà`,
@@ -306,7 +314,7 @@
 
   /** 2.26 : lignes du tableau Google Sheets / Excel (une ligne par chauffeur actif, triées par rubrique puis par nom).
       donnees = { aujourdhui, chauffeurs:[chauffeur à plat avec lieu, dates, horodatage, automatique, corrige_motif, push] } */
-  const RUBRIQUES = ['Sur site', 'Disponible à Libreville pour travailler', 'Disponible pour retourner sur site',
+  const RUBRIQUES = ['Sur site', 'Disponible à Libreville pour travailler', 'Disponible à Makokou', 'Disponible pour retourner sur site',
     'Fin de repos / congé (à affecter)', 'En repos', 'Congé, maladie ou absence', 'Sans pointage'];
   function lignesExport(donnees) {
     const auj = donnees.aujourdhui, frv = (d) => d ? fr(d) : '';
@@ -318,7 +326,7 @@
         rubrique = 'Sur site'; debut = frv(k.debut_site); fin = frv(s.sortie); jours = s.jours ?? ''; reste = s.reste ?? '';
         detail = s.sortie ? (s.depasse ? 'Date de sortie dépassée' : `Repos prévu : ${s.repos} jours`) : 'Date de sortie non indiquée';
       } else if (s.groupe === 'poste') {
-        rubrique = k.lieu === 'retour_site' ? 'Disponible pour retourner sur site' : 'Disponible à Libreville pour travailler';
+        rubrique = k.lieu === 'retour_site' || k.lieu === 'dispo_makokou' ? L.nom : 'Disponible à Libreville pour travailler';
         detail = k.automatique ? `${raisonAuto(k.corrige_motif)} · passé automatiquement (à confirmer)` : '';
       } else if (s.groupe === 'repos') {
         rubrique = s.disponible ? 'Fin de repos / congé (à affecter)' : 'En repos';

@@ -139,7 +139,7 @@ option { background: #fff; color: #12305F; }
 #situation .chiffre b { font-size: 60px; line-height: .95; letter-spacing: -.05em; text-shadow: none !important; color: #fff !important; } #situation .chiffre span, #situation .chiffre small { color: #fff !important; font-size: 15px; line-height: 1.2; }
 #situation .chiffre.c-repos { background: #F2B51D !important; } #situation .chiffre.c-repos b, #situation .chiffre.c-repos span { color: #0A2419 !important; }
 #situation .chiffre.c-conge { background: #1F55B0 !important; } #situation .chiffre.c-conge b { color: #fff !important; }
-#situation .chiffre.c-dispo { background: #EAF1FB !important; } #situation .chiffre.c-dispo b { color: #0F7A4F !important; } #situation .chiffre.c-dispo span, #situation .chiffre.c-dispo small { color: #12305F !important; }
+#situation .chiffre.c-dispo { background: #EAF1FB !important; } #situation .chiffre.c-dispo b { color: #0F7A4F !important; } #situation .chiffre.c-dispo span, #situation .chiffre.c-dispo small { color: #12305F !important; } #situation .chiffre.c-poste { background: #EAF1FB !important; } #situation .chiffre.c-poste b { color: #1F55B0 !important; } #situation .chiffre.c-poste span { color: #12305F !important; }
 #situation .chiffre.c-inconnu { background: #17392B !important; } #situation .chiffre.c-inconnu b { color: #fff !important; }
 #situation .graphe span, #situation .graphe em { color: #fff !important; } #situation .graphe i { background: #F2B51D !important; box-shadow: none !important; border-radius: 14px 14px 0 0; }
 #situation .graphe div:nth-child(3n+1) i { background: #2FB37C !important; } #situation .graphe div:nth-child(3n) i { background: #5B8DEF !important; }
@@ -151,7 +151,7 @@ tr:nth-child(even) td, #situation td, #situation tr:nth-child(even) td { backgro
 .puce { background: #EAF1FB !important; color: #12305F !important; border: 0 !important; } .puce.vert, .puce.dispo { background: #0F7A4F !important; color: #fff !important; }
 .puce.repos_ville, .puce.repos { background: #F2B51D !important; color: #0A2419 !important; } .puce.rouge { background: #FBE3E1 !important; color: #8C1D18 !important; } .jours.j0 { background: #DDF0E6 !important; color: #0A5C3A !important; }
 .signal b { color: #12305F !important; } .reserve h2 { color: #12305F !important; }
-@media (max-width: 760px) { #situation .diapo { padding: 24px 18px !important; } #situation .diapo.couv h2 { font-size: 38px; } #situation .graphe i { border-radius: 0 8px 8px 0 !important; } #situation .chiffre b { font-size: 52px; } #situation .chiffre.c-inconnu { grid-column: 1 / -1; } }
+@media (max-width: 760px) { #situation .diapo { padding: 24px 18px !important; } #situation .diapo.couv h2 { font-size: 38px; } #situation .graphe i { border-radius: 0 8px 8px 0 !important; } #situation .chiffre b { font-size: 52px; } #situation .chiffre.c-inconnu { grid-column: auto; } }
 @media (prefers-reduced-motion: reduce) { .hero.occupe .hero-halo2 { animation: none; } }
 /* finitions */
 #situation .sit, #situation .sit * { font-family: "Space Grotesk", system-ui, sans-serif !important; }
@@ -172,7 +172,7 @@ html body #info-alarme.info-alarme:not(.urgent) { background: #FDF0CC !important
 /* impression : fond blanc */
 @media print { html, body { background: #fff !important; } #situation .diapo { border-radius: 0 !important; } #situation .diapo.couv { border-radius: 24px !important; } }
 .export-pdf #situation .diapo.couv { border-radius: 24px !important; }
-.export-pdf #situation .chiffres { grid-template-columns: repeat(5, 1fr) !important; } .export-pdf #situation .chiffre.c-inconnu { grid-column: auto !important; }
+.export-pdf #situation .chiffres { grid-template-columns: repeat(6, 1fr) !important; } .export-pdf #situation .chiffre.c-inconnu { grid-column: auto !important; }
 /* 3.1 : logo « Le planning » (calendrier + chauffeur) */
 .logo-barre { width: 38px !important; height: 38px !important; border-radius: 10px !important; } .logo-marque { width: 124px !important; height: 124px !important; margin-bottom: 4px !important; }
 .connexion .logo img { width: 72px !important; height: 72px !important; }
