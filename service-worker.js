@@ -24,7 +24,7 @@
 
 importScripts('config.js');          // définit self.LOC_CONFIG (URL + clé publishable)
 
-const VERSION = 'v3.5.0';   // logistique : rubrique « En service à Libreville » dans la saisie des dates
+const VERSION = 'v3.5.1';   // logistique : rubrique « Disponible à Libreville » dans la saisie des dates
 const CACHE = 'belinga-loc-' + VERSION;
 const FICHIERS_APPLI = [
   './chauffeur.html',

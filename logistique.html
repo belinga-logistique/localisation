@@ -325,7 +325,7 @@ input, select { border-radius: 14px; }
           <div class="sd-ou" role="group" aria-labelledby="sd-l-ou">
             <button type="button" data-mode="site" aria-pressed="true">Sur site</button>
             <button type="button" data-mode="repos" aria-pressed="false">Au repos à Libreville</button>
-            <button type="button" data-mode="libreville" aria-pressed="false">En service à Libreville</button>
+            <button type="button" data-mode="libreville" aria-pressed="false">Disponible à Libreville</button>
           </div>
           <div id="sd-bloc-site"><label class="champ" for="sd-site">Site</label>
             <select id="sd-site"><option value="belinga">Site Belinga</option><option value="ikei">Ikei Boka Boka</option><option value="batouala">Batouala</option><option value="makokou">Makokou</option><option value="booue">Booué</option></select></div>
@@ -1366,7 +1366,7 @@ document.addEventListener('change', (e) => { if (e.target.closest && e.target.cl
 const sd = { id: null, mode: 'site', filtre: 'manque', ambu: false };
 const sdPluriel = (n) => n + ' jour' + (n > 1 ? 's' : '');
 const sdActifs = () => etat.donnees ? etat.donnees.chauffeurs.filter(c => c.actif && !c.est_demo) : [];
-/** 'site' ou 'repos' si les dates sont complètes et encore valables, 'libreville' en service à Libreville (sans dates), 'manque' si elles sont à saisir, null sinon (congé, prêt à repartir) */
+/** 'site' ou 'repos' si les dates sont complètes et encore valables, 'libreville' disponible à Libreville (sans dates), 'manque' si elles sont à saisir, null sinon (congé, prêt à repartir) */
 function sdEtat(c) {
   const x = aPlat(c), s = S.situation(x, etat.donnees.aujourdhui);
   if (x.lieu === 'libreville') return 'libreville';
@@ -1380,12 +1380,12 @@ function sdDecrire(c) {
   if (s.groupe === 'inconnu') return "Aucune date pour l'instant";
   if (s.groupe === 'site') return `${S.LIEUX[x.lieu].nom} · du ${S.frCourt(x.debut_site)}${x.fin_site ? ' au ' + S.frCourt(x.fin_site) : ', sortie à saisir'}`;
   if (s.groupe === 'repos') return `Libreville · du ${S.frCourt(x.arrivee)}${s.reprise ? ' au ' + S.frCourt(s.reprise) : ', départ à saisir'}`;
-  return x.lieu === 'libreville' ? 'En service à Libreville' : S.LIEUX[x.lieu].nom;
+  return x.lieu === 'libreville' ? 'Disponible à Libreville' : S.LIEUX[x.lieu].nom;
 }
 function rendreSuivi() {
   if (!etat.donnees) return;
   const L = sdActifs().map(c => ({ c, e: sdEtat(c), s: S.situation(aPlat(c), etat.donnees.aujourdhui) }));
-  const lib = { manque: 'À saisir', site: 'Sur site', repos: 'Au repos', libreville: 'En service à Libreville' };
+  const lib = { manque: 'À saisir', site: 'Sur site', repos: 'Au repos', libreville: 'Disponible à Libreville' };
   document.querySelectorAll('.sd-filtres button').forEach(b => {
     b.textContent = `${lib[b.dataset.f]} (${L.filter(o => o.e === b.dataset.f).length})`; b.setAttribute('aria-pressed', String(b.dataset.f === sd.filtre)); });
   const v = L.filter(o => o.e === sd.filtre).sort((a, b) => sd.filtre === 'manque' ? 0 : sd.filtre === 'libreville' ? nom(a.c).localeCompare(nom(b.c), 'fr') : a.s.reste - b.s.reste);
@@ -1426,7 +1426,7 @@ function sdMode(m) {
 function sdErreur() {
   const auj = etat.donnees.aujourdhui, a = $('#sd-debut').value, b = $('#sd-fin').value, site = sd.mode === 'site';
   if (!sd.id) return sd.ambu ? "Choisissez l'ambulancier." : 'Choisissez le chauffeur.';
-  if (sd.mode === 'libreville') return null;   // 3.5 : en service à Libreville, aucune date
+  if (sd.mode === 'libreville') return null;   // 3.5 : disponible à Libreville, aucune date
   if (!a) return site ? "Indiquez la date d'entrée sur site." : "Indiquez la date d'arrivée à Libreville.";
   if (a > auj) return site ? "La date d'entrée est dans le futur. S'il est encore à Libreville, choisissez « Au repos à Libreville »." : "La date d'arrivée est dans le futur. S'il est encore sur site, choisissez « Sur site ».";
   if (S.joursEntre(a, auj) > 180) return 'Cette date est trop ancienne.';
@@ -1440,7 +1440,7 @@ function sdCalcul() {
   const a = $('#sd-debut').value, b = $('#sd-fin').value, z = $('#sd-calcul'), site = sd.mode === 'site';
   if (sd.mode === 'libreville') {
     $('#sd-rapide').innerHTML = ''; z.hidden = false; z.className = 'calcul';
-    z.innerHTML = '<b>En service à Libreville</b> : aucune date à saisir. Appuyez sur Valider.'; return;
+    z.innerHTML = '<b>Disponible à Libreville</b> : aucune date à saisir. Appuyez sur Valider.'; return;
   }
   $('#sd-rapide').innerHTML = a ? (site ? [14, 21] : [7, 14]).map(n => `<button type="button" data-n="${n}">${n} jours : ${S.frCourt(S.ajouter(a, n))}</button>`).join('') : '';
   z.hidden = !(a && b && etat.donnees); if (z.hidden) return;
@@ -1478,7 +1478,7 @@ $('#sd-form').addEventListener('submit', async (e) => {
   try {
     const r = await rpc('loc_saisir_dates', { p_chauffeur: sd.id, p_lieu: site ? $('#sd-site').value : sd.mode, p_debut: lbv ? null : $('#sd-debut').value, p_fin: lbv ? null : fin });
     if (!r.ok) throw new Error(r.message);
-    toast(lbv ? `${nom(c)} : en service à Libreville ✓` : `${nom(c)} : dates enregistrées ✓ ${site ? 'Sortie' : 'Départ'} le ${S.fr(fin)}`, 'ok', 5000);
+    toast(lbv ? `${nom(c)} : disponible à Libreville ✓` : `${nom(c)} : dates enregistrées ✓ ${site ? 'Sortie' : 'Départ'} le ${S.fr(fin)}`, 'ok', 5000);
     if (sd.ambu) amSaisie(false); else sdChoisir(null);
     await charger();
     if (etat.vue === 'ambulanciers') $(`[data-dates="${c.id}"]`)?.closest('.am-ligne').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1495,7 +1495,7 @@ function rendreAmbulanciers() {
   const travail = L.filter(o => o.g === 'site'), nuit = travail.filter(o => o.c.service_nuit && !o.c.jour_seul).length, n = (g) => L.filter(o => o.g === g).length;
   $('#am-compte').textContent = `${L.length} ambulanciers`;
   const choix = $('#sd-ambu'), garde = choix.value, op = (g, t) => { const l = L.filter(o => o.g === g); return l.length ? `<optgroup label="${t}">${l.map(o => `<option value="${esc(o.c.id)}">${esc(nom(o.c))}</option>`).join('')}</optgroup>` : ''; };
-  if (document.activeElement !== choix) { choix.innerHTML = '<option value="">Choisir un ambulancier</option>' + op('autre', 'Dates à saisir') + op('site', 'En service') + op('libreville', 'En service à Libreville') + op('repos', 'En repos'); choix.value = garde; }
+  if (document.activeElement !== choix) { choix.innerHTML = '<option value="">Choisir un ambulancier</option>' + op('autre', 'Dates à saisir') + op('site', 'En service') + op('libreville', 'Disponible à Libreville') + op('repos', 'En repos'); choix.value = garde; }
   const statut = ({ c, s, g }) => sdDecrire(c) + (g !== 'autre' && g !== 'libreville' && s.reste != null ? (s.reste === 0 ? " · aujourd'hui" : ` · ${g === 'site' ? 'sort' : 'revient'} dans ${sdPluriel(s.reste)}`) : '');
   const bouton = (o, t, k) => `<button class="${k}" type="button" data-dates="${esc(o.c.id)}" aria-label="${t} : ${esc(nom(o.c))}">${t}</button>`;
   const ligne = (o) => `<div class="am-ligne"><b>${esc(nom(o.c))}</b>${
@@ -1503,7 +1503,7 @@ function rendreAmbulanciers() {
     : `<button class="am-bouton" type="button" role="switch" aria-checked="${!!o.c.service_nuit}" data-ambu="${esc(o.c.id)}" aria-label="Travail de nuit pour ${esc(nom(o.c))}"><i></i><span>${o.c.service_nuit ? 'Travail de nuit' : 'Travail de jour'}</span></button>`}${o.g === 'autre' ? `<small>${esc(statut(o))}</small>` : `<div class="am-bas"><small>${esc(statut(o))}</small>${bouton(o, 'Modifier', '')}</div>`}</div>`;
   const bloc = (g, t) => { const l = L.filter(o => o.g === g); return l.length ? `<h3>${t} (${l.length})</h3>${l.map(ligne).join('')}` : ''; };
   $('#am-liste').innerHTML = L.length ? `<div class="am-chiffres"><div class="site"><b>${n('site')}</b>Sur site</div><div><b>${n('libreville')}</b>À Libreville</div><div><b>${n('repos')}</b>En repos</div><div class="manque"><b>${n('autre')}</b>À saisir</div></div>` + (travail.length ? `<p class="calcul">Sur site en ce moment : <b>${nuit}</b> de nuit et <b>${travail.length - nuit}</b> de jour.</p>` : '')
-    + bloc('autre', 'Dates à saisir') + bloc('site', 'En service, sur site') + bloc('libreville', 'En service à Libreville') + bloc('repos', 'En repos') : '<p class="vide">Aucun ambulancier pour le moment.</p>';
+    + bloc('autre', 'Dates à saisir') + bloc('site', 'En service, sur site') + bloc('libreville', 'Disponible à Libreville') + bloc('repos', 'En repos') : '<p class="vide">Aucun ambulancier pour le moment.</p>';
 }
 /** Le même formulaire de dates sert aux deux rubriques : ici, il ne propose que les ambulanciers. */
 function amSaisie(ouvrir, id) {
